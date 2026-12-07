@@ -15818,7 +15818,8 @@ const artMods=()=>CH.mods.filter(m=>m.type!=='comp');
 const comps=k=>CH.mods.filter(m=>m.type==='comp'&&m.cat===k);
 const compOf=id=>CH.mods.find(m=>m.id===id);
 const optP=k=>+((compOf({dos:'opt-dossier',mat:'opt-matelas',tis:'opt-tissu',vtab:'opt-vitre-table',vgue:'opt-vitre-gueridon'}[k])||{}).prix)||0;
-const salonDef=()=>({forme:'U',fond:'',rg:'',rd:'',prof:70,ban:(comps('ban')[0]||{}).id||'',accG:(comps('acc')[0]||{}).id||'',accD:(comps('acc')[0]||{}).id||'',accDim:'',
+const accDef=()=>((comps('acc').find(x=>x.id==='acc-tiroir')||comps('acc')[0]||{}).id||'');/* tiroir bas = standard (24/11), et le générateur ne fait pas l'accoudoir plein */
+const salonDef=()=>({forme:'U',fond:'',rg:'',rd:'',prof:70,ban:(comps('ban')[0]||{}).id||'',accG:accDef(),accD:accDef(),accDim:'',
   tab:(comps('tab')[0]||{}).id||'',tabN:1,gue:(comps('gue')[0]||{}).id||'',gueN:2,frm:(comps('frm')[0]||{}).id||'',frmN:0,dos:{f:false,g:false,d:false},mat:false,tis:false,tisNom:'',vit:false});
 const salonMl=s=>{const f=+s.fond||0,g=s.forme!=='Droit'?(+s.rg||0):0,d=s.forme==='U'?(+s.rd||0):0;return {f,g,d,cm:f+g+d};};
 function salonLignes(s){const L=[],m=salonMl(s),ml=m.cm/100,P=id=>+((compOf(id)||{}).prix)||0,N=id=>(compOf(id)||{nom:'?'}).nom;
