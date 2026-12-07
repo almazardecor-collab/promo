@@ -1,0 +1,1046 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>Habillage Composite</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+
+
+<style>
+:root{
+  --paper:#E9E6DF; --surface:#F6F4EE; --surface-2:#DEDACF; --sunk:#D5D1C5;
+  --ink:#1F1D19; --ink-2:#4C4941; --muted:#7A776D; --line:#C3BFB2; --line-soft:#D3CFC3;
+  --laiton:#9C7A2E;        /* laiton : accent, cotes, repères */
+  --laiton-soft:#9C7A2E1F;
+  --bronze:#6E5641;        /* bronze : miroir */
+  --bronze-soft:#6E564124;
+  --beige:#C9BCA4; --noyer:#8A6440;
+  --ok:#3F6E4A; --warn:#94570F; --bad:#9C2F2B; --bad-soft:#9C2F2B1A;
+  --chute:#9A968A;
+  --r:3px; --shadow:0 1px 2px #1f1d1914, 0 8px 24px -12px #1f1d192e;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#151412; --surface:#1E1D1A; --surface-2:#282622; --sunk:#100F0E;
+    --ink:#EBE8E0; --ink-2:#C2BFB5; --muted:#8B887E; --line:#37342E; --line-soft:#2B2925;
+    --laiton:#D9B45E; --laiton-soft:#D9B45E26;
+    --bronze:#B08E6E; --bronze-soft:#B08E6E26;
+    --beige:#B7AA92; --noyer:#9A7148;
+    --ok:#77BE85; --warn:#D69A45; --bad:#E08078; --bad-soft:#E0807820;
+    --chute:#5C594F;
+    --shadow:0 1px 2px #00000040, 0 8px 24px -12px #00000070;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#151412; --surface:#1E1D1A; --surface-2:#282622; --sunk:#100F0E;
+  --ink:#EBE8E0; --ink-2:#C2BFB5; --muted:#8B887E; --line:#37342E; --line-soft:#2B2925;
+  --laiton:#D9B45E; --laiton-soft:#D9B45E26;
+  --bronze:#B08E6E; --bronze-soft:#B08E6E26;
+  --beige:#B7AA92; --noyer:#9A7148;
+  --ok:#77BE85; --warn:#D69A45; --bad:#E08078; --bad-soft:#E0807820;
+  --chute:#5C594F;
+  --shadow:0 1px 2px #00000040, 0 8px 24px -12px #00000070;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+  font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.lbl,.tab,button,th{font-family:"Archivo",system-ui,sans-serif}
+h1,h2,h3{margin:0; text-wrap:balance; font-weight:600; letter-spacing:-.012em}
+.mono,input,select,td.num,th.num,.kpi-v{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+.app{display:grid;grid-template-columns:312px minmax(0,1fr);min-height:100vh}
+.panel{
+  background:var(--surface); border-right:1px solid var(--line);
+  padding:20px 18px 40px; display:flex; flex-direction:column; gap:22px;
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+}
+.brand{display:flex;flex-direction:column;gap:3px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.brand h1{font-size:19px;line-height:1.15}
+.brand .sub{font-size:11.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-family:"Archivo",sans-serif;font-weight:500}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+legend{
+  font-family:"Archivo",sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--muted);padding:0 0 8px;width:100%;
+  border-bottom:1px solid var(--line-soft);margin-bottom:3px;
+}
+.row{display:grid;grid-template-columns:1fr 88px;align-items:center;gap:10px}
+.row.wide{grid-template-columns:1fr}
+label,.lbl{font-size:12.5px;color:var(--ink-2)}
+.row .hint{display:block;font-size:10.5px;color:var(--muted);line-height:1.3}
+input[type=number],input[type=text],select{
+  width:100%;padding:6px 8px;font-size:13px;border:1px solid var(--line);
+  border-radius:var(--r);background:var(--sunk);color:var(--ink);
+}
+select{font-family:"IBM Plex Sans",sans-serif}
+input[type=range]{width:100%;accent-color:var(--laiton);padding:0;background:none;border:0}
+.chk{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--ink-2)}
+.chk input{width:auto;accent-color:var(--laiton)}
+input:focus-visible,select:focus-visible,button:focus-visible,.tab:focus-visible{
+  outline:2px solid var(--laiton);outline-offset:1px
+}
+.actions{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:8px}
+.btn{
+  padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2);
+  color:var(--ink);font-size:12.5px;font-weight:500;cursor:pointer;text-align:center;
+}
+.btn:hover{border-color:var(--laiton);color:var(--laiton)}
+.btn-p{background:var(--laiton);border-color:var(--laiton);color:#fff}
+.btn-p:hover{filter:brightness(1.12);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+
+main{min-width:0;display:flex;flex-direction:column}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));
+  border-bottom:1px solid var(--line);background:var(--surface)}
+.kpi{padding:13px 16px;border-right:1px solid var(--line-soft);display:flex;flex-direction:column;gap:2px}
+.kpi:last-child{border-right:0}
+.kpi-k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-family:"Archivo",sans-serif;font-weight:600}
+.kpi-v{font-size:21px;font-weight:600;line-height:1.1}
+.kpi-v small{font-size:11px;font-weight:400;color:var(--muted);margin-left:2px}
+.kpi.alert .kpi-v{color:var(--bad)}
+.kpi.good .kpi-v{color:var(--ok)}
+.kpi.br .kpi-v{color:var(--laiton)}
+
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--surface);overflow-x:auto}
+.tab{padding:11px 16px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);
+  font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--laiton)}
+.tab:hover{color:var(--ink)}
+
+.view{padding:22px 24px 60px;display:none}
+.view.on{display:block}
+.viewhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.viewhead h2{font-size:16px}
+.viewhead p{margin:3px 0 0;font-size:12.5px;color:var(--muted);max-width:64ch}
+
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px;box-shadow:var(--shadow);margin-bottom:16px;overflow-x:auto}
+.sheet-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.sheet-h h3{font-size:13px}
+.sheet-h .meta{font-size:11px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+svg{display:block;max-width:100%;height:auto}
+
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  font-weight:600;padding:0 10px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid var(--line-soft)}
+td.num,th.num{text-align:right}
+tbody tr:last-child td{border-bottom:0}
+tfoot td{border-top:1px solid var(--line);border-bottom:0;font-weight:600;padding-top:9px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border-radius:2px;
+  font-size:10.5px;font-family:"Archivo",sans-serif;font-weight:600;letter-spacing:.04em}
+.chip i{width:8px;height:8px;border-radius:1px;display:inline-block}
+.chip.beige{background:#C9BCA433;color:var(--ink-2)}
+.chip.noyer{background:#8A644033;color:var(--noyer)}
+.chip.bronze{background:var(--bronze-soft);color:var(--bronze)}
+.note{border-left:2px solid var(--laiton);background:var(--laiton-soft);padding:10px 13px;
+  border-radius:0 var(--r) var(--r) 0;font-size:12.5px;margin-bottom:16px;color:var(--ink-2)}
+.note.err{border-left-color:var(--bad);background:var(--bad-soft)}
+.note strong{color:var(--ink)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-bottom:14px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tarea{width:100%;min-height:180px;background:var(--sunk);color:var(--ink-2);border:1px solid var(--line);
+  border-radius:var(--r);padding:10px;font-family:"IBM Plex Mono",monospace;font-size:11px;resize:vertical}
+.exp-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:14px;
+  padding:11px 13px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.tl{display:flex;flex-direction:column;gap:3px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--muted);font-family:"Archivo",sans-serif;font-weight:600}
+.tl b{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-weight:600;letter-spacing:0}
+.tl select{min-width:130px}
+.tl input[type=range]{width:110px}
+.tl-sep{width:1px;align-self:stretch;background:var(--line)}
+
+@media (max-width:880px){
+  .app{grid-template-columns:1fr}
+  .panel{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+}
+@media print{
+  .panel,.tabs,.exp-row,.tools,.btn{display:none!important}
+  .app{display:block}
+  .view{display:block!important;padding:0;page-break-before:always}
+  .view:first-of-type{page-break-before:auto}
+  .sheet{break-inside:avoid;box-shadow:none;border-color:#999}
+  body{background:#fff;color:#000}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<div class="app">
+<aside class="panel">
+  <div class="brand">
+    <h1>Habillage Composite</h1>
+    <div class="sub">AlmazarDecor · composite, miroir, laiton</div>
+  </div>
+
+  <fieldset>
+    <legend>Mur à habiller</legend>
+    <div class="row"><label for="murL">Largeur <span class="hint">cm</span></label><input type="number" id="murL" value="420" min="30" step="0.1"></div>
+    <div class="row"><label for="murH">Hauteur <span class="hint">cm</span></label><input type="number" id="murH" value="620" min="30" step="0.1"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Composition</legend>
+    <div class="row"><label for="nCompo">Bandes composite <span class="hint">nombre, 0 = auto</span></label><input type="number" id="nCompo" value="0" min="0" max="60" step="1"></div>
+    <div class="row"><label for="nMirCol">Bandes miroir <span class="hint">nombre exact</span></label><input type="number" id="nMirCol" value="3" min="0" max="40" step="1"></div>
+    <div class="row"><label for="lame">Largeur de bande <span class="hint">cm, si nombre auto</span></label><input type="number" id="lame" value="42" min="8" step="1"></div>
+    <div class="row wide"><label for="varL">Variation des largeurs <span class="hint" id="varLlbl">moyenne</span></label><input type="range" id="varL" min="0" max="100" step="5" value="45"></div>
+    <div class="row"><label for="segH">Hauteur de segment <span class="hint">cm, moyenne</span></label><input type="number" id="segH" value="150" min="25" step="1"></div>
+    <div class="row wide"><label for="varH">Variation des hauteurs <span class="hint" id="varHlbl">moyenne</span></label><input type="range" id="varH" min="0" max="100" step="5" value="50"></div>
+    <div class="row wide"><label for="align">Coupe perdue <span class="hint" id="alignlbl">décalage des joints horizontaux</span></label><input type="range" id="align" min="0" max="100" step="5" value="70"></div>
+    <div class="row wide"><label class="chk"><input type="checkbox" id="optH" checked> Caler les hauteurs sur le panneau</label></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Matières</legend>
+    <div class="row wide"><label for="pNoyer">Part effet noyer <b class="mono" id="pNoyerv">40</b> %</label><input type="range" id="pNoyer" min="0" max="100" step="5" value="40"></div>
+    <div class="row"><label for="mirW">Largeur bande miroir <span class="hint">cm</span></label><input type="number" id="mirW" value="9" min="2" step="0.5"></div>
+    <div class="row wide"><label class="chk"><input type="checkbox" id="mirFull" checked> Bandes miroir sur toute la hauteur</label></div>
+    <div class="row"><label for="seed">Variante <span class="hint">graine du tirage</span></label><input type="number" id="seed" value="5" min="1" step="1"></div>
+    <div class="row wide"><button class="btn" type="button" id="vari">Proposer une autre composition</button></div>
+    <div class="row wide"><button class="btn" type="button" id="opti">Chercher la variante la plus économe</button></div>
+    <div class="row wide"><span class="lbl mono" id="optimsg"></span></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Joint laiton</legend>
+    <div class="row"><label for="jl">Largeur du joint <span class="hint">mm</span></label><input type="number" id="jl" value="8" min="0" max="60" step="0.5"></div>
+    <div class="row"><label for="jlprof">Profondeur <span class="hint">mm, creux</span></label><input type="number" id="jlprof" value="6" min="0" max="40" step="0.5"></div>
+    <div class="row"><label for="jlbarre">Longueur de barre <span class="hint">cm, à la coupe</span></label><input type="number" id="jlbarre" value="300" min="50" step="10"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Panneaux</legend>
+    <div class="row"><label for="panL">Largeur <span class="hint">cm</span></label><input type="number" id="panL" value="122" min="30" step="0.1"></div>
+    <div class="row"><label for="panH">Hauteur <span class="hint">cm</span></label><input type="number" id="panH" value="280" min="30" step="0.1"></div>
+    <div class="row"><label for="panMir">Miroir bronze <span class="hint">cm, L × H</span></label><input type="text" id="panMir" value="122 x 280"></div>
+    <div class="row"><label for="rive">Marge de rive <span class="hint">mm, bord de panneau</span></label><input type="number" id="rive" value="10" min="0" step="0.5"></div>
+    <div class="row"><label for="outil">Trait de coupe <span class="hint">mm</span></label><input type="number" id="outil" value="4" min="0" step="0.1"></div>
+  </fieldset>
+
+  <div class="actions">
+    <button class="btn btn-p" id="print">Imprimer le dossier</button>
+    <button class="btn" id="theme">Basculer clair / sombre</button>
+  </div>
+</aside>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-v="pose" aria-selected="true">Plan de pose</button>
+    <button class="tab" role="tab" data-v="r3d" aria-selected="false">Rendu 3D</button>
+    <button class="tab" role="tab" data-v="nest" aria-selected="false">Nesting</button>
+    <button class="tab" role="tab" data-v="debit" aria-selected="false">Débit &amp; métré</button>
+    <button class="tab" role="tab" data-v="export" aria-selected="false">Export CNC</button>
+  </div>
+
+  <section class="view on" id="v-pose" role="tabpanel"></section>
+  <section class="view" id="v-r3d" role="tabpanel"></section>
+  <section class="view" id="v-nest" role="tabpanel"></section>
+  <section class="view" id="v-debit" role="tabpanel"></section>
+  <section class="view" id="v-export" role="tabpanel"></section>
+</main>
+</div>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const EPS=1e-9;
+const r1=x=>Math.round(x*10)/10;
+const c1=x=>Math.ceil(x*10-1e-6)/10;
+const fmt=x=>r1(x).toFixed(1).replace(/\.0$/,'');
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const MAT={
+  beige :{n:'Composite beige',  css:'beige', col:'#C9BCA4', rot:true },
+  noyer :{n:'Composite noyer',  css:'noyer', col:'#8A6440', rot:false},
+  bronze:{n:'Miroir bronze',    css:'bronze',col:'#6E5641', rot:true }
+};
+const ORDRE=['beige','noyer','bronze'];
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+const vdc=n=>{let r=0,d=0.5;while(n>0){r+=(n&1)*d;n>>=1;d/=2;}return r;};
+
+/* répartit `total` en n parts autour de `moy`, variation v (0..1), bornées */
+function parts(total,moy,v,joint,rng,maxP,minP,nForce){
+  let n=nForce&&nForce>0?nForce:Math.max(1,Math.round((total+joint)/(moy+joint)));
+  while((total-(n-1)*joint)/n>maxP-EPS&&n<200)n++;
+  let avail=total-(n-1)*joint;
+  if(avail/n<minP){n=Math.max(1,Math.floor((total+joint)/(minP+joint)));avail=total-(n-1)*joint;}
+  let w=[];for(let i=0;i<n;i++)w.push(1+v*0.9*(rng()-0.5)*2);
+  for(let k=0;k<40;k++){
+    const s=w.reduce((a,b)=>a+b,0);
+    let over=false;
+    for(let i=0;i<n;i++){
+      const val=w[i]/s*avail;
+      if(val>maxP){w[i]*=maxP/val*0.999;over=true;}
+      else if(val<minP){w[i]*=minP/val*1.001;over=true;}}
+    if(!over)break;}
+  const s=w.reduce((a,b)=>a+b,0);
+  const out=[];let p=0;
+  for(let i=0;i<n;i++){const val=(i===n-1)?(total-p):(w[i]/s*avail);
+    out.push([p,val]);p+=val+joint;}
+  return out;}
+
+function segments(total,seg,jl,off,minH,maxH){
+  const p=seg+jl, cuts=[];
+  for(let y=off;y<total-minH*0.6;y+=p)if(y>minH*0.6)cuts.push(y);
+  const brut=[]; let prev=0;
+  for(const c of cuts){brut.push([prev,c-prev]);prev=c+jl;}
+  brut.push([prev,total-prev]);
+  const fin=[];
+  for(const [y,h] of brut){
+    if(h<0.4)continue;
+    if(h<=maxH+EPS){fin.push([y,h]);continue;}
+    const n=Math.ceil((h+jl)/(maxH+jl)), hh=(h-(n-1)*jl)/n;
+    for(let i=0;i<n;i++)fin.push([y+i*(hh+jl),hh]);}
+  return fin;}
+const coupesDe=segs=>segs.slice(0,-1).map(([y,h])=>y+h);
+
+function composer(P){
+  const {murL,murH,lame,varL,segH,varH,align,pNoyer,mirW,mirFull,
+         nCompoDem,nMirDem,jl,maxW,maxH,seed}=P;
+  const rng=mulberry32((seed|0)*2654435761+7919);
+  const minW=Math.min(6,maxW), minH=Math.min(14,maxH);
+  if(lame>maxW)return {err:`Bande de ${fmt(lame)} cm : le panneau n'accepte que ${fmt(maxW)} cm de large.`};
+  if(mirW>maxW)return {err:`Bande miroir de ${fmt(mirW)} cm : au-delà de ${fmt(maxW)} cm.`};
+
+  /* --- colonnes : bandes courantes puis insertion des bandes miroir --- */
+  const aire=murL*murH;
+  let nMir=Math.max(0,Math.min(nMirDem,60));
+  let nMirCoupe=0;
+  while(nMir>0&&murL-nMir*(mirW+jl)<Math.max(minW*2,lame*1.2)){nMir--;nMirCoupe++;}
+  const restL=murL-nMir*(mirW+jl);
+  if(restL<minW)return {err:"Pas assez de largeur : réduisez le nombre ou la largeur des bandes miroir."};
+
+  let nCompo=nCompoDem>0?nCompoDem:0;
+  const norm=parts(restL,lame,varL,jl,rng,maxW,minW,nCompo).map(([,w])=>w);
+  if(nCompoDem>0&&norm.length!==nCompoDem)
+    return {err:`${nCompoDem} bandes composite ne tiennent pas dans ${fmt(restL)} cm : il en faut au moins ${norm.length}.`};
+
+  /* points d'insertion des miroirs, répartis au plus juste, bords compris */
+  const slots=norm.length+1;
+  nMir=Math.min(nMir,slots);
+  const libre=new Set();for(let i=0;i<slots;i++)libre.add(i);
+  const ins=[];
+  const pas=slots/Math.max(1,nMir);
+  for(let k=0;k<nMir;k++){
+    const cible=Math.round((k+0.5)*pas+(rng()-0.5)*pas*0.4);
+    let best=null,bd=1e9;
+    for(const f of libre){const d=Math.abs(f-cible);if(d<bd){bd=d;best=f;}}
+    if(best===null)break;
+    libre.delete(best);ins.push(best);}
+  ins.sort((x,y)=>x-y);
+
+  const cols=[]; let x=0, ptr=0;
+  for(let i=0;i<=norm.length;i++){
+    if(ptr<ins.length&&ins[ptr]===i){cols.push({x,w:mirW,mir:true});x+=mirW+jl;ptr++;}
+    if(i<norm.length){cols.push({x,w:norm[i],mir:false});x+=norm[i]+jl;}}
+  const der=cols[cols.length-1];
+  der.w=murL-der.x;
+  if(der.w<minW*0.4||der.w>maxW+EPS)
+    return {err:"Répartition impossible : ajustez la largeur de bande ou le nombre de bandes miroir."};
+
+  /* --- segments verticaux, décalés d'une colonne à l'autre (coupe perdue) --- */
+  const pasV=segH+jl, cible=(align/100)*segH*0.5;
+  const pieces=[]; let hist=[], decalMin=Infinity;
+  for(const c of cols){
+    let off=0, sc=Infinity;
+    const prevCuts=hist.flat();
+    if(align>=3&&prevCuts.length){
+      const cands=[];
+      for(let k=0;k<24;k++)cands.push((k/24)*pasV+(rng()-0.5)*pasV*0.03);
+      let best=null, ok=[];
+      for(const o of cands){
+        const cu=coupesDe(segments(murH,segH,jl,Math.max(0,o),minH,maxH));
+        let d=Infinity;
+        for(const x of cu)for(const y of prevCuts)d=Math.min(d,Math.abs(x-y));
+        if(!cu.length)d=pasV;
+        if(!best||d>best.d)best={o,d};
+        if(d>=cible)ok.push({o,d});}
+      const ch=ok.length?ok[Math.floor(rng()*ok.length)]:best;
+      off=Math.max(0,ch.o); sc=ch.d;}
+    const segs=segments(murH,segH,jl,off,minH,maxH);
+    const cu=coupesDe(segs);
+    if(prevCuts.length&&cu.length&&isFinite(sc))decalMin=Math.min(decalMin,sc);
+    hist.push(cu); if(hist.length>2)hist.shift();
+    for(const [y,h] of segs)pieces.push({x:c.x,y,w:c.w,h,mir:c.mir,col:c});
+    c.nseg=segs.length;}
+  if(!isFinite(decalMin))decalMin=0;
+
+  /* --- matières --- */
+  const hash=n=>{const x=Math.sin(n*127.1+(seed|0)*311.7)*43758.5453;return x-Math.floor(x);};
+  for(const p of pieces)p.mat='beige';
+  if(mirFull){for(const p of pieces)if(p.mir)p.mat='bronze';}
+  else{
+    const mp=pieces.filter(p=>p.mir);
+    const cible=mp.reduce((a,p)=>a+p.w*p.h,0)*0.62;
+    let acc=0;
+    for(const p of mp.slice().sort((a,b)=>hash(a.x*7+a.y)-hash(b.x*7+b.y))){
+      if(acc>=cible)break; p.mat='bronze'; acc+=p.w*p.h;}}
+  const libres=pieces.filter(p=>p.mat!=='bronze');
+  const cibleN=libres.reduce((a,p)=>a+p.w*p.h,0)*pNoyer/100;
+  const parCol=new Map();
+  for(const p of libres){const k=r1(p.x);
+    if(!parCol.has(k))parCol.set(k,[]);parCol.get(k).push(p);}
+  const groupes=[...parCol.entries()].map(([k,ps],i)=>({k,ps,
+    a:ps.reduce((a,p)=>a+p.w*p.h,0),sc:hash(+k*3.7+i)}));
+  groupes.sort((a,b)=>a.sc-b.sc);
+  let acc=0;
+  for(const g of groupes){if(acc>=cibleN)break;
+    for(const p of g.ps)p.mat='noyer'; acc+=g.a;}
+  // quelques panneaux isolés pour casser la régularité
+  for(const p of libres)if(hash(p.x*11.3+p.y*5.7)<0.16)p.mat=(p.mat==='noyer')?'beige':'noyer';
+
+  pieces.sort((a,b)=>(a.y-b.y)||(a.x-b.x));
+  pieces.forEach((p,i)=>{p.no=i+1;});
+  return {pieces,cols,nMir,nMirCoupe,decalMin:r1(decalMin),err:null};}
+
+/* ---------- nesting rectangulaire, MaxRects ---------- */
+function contains(b,a){return a.x>=b.x-EPS&&a.y>=b.y-EPS&&a.x+a.w<=b.x+b.w+EPS&&a.y+a.h<=b.y+b.h+EPS;}
+function findSpot(free,w,h,rule){
+  let best=null;
+  for(const f of free){
+    if(w>f.w+EPS||h>f.h+EPS)continue;
+    const ss=Math.min(f.w-w,f.h-h), ls=Math.max(f.w-w,f.h-h);
+    const sc=rule===1?(f.w*f.h-w*h):(rule===2?(f.y*1e4+f.x):ss);
+    if(!best||sc<best.sc-EPS||(Math.abs(sc-best.sc)<EPS&&ls<best.ls-EPS))best={x:f.x,y:f.y,sc,ls};}
+  return best;}
+function useSpot(bin,r){
+  const nf=[];
+  for(const f of bin.free){
+    if(r.x>=f.x+f.w-EPS||r.x+r.w<=f.x+EPS||r.y>=f.y+f.h-EPS||r.y+r.h<=f.y+EPS){nf.push(f);continue;}
+    if(r.x>f.x+EPS)nf.push({x:f.x,y:f.y,w:r.x-f.x,h:f.h});
+    if(r.x+r.w<f.x+f.w-EPS)nf.push({x:r.x+r.w,y:f.y,w:f.x+f.w-r.x-r.w,h:f.h});
+    if(r.y>f.y+EPS)nf.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});
+    if(r.y+r.h<f.y+f.h-EPS)nf.push({x:f.x,y:r.y+r.h,w:f.w,h:f.y+f.h-r.y-r.h});}
+  bin.free=nf.filter((a,i)=>!nf.some((b,j)=>j!==i&&contains(b,a)&&(b.w*b.h>a.w*a.h+EPS||j<i)));}
+const SORTS=[
+  (a,b)=>(b.h-a.h)||(b.w-a.w),
+  (a,b)=>(b.w-a.w)||(b.h-a.h),
+  (a,b)=>(b.w*b.h-a.w*a.h),
+  (a,b)=>(Math.max(b.w,b.h)-Math.max(a.w,a.h))||(b.w*b.h-a.w*a.h)];
+function packOnce(binW,binH,items,kerf,srt,rule,rot){
+  const bins=[]; let pool=items.slice().sort(SORTS[srt]), guard=0;
+  while(pool.length&&guard++<400){
+    const bin={free:[{x:0,y:0,w:binW+kerf,h:binH+kerf}],items:[]};
+    const next=[]; let any=false;
+    for(const it of pool){
+      const s0=findSpot(bin.free,it.w+kerf,it.h+kerf,rule);
+      const s1=(rot&&Math.abs(it.w-it.h)>EPS)?findSpot(bin.free,it.h+kerf,it.w+kerf,rule):null;
+      let pk=null;
+      if(s0&&(!s1||s0.sc<=s1.sc+EPS))pk={s:s0,rot:0,w:it.w,h:it.h};
+      else if(s1)pk={s:s1,rot:1,w:it.h,h:it.w};
+      if(!pk){next.push(it);continue;}
+      bin.items.push({x:pk.s.x,y:pk.s.y,w:pk.w,h:pk.h,rot:pk.rot,ref:it});
+      useSpot(bin,{x:pk.s.x,y:pk.s.y,w:pk.w+kerf,h:pk.h+kerf});
+      any=true;}
+    if(!any)return {bins,leftover:pool};
+    bins.push(bin); pool=next;}
+  return {bins,leftover:pool};}
+function packAll(binW,binH,items,kerf,rot){
+  let best=null;
+  for(const sr of [0,1,2,3])for(const ru of [0,1,2]){
+    const r=packOnce(binW,binH,items,kerf,sr,ru,rot);
+    if(r.leftover.length){best=best||r;continue;}
+    if(!best||best.leftover.length||r.bins.length<best.bins.length)best=r;}
+  return best;}
+
+/* ---------- débit 1D des profilés laiton ---------- */
+function debitBarres(longs,barre,trait){
+  const seg=[]; let raccords=0;
+  for(const x of longs){
+    if(x<=barre+EPS){seg.push(x);continue;}
+    const n=Math.ceil(x/(barre-EPS)); raccords+=n-1;
+    for(let i=0;i<n;i++)seg.push(x/n);}
+  const l=seg.sort((a,b)=>b-a), barres=[];
+  for(const x of l){
+    let mis=false;
+    for(const b of barres){
+      const need=x+(b.cuts.length?trait:0);
+      if(b.reste>=need-EPS){b.cuts.push(x);b.reste-=need;mis=true;break;}}
+    if(!mis)barres.push({cuts:[x],reste:barre-x});}
+  return {barres,raccords};}
+
+/* ---------- calcul global ---------- */
+let ST=null, UID=0;
+function num(id,def){const v=parseFloat($(id).value);return isFinite(v)?v:def;}
+function paireCm(id,dw,dh){
+  const m=String($(id).value).match(/([\d.,]+)\s*[x×*\/]\s*([\d.,]+)/);
+  if(!m)return [dw,dh];
+  const a=parseFloat(m[1].replace(',','.')), b=parseFloat(m[2].replace(',','.'));
+  return [isFinite(a)&&a>10?a:dw, isFinite(b)&&b>10?b:dh];}
+
+function compute(){
+  const murL=num('murL',420), murH=num('murH',620);
+  const panL=num('panL',122), panH=num('panH',280);
+  const [mirL,mirH]=paireCm('panMir',122,280);
+  const rive=num('rive',10)/10, kerf=num('outil',4)/10, jl=num('jl',8)/10;
+  const maxW=panL-2*rive, maxH=panH-2*rive;
+  if(maxW<10||maxH<10)return {err:"Marge de rive trop grande pour ce panneau."};
+
+  const P={murL,murH,lame:num('lame',42),varL:num('varL',45)/100,
+           segH:num('segH',150),varH:num('varH',50)/100,align:num('align',70),
+           pNoyer:num('pNoyer',40),
+           mirW:num('mirW',9),mirFull:$('mirFull').checked,
+           nCompoDem:Math.round(num('nCompo',0)),nMirDem:Math.round(num('nMirCol',0)),
+           jl,maxW,maxH,seed:num('seed',5)};
+  /* --- on essaie plusieurs découpages en hauteur : celui qui remplit le mieux le panneau --- */
+  const optH=$('optH').checked;
+  const n0=Math.max(1,Math.round((murH+jl)/(P.segH+jl)));
+  const essais=optH?[...new Set([n0,n0+1,n0-1,n0+2].filter(n=>n>=1&&n<=40))]:[n0];
+  let meilleur=null, premErr=null;
+  for(const n of essais){
+    const seg=(murH-(n-1)*jl)/n;
+    if(seg>maxH+EPS||seg<12){
+      premErr=premErr||`Segment de ${fmt(seg)} cm : le panneau n'accepte que ${fmt(maxH)} cm de haut.`;continue;}
+    if(Math.abs(seg/P.segH-1)>0.35&&n!==n0)continue;
+    const r=essaie(Object.assign({},P,{segH:seg}));
+    if(r.err){premErr=premErr||r.err;continue;}
+    if(!meilleur||r.nPan<meilleur.nPan||(r.nPan===meilleur.nPan&&r.aStock<meilleur.aStock))meilleur=r;}
+  if(!meilleur)return {err:premErr||"Aucun découpage en hauteur ne rentre dans le panneau.",P};
+  const {pieces,cols,lots,aStock,nPan,segEff,nMir,nMirCoupe,decalMin}=meilleur;
+
+  function essaie(Q){
+  const cp=composer(Q);
+  if(cp.err)return {err:cp.err};
+  const {pieces,cols,nMir,nMirCoupe,decalMin}=cp;
+  if(pieces.length>1400)return {err:`${pieces.length} pièces : élargissez les bandes ou les segments.`};
+
+  const stock={beige:[panL,panH],noyer:[panL,panH],bronze:[mirL,mirH]};
+  const lots={};
+  for(const m of ORDRE){
+    const ps=pieces.filter(p=>p.mat===m);
+    if(!ps.length)continue;
+    const [sw,sh]=stock[m], bw=sw-2*rive, bh=sh-2*rive;
+    const rot=MAT[m].rot;
+    const hors=ps.filter(p=>{
+      const a=c1(p.w),b=c1(p.h);
+      return rot?!((a<=bw+EPS&&b<=bh+EPS)||(a<=bh+EPS&&b<=bw+EPS)):!(a<=bw+EPS&&b<=bh+EPS);});
+    if(hors.length)return {err:`Pièce n° ${hors[0].no} (${MAT[m].n}) de ${fmt(hors[0].w)} × ${fmt(hors[0].h)} cm : ne rentre pas dans le panneau ${fmt(sw)} × ${fmt(sh)} cm.`};
+    const items=ps.map(p=>({w:c1(p.w),h:c1(p.h),p}));
+    const r=packAll(bw,bh,items,kerf,rot);
+    if(!r||r.leftover.length)return {err:`Nesting impossible pour ${MAT[m].n}.`};
+    const aire=ps.reduce((a,p)=>a+p.w*p.h,0);
+    lots[m]={mat:m,sw,sh,bw,bh,rot,bins:r.bins,n:r.bins.length,ps,
+             aire:aire/10000, aStock:r.bins.length*sw*sh/10000};}
+  return {pieces,cols,nMir,nMirCoupe,decalMin,lots,segEff:Q.segH,
+          aStock:Object.values(lots).reduce((a,l)=>a+l.aStock,0),
+          nPan:Object.values(lots).reduce((a,l)=>a+l.n,0)};}
+
+  /* --- métré laiton --- */
+  const longs=[];
+  for(let i=0;i<cols.length-1;i++)longs.push(murH);
+  for(const c of cols)for(let k=0;k<(c.nseg||1)-1;k++)longs.push(c.w);
+  const barre=num('jlbarre',300), trait=0.3;
+  const bb=debitBarres(longs,barre,trait);
+  const barres=bb.barres, raccords=bb.raccords;
+  const mlJoint=longs.reduce((a,b)=>a+b,0)/100;
+  const mlRive=2*(murL+murH)/100;
+
+  const aPose=pieces.reduce((a,p)=>a+p.w*p.h,0)/10000;
+  return {P,pieces,cols,lots,panL,panH,mirL,mirH,rive,kerf,jl,raccords,segEff:r1(segEff),
+          nMir,nMirCoupe,decalMin,nCompo:cols.filter(c=>!c.mir).length,
+          jlprof:num('jlprof',6)/10,
+          longs,barres,barre,mlJoint:r1(mlJoint),mlRive:r1(mlRive),
+          aPose:r1(aPose),aStock:r1(aStock),nPan,
+          aMur:r1(murL*murH/10000),
+          chute:aStock>0?Math.round((1-aPose/aStock)*1000)/10:0,err:null};}
+
+/* ---------- SVG ---------- */
+function svgOpen(w,h,pad){return `<svg viewBox="${-pad} ${-pad} ${w+2*pad} ${h+2*pad}" role="img">`;}
+function matDefs(pfx,gp){
+  return '<defs>'+
+   `<linearGradient id="${pfx}br" x1="0" y1="0" x2="0" y2="1">`+
+   `<stop offset="0" stop-color="#3E3125"/><stop offset="0.18" stop-color="#7A6047"/>`+
+   `<stop offset="0.36" stop-color="#4C3B2C"/><stop offset="0.58" stop-color="#8C7053"/>`+
+   `<stop offset="0.74" stop-color="#54412F"/><stop offset="1" stop-color="#6B5440"/></linearGradient>`+
+   `<pattern id="${pfx}no" width="${gp}" height="${gp}" patternUnits="userSpaceOnUse" patternTransform="rotate(90)">`+
+   `<rect width="${gp}" height="${gp}" fill="var(--noyer)"/>`+
+   `<line x1="0" y1="${r1(gp*0.24)}" x2="${gp}" y2="${r1(gp*0.24)}" stroke="#00000030" stroke-width="${r1(gp*0.055)}"/>`+
+   `<line x1="0" y1="${r1(gp*0.66)}" x2="${gp}" y2="${r1(gp*0.66)}" stroke="#ffffff1c" stroke-width="${r1(gp*0.03)}"/></pattern>`+
+   `<linearGradient id="${pfx}be" x1="0" y1="0" x2="0.2" y2="1">`+
+   `<stop offset="0" stop-color="#D3C7B0"/><stop offset="1" stop-color="#BFB098"/></linearGradient>`+
+   '</defs>';}
+const remplissage=(m,pfx)=>m==='bronze'?`url(#${pfx}br)`:m==='noyer'?`url(#${pfx}no)`:`url(#${pfx}be)`;
+
+function planPose(S){
+  const {murL,murH}=S.P, pfx='p'+(UID++)+'_';
+  const M=Math.max(murL,murH), fs=M/62;
+  let s=svgOpen(murL,murH,M*0.05)+matDefs(pfx,Math.max(0.7,M/420));
+  s+=`<rect x="${-S.jl}" y="${-S.jl}" width="${r1(murL+2*S.jl)}" height="${r1(murH+2*S.jl)}" fill="var(--laiton)"/>`;
+  for(const p of S.pieces){
+    s+=`<rect x="${r1(p.x)}" y="${r1(p.y)}" width="${r1(p.w)}" height="${r1(p.h)}" fill="${remplissage(p.mat,pfx)}"/>`;
+    s+=`<rect x="${r1(p.x)}" y="${r1(p.y)}" width="${r1(p.w)}" height="${r1(p.h)}" fill="none" stroke="#0000002e" stroke-width="0.7" vector-effect="non-scaling-stroke"/>`;}
+  for(const p of S.pieces){
+    if(p.w<fs*2.1||p.h<fs*1.9)continue;
+    s+=`<text x="${r1(p.x+p.w/2)}" y="${r1(p.y+p.h/2+fs*0.35)}" text-anchor="middle" font-size="${r1(fs)}" font-family="IBM Plex Mono, monospace" fill="${p.mat==='beige'?'#4C4941':'#F2EDE3'}" opacity="0.85">${p.no}</text>`;}
+  const o=M*0.026;
+  s+=`<g stroke="var(--laiton)" stroke-width="0.9" vector-effect="non-scaling-stroke" fill="none">
+      <path d="M0,${r1(murH+o)} H${murL}"/><path d="M0,${r1(murH+o-o/3)} V${r1(murH+o+o/3)}"/><path d="M${murL},${r1(murH+o-o/3)} V${r1(murH+o+o/3)}"/>
+      <path d="M${r1(murL+o)},0 V${murH}"/><path d="M${r1(murL+o-o/3)},0 H${r1(murL+o+o/3)}"/><path d="M${r1(murL+o-o/3)},${murH} H${r1(murL+o+o/3)}"/></g>
+    <text x="${murL/2}" y="${r1(murH+o*2.2)}" text-anchor="middle" font-size="${r1(fs)}" font-family="IBM Plex Mono, monospace" fill="var(--laiton)">${fmt(murL)}</text>
+    <text x="${r1(murL+o*1.6)}" y="${murH/2}" text-anchor="middle" font-size="${r1(fs)}" font-family="IBM Plex Mono, monospace" fill="var(--laiton)" transform="rotate(-90 ${r1(murL+o*1.6)} ${murH/2})">${fmt(murH)}</text>`;
+  return s+'</svg>';}
+
+function planNest(S){
+  let out='';
+  for(const m of ORDRE){
+    const L=S.lots[m]; if(!L)continue;
+    const pfx='n'+(UID++)+'_', fs=Math.max(L.sw,L.sh)/40;
+    out+=`<div class="viewhead" style="margin-top:6px"><div><h3 style="font-size:14px">${MAT[m].n}</h3>
+      <p>${L.ps.length} pièces · ${L.n} panneau${L.n>1?'x':''} de ${fmt(L.sw)} × ${fmt(L.sh)} cm · rendement ${(L.aire/L.aStock*100).toFixed(0)} %${MAT[m].rot?'':' · pièces non pivotables (sens du décor)'}</p></div></div><div class="grid2">`;
+    L.bins.forEach((bin,i)=>{
+      let s=svgOpen(L.sw,L.sh,L.sw*0.05)+matDefs(pfx,Math.max(0.7,L.sh/190));
+      s+=`<rect x="0" y="0" width="${r1(L.sw)}" height="${r1(L.sh)}" fill="var(--sunk)" stroke="var(--laiton)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+      s+=`<rect x="${r1(S.rive)}" y="${r1(S.rive)}" width="${r1(L.bw)}" height="${r1(L.bh)}" fill="none" stroke="var(--laiton)" stroke-width="0.7" stroke-dasharray="1.6 1.3" vector-effect="non-scaling-stroke" opacity="0.5"/>`;
+      for(const it of bin.items){
+        const x=S.rive+it.x, y=S.rive+it.y;
+        s+=`<rect x="${r1(x)}" y="${r1(y)}" width="${r1(it.w)}" height="${r1(it.h)}" fill="${remplissage(m,pfx)}" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+        const lbl=it.ref.p.no+(it.rot?' R':'');
+        if(it.w>fs*2.4&&it.h>fs*2.2){
+          s+=`<text x="${r1(x+it.w/2)}" y="${r1(y+it.h/2)}" text-anchor="middle" font-size="${r1(fs)}" font-family="IBM Plex Mono, monospace" fill="${m==='beige'?'#3A362F':'#F2EDE3'}">${lbl}</text>`;
+          s+=`<text x="${r1(x+it.w/2)}" y="${r1(y+it.h/2+fs*1.15)}" text-anchor="middle" font-size="${r1(fs*0.62)}" font-family="IBM Plex Mono, monospace" fill="${m==='beige'?'#6B675E':'#D8D0C2'}">${fmt(it.ref.w)}×${fmt(it.ref.h)}</text>`;
+        } else if(it.w>fs*1.2&&it.h>fs*1.1){
+          s+=`<text x="${r1(x+it.w/2)}" y="${r1(y+it.h/2+fs*0.3)}" text-anchor="middle" font-size="${r1(fs*0.8)}" font-family="IBM Plex Mono, monospace" fill="${m==='beige'?'#3A362F':'#F2EDE3'}">${lbl}</text>`;}}
+      s+='</svg>';
+      const util=bin.items.reduce((a,it)=>a+it.w*it.h,0)/(L.sw*L.sh)*100;
+      out+=`<div class="sheet"><div class="sheet-h"><h3>${MAT[m].n.split(' ').pop()} — panneau ${i+1}/${L.n}</h3>`+
+           `<span class="meta">${bin.items.length} pièces · ${util.toFixed(0)} %</span></div>${s}</div>`;});
+    out+='</div>';}
+  return out;}
+
+/* ---------- débit & métré ---------- */
+function ficheDebit(S){
+  let out='';
+  for(const m of ORDRE){
+    const L=S.lots[m]; if(!L)continue;
+    const g=new Map();
+    for(const p of L.ps){const k=c1(p.w)+'|'+c1(p.h);
+      if(!g.has(k))g.set(k,{w:c1(p.w),h:c1(p.h),nos:[]});
+      g.get(k).nos.push(p.no);}
+    const gl=[...g.values()].sort((a,b)=>b.w*b.h-a.w*a.h);
+    const rows=gl.map(x=>{
+      const l=x.nos.sort((a,b)=>a-b);
+      const li=l.length>16?l.slice(0,16).join(' ')+' …':l.join(' ');
+      return `<tr><td class="num mono">${l.length}</td><td class="num mono">${fmt(x.w)}</td>
+        <td class="num mono">${fmt(x.h)}</td><td class="mono" style="font-size:11px;color:var(--muted)">${li}</td>
+        <td class="num mono">${(x.w*x.h/10000*l.length).toFixed(2)}</td></tr>`;}).join('');
+    out+=`<div class="sheet"><div class="sheet-h">
+      <h3><span class="chip ${MAT[m].css}"><i style="background:${MAT[m].col}"></i>${MAT[m].n}</span></h3>
+      <span class="meta">${L.ps.length} pièces · ${gl.length} cotes · ${L.n} panneaux · ${L.aire.toFixed(2)} m² posés</span></div>
+      <table><thead><tr><th class="num">Qté</th><th class="num">Largeur (cm)</th><th class="num">Hauteur (cm)</th>
+      <th>N° des pièces</th><th class="num">m²</th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="4">Chute matière</td><td class="num mono">${(100-L.aire/L.aStock*100).toFixed(1)} %</td></tr></tfoot></table></div>`;}
+
+  const b=S.barres;
+  const detail=b?b.map((x,i)=>`<tr><td class="num mono">${i+1}</td>
+    <td class="mono">${x.cuts.map(c=>fmt(c)).join(' + ')}</td>
+    <td class="num mono">${fmt(x.reste)}</td></tr>`).join(''):'';
+  out+=`<div class="sheet"><div class="sheet-h"><h3>Profilés laiton</h3>
+    <span class="meta">barres de ${fmt(S.barre)} cm</span></div>
+    <table><thead><tr><th>Poste</th><th class="num">Longueur</th><th class="num">Barres</th></tr></thead><tbody>
+    <tr><td>Joints entre panneaux</td><td class="num mono">${S.mlJoint.toFixed(2)} ml</td><td class="num mono">${b?b.length:'—'}</td></tr>
+    <tr><td>Profil de rive (périmètre)</td><td class="num mono">${S.mlRive.toFixed(2)} ml</td><td class="num mono">${Math.ceil(S.mlRive*100/S.barre)}</td></tr>
+    </tbody><tfoot><tr><td>Total à commander</td><td class="num mono">${(S.mlJoint+S.mlRive).toFixed(2)} ml</td>
+    <td class="num mono">${(b?b.length:0)+Math.ceil(S.mlRive*100/S.barre)}</td></tr></tfoot></table></div>`;
+  if(b)out+=`<div class="sheet"><div class="sheet-h"><h3>Débit des barres de laiton</h3>
+    <span class="meta">${b.length} barres · chute ${(b.reduce((a,x)=>a+x.reste,0)/100).toFixed(2)} ml</span></div>
+    <table><thead><tr><th class="num">Barre</th><th>Coupes (cm)</th><th class="num">Reste (cm)</th></tr></thead>
+    <tbody>${detail}</tbody></table></div>`;
+  if(S.raccords>0)out+=`<div class="note"><strong>${S.raccords} raccord${S.raccords>1?'s':''} de profilé.</strong> Les joints verticaux de ${fmt(S.P.murH)} cm dépassent la barre de ${fmt(S.barre)} cm : ils sont livrés en tronçons égaux, à abouter sur place.</div>`;
+  return out;}
+
+/* ---------- exports ---------- */
+function toDXF(S){
+  const L=[], w=(c,v)=>{L.push(String(c));L.push(String(v));};
+  const pl=(pts,layer)=>{w(0,'LWPOLYLINE');w(8,layer);w(100,'AcDbEntity');w(100,'AcDbPolyline');
+    w(90,pts.length);w(70,1);for(const p of pts){w(10,(p[0]*10).toFixed(2));w(20,(p[1]*10).toFixed(2));}};
+  const tx=(x,y,h,s,layer)=>{w(0,'TEXT');w(8,layer);w(100,'AcDbEntity');w(100,'AcDbText');
+    w(10,(x*10).toFixed(2));w(20,(y*10).toFixed(2));w(40,(h*10).toFixed(2));w(1,s);
+    w(72,1);w(11,(x*10).toFixed(2));w(21,(y*10).toFixed(2));};
+  w(0,'SECTION');w(2,'ENTITIES');
+  let ox=0;
+  for(const m of ORDRE){
+    const lot=S.lots[m]; if(!lot)continue;
+    const lay=m.toUpperCase();
+    lot.bins.forEach((bin,i)=>{
+      const H=lot.sh;
+      pl([[ox,0],[ox+lot.sw,0],[ox+lot.sw,H],[ox,H]],'PANNEAU_'+lay+String(i+1).padStart(2,'0'));
+      for(const it of bin.items){
+        const x=ox+S.rive+it.x, y=S.rive+it.y;
+        pl([[x,H-y],[x+it.w,H-y],[x+it.w,H-y-it.h],[x,H-y-it.h]],lay);
+        const hh=Math.max(1.2,Math.min(4,Math.min(it.w,it.h)/4));
+        tx(x+it.w/2,H-y-it.h/2-hh/2,hh,it.ref.p.no+(it.rot?'R':''),'REPERES');}
+      ox+=lot.sw+20;});}
+  w(0,'ENDSEC');w(0,'EOF');
+  return L.join('\r\n');}
+
+function toCSV(S){
+  const l=['N piece;Matiere;Largeur (cm);Hauteur (cm);m2'];
+  for(const p of S.pieces.slice().sort((a,b)=>a.no-b.no))
+    l.push([p.no,MAT[p.mat].n,fmt(c1(p.w)),fmt(c1(p.h)),(p.w*p.h/10000).toFixed(4)].join(';'));
+  l.push('');
+  l.push('Laiton joints (ml);'+S.mlJoint.toFixed(2));
+  l.push('Laiton rive (ml);'+S.mlRive.toFixed(2));
+  return l.join('\r\n');}
+
+let DLC=null, DLREADY=false;
+const framed=(()=>{try{return window.top!==window.self;}catch(e){return true;}})();
+async function saveFile(name,data){
+  if(!DLREADY){DLREADY=true;
+    try{DLC=(window.claude&&window.claude.use)?await window.claude.use('downloads'):null;}catch(e){DLC=null;}}
+  if(DLC){
+    const safe=/\.(txt|json|md|csv|svg|html|png|jpe?g|webp|gif|mp4|webm|pdf)$/i.test(name)?name:name+'.txt';
+    try{await DLC.save({filename:safe,data});
+      return safe.endsWith('.dxf.txt')?'Enregistré : '+safe+' — renommez-le en .dxf':'Enregistré : '+safe;}
+    catch(e){if(e&&e.code==='declined')return 'Enregistrement annulé.';
+      return 'Enregistrement refusé ici — utilisez « Copier le DXF ».';}}
+  if(framed)return typeof data==='string'
+    ? 'Téléchargement bloqué dans cette page. Utilisez « Copier le DXF », ou ouvrez la version fichier depuis votre disque.'
+    : 'Téléchargement bloqué ici — clic droit sur l’image puis « Enregistrer l’image sous ».';
+  try{const b=new Blob([data],{type:'application/octet-stream'});const u=URL.createObjectURL(b);
+    const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();
+    a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);return 'Téléchargé : '+name;}
+  catch(e){return 'Copiez le texte ci-dessous.';}}
+
+function viewExport(S){
+  return `<div class="viewhead"><div><h2>Export CNC</h2>
+    <p>DXF en millimètres, un calque par matière (BEIGE, NOYER, BRONZE), un calque REPERES pour les numéros, et le contour de chaque panneau. Les panneaux sont alignés côte à côte avec 20 cm d'écart.</p></div></div>
+    <div class="exp-row">
+      <button class="btn btn-p" id="dxf">Enregistrer le DXF</button>
+      <button class="btn btn-p" id="cpy">Copier le DXF</button>
+      <button class="btn" id="csv">Fiche de débit (CSV)</button>
+      <span class="lbl mono" id="dlmsg" style="align-self:center;color:var(--muted)"></span>
+    </div>
+    <div class="note"><strong>Le miroir bronze ne se découpe pas à la CNC.</strong> Son calque BRONZE sert de commande pour le miroitier : cotes finies, à faire recouper avec les tolérances d'usage.</div>
+    <div class="note"><strong>Si « Enregistrer » ne fait rien.</strong> La page publiée tourne dans un cadre qui bloque parfois les téléchargements. Dans ce cas : <strong>Copier le DXF</strong>, coller dans le Bloc-notes, enregistrer sous <strong>plan.dxf</strong> en choisissant « Tous les fichiers ».</div>
+    <div class="sheet"><div class="sheet-h"><h3>Aperçu DXF</h3><span class="meta">${S.nPan} panneaux</span></div>
+    <textarea class="tarea mono" id="dxftxt" readonly spellcheck="false"></textarea></div>`;}
+
+/* ---------- rendu 3D ---------- */
+const V3=(x,y,z)=>({x,y,z});
+const vsub=(a,b)=>V3(a.x-b.x,a.y-b.y,a.z-b.z);
+const vcross=(a,b)=>V3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+const vdot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const vnorm=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return V3(a.x/l,a.y/l,a.z/l);};
+const hex2rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const cl=v=>Math.max(0,Math.min(255,Math.round(v)));
+const mix=(c,k)=>`rgb(${cl(c[0]*k)},${cl(c[1]*k)},${cl(c[2]*k)})`;
+const RGB={beige:hex2rgb('#D6CAB2'),noyer:hex2rgb('#8B6743'),
+           bronze:hex2rgb('#7A6047'),laiton:hex2rgb('#B08D43')};
+
+let CAM={yaw:-0.36,pitch:0.10,zoom:1}, SCENE=null, RAF=0, R3REDRAW=null;
+
+function buildScene(S,opt){
+  const {murL,murH}=S.P;
+  const ep=opt.ep/10, prof=Math.min(opt.prof/10,opt.ep/10);
+  const zJ=Math.max(0,ep-prof);
+  const faces=[];
+  const hh=n=>{const x=Math.sin(n*91.7+13.1)*43758.5453;return x-Math.floor(x);};
+  faces.push({kind:'laiton',
+    pts:[V3(-2,-2,zJ),V3(murL+2,-2,zJ),V3(murL+2,murH+2,zJ),V3(-2,murH+2,zJ)],
+    nrm:V3(0,0,1),base:RGB.laiton,ton:1,hy:0.5});
+  for(const p of S.pieces){
+    const y0=murH-p.y-p.h, y1=murH-p.y;
+    const ton=p.mat==='bronze'?1:0.92+0.16*hh(p.no*3.1);
+    faces.push({kind:'face',mat:p.mat,ton,base:RGB[p.mat],no:p.no,
+      pts:[V3(p.x,y1,ep),V3(p.x+p.w,y1,ep),V3(p.x+p.w,y0,ep),V3(p.x,y0,ep)],
+      nrm:V3(0,0,1),hy:(y0+y1)/(2*murH),w:p.w,h:p.h});
+    const c=[[p.x,y1],[p.x+p.w,y1],[p.x+p.w,y0],[p.x,y0]];
+    for(let i=0;i<4;i++){
+      const a=c[i],b=c[(i+1)%4];
+      let dx=b[0]-a[0],dy=b[1]-a[1];const Ln=Math.hypot(dx,dy);
+      if(Ln<0.05)continue;
+      faces.push({kind:'chant',base:RGB[p.mat],ton,hy:(a[1]+b[1])/(2*murH),
+        pts:[V3(a[0],a[1],ep),V3(b[0],b[1],ep),V3(b[0],b[1],zJ),V3(a[0],a[1],zJ)],
+        nrm:V3(dy/Ln,-dx/Ln,0)});}}
+  return {faces,murL,murH,ep,zJ};}
+
+function camBasis(sc,w,h){
+  const c=V3(sc.murL/2,sc.murH/2,0);
+  const R=Math.max(sc.murL,sc.murH)*3.1;
+  const eye=V3(c.x+R*Math.sin(CAM.yaw)*Math.cos(CAM.pitch),
+               c.y+R*Math.sin(CAM.pitch),
+               R*Math.cos(CAM.yaw)*Math.cos(CAM.pitch));
+  const fwd=vnorm(vsub(c,eye));
+  const right=vnorm(vcross(fwd,V3(0,1,0)));
+  const up=vcross(right,fwd);
+  let x0=1e12,x1=-1e12,y0=1e12,y1=-1e12,ok=false;
+  for(const X of [0,sc.murL])for(const Y of [0,sc.murH])for(const Z of [0,Math.max(3,sc.ep)]){
+    const d=vsub(V3(X,Y,Z),eye), z=vdot(d,fwd);
+    if(z<=1)continue; ok=true;
+    const u=vdot(d,right)/z, v=-vdot(d,up)/z;
+    if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v;}
+  if(!ok)return {eye,fwd,right,up,focal:Math.min(w,h),cx:w/2,cy:h/2};
+  const f=Math.min(w*0.90/Math.max(1e-6,x1-x0),h*0.88/Math.max(1e-6,y1-y0))*CAM.zoom;
+  return {eye,fwd,right,up,focal:f,cx:w/2-f*(x0+x1)/2,cy:h/2-f*(y0+y1)/2};}
+
+function proj(p,cam){
+  const d=vsub(p,cam.eye), z=vdot(d,cam.fwd);
+  if(z<=1)return null;
+  const f=cam.focal/z;
+  return [cam.cx+vdot(d,cam.right)*f, cam.cy-vdot(d,cam.up)*f, z];}
+
+function draw3D(cv,S,opt){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const w=cv.clientWidth,h=cv.clientHeight;
+  if(!w||!h)return;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const g=cv.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);
+  const cs=getComputedStyle(document.body);
+  const gr=g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,cs.getPropertyValue('--surface-2').trim()||'#ded');
+  gr.addColorStop(1,cs.getPropertyValue('--sunk').trim()||'#d5d');
+  g.fillStyle=gr; g.fillRect(0,0,w,h);
+
+  const sc=SCENE, cam=camBasis(sc,w,h);
+  const Lg=vnorm(V3(-0.42,0.70,0.86));
+  const amb=0.30+opt.lum*0.004, kd=0.60;
+  const draws=[];
+  for(const f of sc.faces){
+    const P=[];let ok=true,zs=0;
+    for(const p of f.pts){const q=proj(p,cam);if(!q){ok=false;break;}P.push(q);zs+=q[2];}
+    if(!ok)continue;
+    let a=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];a+=P[i][0]*q[1]-q[0]*P[i][1];}
+    if(f.kind==='chant'&&a>=0)continue;
+    if(f.kind==='laiton'){
+      g.beginPath();g.moveTo(P[0][0],P[0][1]);
+      for(let i=1;i<P.length;i++)g.lineTo(P[i][0],P[i][1]);
+      g.closePath();
+      const bb=P.reduce((o,q)=>({a:Math.min(o.a,q[1]),b:Math.max(o.b,q[1])}),{a:1e9,b:-1e9});
+      const lg=g.createLinearGradient(0,bb.a,0,bb.b);
+      lg.addColorStop(0,mix(RGB.laiton,1.16));lg.addColorStop(0.45,mix(RGB.laiton,0.80));
+      lg.addColorStop(0.7,mix(RGB.laiton,1.05));lg.addColorStop(1,mix(RGB.laiton,0.66));
+      g.fillStyle=lg;g.fill();continue;}
+    draws.push({f,P,z:zs/P.length,area:Math.abs(a)/2});}
+  draws.sort((x,y)=>y.z-x.z);
+
+  for(const d of draws){
+    const f=d.f,P=d.P;
+    g.beginPath();g.moveTo(P[0][0],P[0][1]);
+    for(let i=1;i<P.length;i++)g.lineTo(P[i][0],P[i][1]);
+    g.closePath();
+    const lam=Math.max(0,vdot(f.nrm,Lg));
+    const grad=0.88+0.22*(f.hy==null?0.5:f.hy);
+    const k=(amb+kd*lam)*(f.ton||1)*grad;
+    if(f.kind==='chant'){
+      const col=mix(f.base,k*0.78);
+      g.fillStyle=col;g.fill();
+      g.strokeStyle=col;g.lineWidth=1.4;g.lineJoin='round';g.stroke();continue;}
+    const bb=P.reduce((o,q)=>({a:Math.min(o.a,q[1]),b:Math.max(o.b,q[1]),
+      l:Math.min(o.l,q[0]),r:Math.max(o.r,q[0])}),{a:1e9,b:-1e9,l:1e9,r:-1e9});
+    if(f.mat==='bronze'){
+      const sh=0.5+CAM.yaw*0.55;
+      const lg=g.createLinearGradient(bb.l,bb.a,bb.r*0.25+bb.l*0.75,bb.b);
+      lg.addColorStop(0,mix(f.base,k*0.42));
+      lg.addColorStop(Math.max(0.05,Math.min(0.8,sh*0.55)),mix(f.base,k*1.42));
+      lg.addColorStop(Math.max(0.3,Math.min(0.95,sh*0.55+0.22)),mix(f.base,k*0.62));
+      lg.addColorStop(1,mix(f.base,k*1.05));
+      g.fillStyle=lg;g.fill();
+    } else if(f.mat==='noyer'){
+      g.fillStyle=mix(f.base,k);g.fill();
+      if(d.area>150){
+        g.save();g.clip();
+        const n=Math.min(26,Math.max(3,Math.round((bb.r-bb.l)/3)));
+        for(let i=1;i<n;i++){
+          const x=bb.l+(bb.r-bb.l)*i/n;
+          g.strokeStyle=mix(f.base,k*(i%3===0?0.84:0.94));
+          g.lineWidth=(i%3===0)?1.1:0.6;
+          g.beginPath();g.moveTo(x,bb.a);g.lineTo(x,bb.b);g.stroke();}
+        g.restore();}
+    } else {
+      const lg=g.createLinearGradient(0,bb.a,0,bb.b);
+      lg.addColorStop(0,mix(f.base,k*1.05));lg.addColorStop(1,mix(f.base,k*0.93));
+      g.fillStyle=lg;g.fill();}
+    g.strokeStyle=`rgba(0,0,0,${Math.min(0.34,0.12+d.area/60000)})`;
+    g.lineWidth=1;g.lineJoin='round';g.stroke();}
+
+  const top=g.createLinearGradient(0,0,0,h*0.24);
+  top.addColorStop(0,`rgba(255,240,208,${0.15+opt.lum*0.0016})`);
+  top.addColorStop(1,'rgba(255,240,208,0)');
+  g.fillStyle=top;g.fillRect(0,0,w,h*0.24);}
+
+function schedule3D(cv,S,opt){
+  if(RAF)cancelAnimationFrame(RAF);
+  RAF=requestAnimationFrame(()=>{RAF=0;try{draw3D(cv,S,opt);}catch(e){}});}
+
+function view3D(S){
+  return `<div class="viewhead"><div><h2>Rendu 3D</h2>
+    <p>Le mur en relief avec ses trois matières et ses joints laiton en creux. Faites glisser pour tourner, molette pour zoomer.</p></div></div>
+    <div class="tools">
+      <label class="tl">Épaisseur panneau <b id="r3epv">12</b> mm<input type="range" id="r3ep" min="4" max="40" step="1" value="12"></label>
+      <label class="tl">Creux du joint <b id="r3profv">6</b> mm<input type="range" id="r3prof" min="0" max="30" step="1" value="6"></label>
+      <label class="tl">Lumière<input type="range" id="r3lum" min="0" max="100" step="5" value="50"></label>
+      <span class="tl-sep"></span>
+      <button class="btn" id="r3face">Face</button>
+      <button class="btn" id="r3g">3/4 gauche</button>
+      <button class="btn" id="r3d">3/4 droite</button>
+      <button class="btn btn-p" id="r3png">Enregistrer l'image</button>
+      <span class="lbl mono" id="r3msg" style="align-self:center;color:var(--muted)"></span>
+    </div>
+    <div class="sheet" style="padding:0;overflow:hidden">
+      <canvas id="r3cv" style="display:block;width:100%;height:min(74vh,680px);cursor:grab"></canvas>
+    </div>
+    <div class="legend">
+      <span><i style="background:#D6CAB2"></i>composite beige</span>
+      <span><i style="background:#8B6743"></i>composite effet noyer</span>
+      <span><i style="background:#7A6047"></i>miroir bronze</span>
+      <span><i style="background:#B08D43"></i>joint laiton</span></div>`;}
+
+function wire3D(S){
+  const cv=$('r3cv'); if(!cv)return;
+  const opt={ep:12,prof:6,lum:50};
+  const rebuild=()=>{SCENE=buildScene(S,opt);schedule3D(cv,S,opt);};
+  const bind=(id,key,lbl,geo)=>{const el=$(id);if(!el)return;
+    el.addEventListener('input',()=>{opt[key]=+el.value;if(lbl)$(lbl).textContent=el.value;
+      geo?rebuild():schedule3D(cv,S,opt);});};
+  bind('r3ep','ep','r3epv',true);bind('r3prof','prof','r3profv',true);bind('r3lum','lum',null,false);
+  const setv=(y,p)=>{CAM.zoom=1;CAM.yaw=y;CAM.pitch=p;schedule3D(cv,S,opt);};
+  $('r3face').onclick=()=>setv(0,0.02);
+  $('r3g').onclick=()=>setv(-0.44,0.10);
+  $('r3d').onclick=()=>setv(0.44,0.10);
+  let drag=null;
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,...CAM};
+    cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;
+    CAM.yaw=Math.max(-0.95,Math.min(0.95,drag.yaw+(e.clientX-drag.x)*0.005));
+    CAM.pitch=Math.max(-0.45,Math.min(0.6,drag.pitch-(e.clientY-drag.y)*0.0035));
+    schedule3D(cv,S,opt);});
+  const stop=()=>{drag=null;cv.style.cursor='grab';};
+  cv.addEventListener('pointerup',stop);cv.addEventListener('pointercancel',stop);
+  cv.addEventListener('wheel',e=>{e.preventDefault();
+    CAM.zoom=Math.max(0.55,Math.min(4,CAM.zoom*(1-Math.sign(e.deltaY)*0.09)));
+    schedule3D(cv,S,opt);},{passive:false});
+  $('r3png').onclick=()=>{$('r3msg').textContent='…';
+    cv.toBlob(async b=>{if(!b){$('r3msg').textContent='Image indisponible.';return;}
+      $('r3msg').textContent=await saveFile('rendu-habillage.png',b);},'image/png');};
+  window.addEventListener('resize',()=>schedule3D(cv,S,opt));
+  if(window.ResizeObserver){try{new ResizeObserver(()=>schedule3D(cv,S,opt)).observe(cv);}catch(e){}}
+  R3REDRAW=()=>schedule3D(cv,S,opt);
+  rebuild();}
+
+/* ---------- rendu ---------- */
+function kpi(k,v,u,cls){return `<div class="kpi ${cls||''}"><div class="kpi-k">${k}</div><div class="kpi-v">${v}${u?`<small>${u}</small>`:''}</div></div>`;}
+
+function render(){
+  const S=compute(); ST=S; try{window.__CAL=S;}catch(e){}
+  if(S.err){
+    $('kpis').innerHTML=kpi('État','—','','alert');
+    const msg=`<div class="note err"><strong>Impossible de générer le plan.</strong><br>${esc(S.err)}</div>`;
+    ['pose','r3d','nest','debit','export'].forEach(v=>{$('v-'+v).innerHTML=msg;});
+    return;}
+
+  const part=m=>S.lots[m]?Math.round(S.lots[m].aire/S.aPose*100):0;
+  $('kpis').innerHTML=
+    kpi('Pièces',S.pieces.length)+
+    kpi('Panneaux',S.nPan)+
+    kpi('Surface posée',S.aPose.toFixed(1),'m²')+
+    kpi('Beige',part('beige'),'%')+
+    kpi('Noyer',part('noyer'),'%')+
+    kpi('Bronze',part('bronze'),'%')+
+    kpi('Laiton',(S.mlJoint+S.mlRive).toFixed(1),'ml','br')+
+    kpi('Chute',S.chute.toFixed(1),'%',S.chute>32?'alert':S.chute<20?'good':'');
+
+  const bw=S.panL-2*S.rive, lw=S.P.lame;
+  const k=Math.max(1,Math.floor((bw+S.kerf)/(lw+S.kerf)));
+  const wPlus=(bw+S.kerf)/(k+1)-S.kerf, wRond=(bw+S.kerf)/k-S.kerf;
+  let conseil='';
+  const cands=[];
+  if(wRond>lw+0.4)cands.push({w:wRond,n:k,d:wRond-lw});
+  if(wPlus>4&&lw-wPlus>0.4)cands.push({w:wPlus,n:k+1,d:lw-wPlus});
+  cands.sort((a,b)=>a.d-b.d);
+  if(cands.length&&cands[0].d>0.8&&cands[0].d<lw*0.4){
+    const c=cands[0];
+    conseil=`<div class="note"><strong>Piste matière.</strong> À ${fmt(c.w)} cm de large au lieu de ${fmt(lw)}, ${c.n} bandes tombent pile dans la largeur du panneau — plus de chute latérale.</div>`;}
+  if(S.nMirCoupe>0)conseil+=`<div class="note err"><strong>${S.nMirCoupe} bande${S.nMirCoupe>1?'s':''} miroir retirée${S.nMirCoupe>1?'s':''}.</strong> Il ne restait plus assez de largeur pour les bandes composite. Réduisez la largeur des bandes miroir ou élargissez le mur.</div>`;
+  $('v-pose').innerHTML=`<div class="viewhead"><div><h2>Plan de pose</h2>
+    <p>Le mur fini vu de face. Les lignes dorées entre les panneaux sont les profilés laiton ; le chiffre est le numéro gravé sur la pièce.</p></div></div>
+    <div class="legend">
+      <span><i style="background:#C9BCA4"></i>composite beige</span>
+      <span><i style="background:#8A6440"></i>composite effet noyer</span>
+      <span><i style="background:#6E5641"></i>miroir bronze</span>
+      <span><i style="background:var(--laiton)"></i>joint laiton ${fmt(S.jl*10)} mm</span></div>
+    ${conseil}
+    <div class="sheet"><div class="sheet-h"><h3>Mur ${fmt(S.P.murL)} × ${fmt(S.P.murH)} cm</h3>
+    <span class="meta">${S.nCompo} bandes composite + ${S.nMir} miroir · ${S.pieces.length} pièces · segments de ${fmt(S.segEff)} cm · coupe perdue ${fmt(S.decalMin)} cm mini</span></div>${planPose(S)}</div>`;
+
+  $('v-r3d').innerHTML=view3D(S);
+  wire3D(S);
+
+  $('v-nest').innerHTML=`<div class="viewhead"><div><h2>Nesting</h2>
+    <p>Un stock par matière. Composite ${fmt(S.panL)} × ${fmt(S.panH)} cm, miroir ${fmt(S.mirL)} × ${fmt(S.mirH)} cm, trait de coupe ${fmt(S.kerf*10)} mm, marge de rive ${fmt(S.rive*10)} mm.</p></div></div>
+    <div class="note"><strong>Le décor noyer a un sens.</strong> Ses pièces sont posées veinage vertical, donc jamais pivotées au nesting. Le beige et le miroir peuvent tourner : ils portent un <strong>R</strong> quand ils sont pivotés.</div>
+    ${planNest(S)}`;
+
+  $('v-debit').innerHTML=`<div class="viewhead"><div><h2>Débit &amp; métré</h2>
+    <p>Cotes finies par matière et quantité de profilé laiton à commander, avec le débit des barres.</p></div></div>${ficheDebit(S)}`;
+
+  $('v-export').innerHTML=viewExport(S);
+  const txt=toDXF(S);
+  $('dxftxt').value=txt;
+  $('dxf').onclick=async()=>{$('dlmsg').textContent='…';$('dlmsg').textContent=await saveFile('habillage.dxf',txt);};
+  $('csv').onclick=async()=>{$('dlmsg').textContent='…';$('dlmsg').textContent=await saveFile('debit-habillage.csv',toCSV(S));};
+  $('cpy').onclick=async()=>{const t=$('dxftxt');
+    try{await navigator.clipboard.writeText(t.value);
+      $('dlmsg').textContent='DXF copié — collez dans le Bloc-notes et enregistrez en plan.dxf';return;}catch(e){}
+    t.focus();t.select();t.setSelectionRange(0,t.value.length);
+    let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+    $('dlmsg').textContent=ok?'DXF copié — collez dans le Bloc-notes et enregistrez en plan.dxf'
+      :'Sélectionnez tout le texte (Ctrl+A) puis copiez (Ctrl+C).';};}
+
+/* ---------- interface ---------- */
+function labels(){
+  const q=(v)=>v<15?'nulle':v<40?'faible':v<70?'moyenne':'forte';
+  $('varLlbl').textContent=q(+$('varL').value);
+  $('varHlbl').textContent=q(+$('varH').value);
+  const a=+$('align').value;
+  $('alignlbl').textContent=a<10?'joints filants, alignés':a<40?'léger décalage':a<75?'décalage franc':'décalage maximum';
+  $('pNoyerv').textContent=$('pNoyer').value;
+  const auto=+$('nCompo').value===0;
+  document.querySelector('label[for="lame"]').style.opacity=auto?'1':'0.45';}
+
+let t=null;
+const go=()=>{clearTimeout(t);t=setTimeout(()=>{labels();render();},150);};
+document.querySelectorAll('input,select').forEach(el=>{
+  el.addEventListener('input',go);el.addEventListener('change',go);});
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-v]'); if(!b)return;
+  $('tabs').querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  $('v-'+b.dataset.v).classList.add('on');
+  if(b.dataset.v==='r3d'&&R3REDRAW)R3REDRAW();});
+$('vari').onclick=()=>{$('optimsg').textContent='';
+  $('seed').value=String(1+Math.floor(Math.random()*9999));render();};
+$('opti').onclick=()=>{
+  const btn=$('opti'), msg=$('optimsg'), keep=$('seed').value;
+  btn.disabled=true;
+  const N=24; let i=0, best=null;
+  const step=()=>{
+    const t0=performance.now();
+    while(i<N&&performance.now()-t0<200){
+      i++; $('seed').value=String(i*17+3);
+      const S=compute();
+      if(!S.err&&(!best||S.nPan<best.n||(S.nPan===best.n&&S.chute<best.chute)))
+        best={seed:$('seed').value,n:S.nPan,chute:S.chute};}
+    msg.textContent=`essai ${i}/${N}`+(best?` — mini ${best.n} panneaux`:'');
+    if(i<N){setTimeout(step,0);return;}
+    btn.disabled=false;
+    $('seed').value=best?best.seed:keep;
+    msg.textContent=best?`Retenu : ${best.n} panneaux, ${best.chute} % de chute`:'Aucune variante exploitable.';
+    render();};
+  setTimeout(step,0);};
+$('print').onclick=()=>window.print();
+$('theme').onclick=()=>{
+  const cur=document.documentElement.getAttribute('data-theme');
+  const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme',dark?'light':'dark');};
+
+labels(); render();
+window.__CP={run:p=>{for(const [k,v] of Object.entries(p)){const e=$(k);if(!e)continue;if(e.type==='checkbox')e.checked=!!v;else e.value=String(v);}labels();return compute();},
+  pose:S=>planPose(S),dxf:S=>toDXF(S),csv:S=>toCSV(S),MAT:MAT};
+})();
+</script>
+
+</body></html>
