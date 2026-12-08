@@ -8969,7 +8969,7 @@ const SCHEMA = [
   ["sb_nc","Cone haut : nombre de couches CP",12,"int"],["sb_anx","Couches a anneaux (entre disque et anneau du haut)","4,7","text"],
   ["sb_chant","Hauteur du chant vertical (mm)",20.0,"float"],["sb_plat","Plat des anneaux apres chanfrein (mm)",15.0,"float"],
   ["sb_hnerv","Hauteur mini au bout des nervures (mm)",40.0,"float"],["sb_demi","Demi-nervures a 45 deg",true,"bool"],
-  ["sb_rdemi","Demi-nervures : depart depuis le centre (mm)",60.0,"float"],["sb_dbag","Bague : diametre (mm)",360.0,"float"],["sb_rbag","Bague : retrait par rapport aux cones (mm)",0.0,"float"],["sb_ntige","Tiges filetees M8 (nombre 2 a 4)",3,"int"],
+  ["sb_rdemi","Demi-nervures : depart depuis le centre (mm)",60.0,"float"],["sb_dbag","Bague : diametre (mm)",360.0,"float"],["sb_rbag","Bague : retrait par rapport aux cones (mm)",0.0,"float"],["sb_ntige","Tiges filetees M8 (nombre 2 a 4)",3,"int"],["sb_pc","Bandes de chant CP3 autour du plateau",false,"bool"],
   ["sb_mir","Miroir : epaisseur (mm)",6.0,"float"],["sb_bmir","Miroir : bord bois autour (mm)",0.0,"float"],
   ["sb_npeau","Peau cone haut : nombre de secteurs",4,"int"],["sb_nbag","Bague : nombre de disques CP",1,"int"],
   ["sb_flare","Cone haut : evasement (1 = droit, 1,5 = trompette)",1.0,"float"],["sb_nband","Cone haut : bandes de peau (facettes)",1,"int"],
@@ -9902,9 +9902,9 @@ Modele.prototype.construireS=function(){const p=this.p,G=this._geoS(),{e,n,cp,zb
    const q=new Piece(rep,NB>1?`Peau cone haut bande ${b+1}/${NB} - ${i+1}/${np}`:`Peau cone haut ${i+1}/${np} (fil dans la pente)`,`CP ${g(cp)}`,cp,"V",[c],[],NB>1?`PH${b+1}`:"PH",NB>1?`bande ${b+1} (du bas) - plaquer a plat puis coller, joints sur les bras de la croix, joints de bande decales`:`plaquer a plat puis coller, joints sur les bras de la croix`);
    q.gravure="";const dec=NB>1&&b%2?Math.PI/np:0,a0=2*Math.PI*i/np+dec,a1=a0+2*Math.PI/np,f=[],ns=24;
    for(let j=0;j<ns;j++){const t0=a0+(a1-a0)*j/ns,t1=a0+(a1-a0)*(j+1)/ns,P=(r,z,t)=>[r*Math.cos(t),r*Math.sin(t),z];f.push([P(rA,zA,t0),P(rBb,zB,t0),P(rBb,zB,t1),P(rA,zA,t1)]);
-    if(b===NB-1)f.push([P(R,z1,t0),P(R,zT,t0),P(R,zT,t1),P(R,z1,t1)]);}
+    if(b===NB-1&&p.sb_pc)f.push([P(R,z1,t0),P(R,zT,t0),P(R,zT,t1),P(R,z1,t1)]);}
    q.faces3d=f;q.cat3d="peau";peaux.push(q);}}
- const lc=Math.PI*2*R/np+2;for(let i=0;i<np;i++){const q=new Piece(`PC${i+1}`,`Bande de chant ${i+1}/${np}`,`CP ${g(cp)}`,cp,"H",[[[0,0],[lc,0],[lc,p.sb_chant],[0,p.sb_chant]]],[],"PC","cintree sur le chant du plateau");q.gravure="";peaux.push(q);}
+ const lc=Math.PI*2*R/np+2;if(p.sb_pc)for(let i=0;i<np;i++){const q=new Piece(`PC${i+1}`,`Bande de chant ${i+1}/${np}`,`CP ${g(cp)}`,cp,"H",[[[0,0],[lc,0],[lc,p.sb_chant],[0,p.sb_chant]]],[],"PC","cintree sur le chant du plateau");q.gravure="";peaux.push(q);}
  const u=v=>g(v).replace(".","_");
  /* passages des tiges filetees dans le cone bas et le socle */
  {const pip=(P,x,y)=>{let c=false;for(let a=0,b=P.length-1;a<P.length;b=a++){const [xa,ya]=P[a],[xb,yb]=P[b];if((ya>y)!==(yb>y)&&x<(xb-xa)*(y-ya)/(yb-ya)+xa)c=!c;}return c;},
@@ -10551,12 +10551,12 @@ function etapesSab(S,mod,plans){const p=mod.p,I=mod.infoS,G=mod.sab.G,LV=15*(I.n
   `${p.sb_demi?6:5}. Mettre ${I.vis>1?"les "+I.vis+" écrous":"l'écrou"} à griffes M8 dans H-D (côté intérieur), puis enfiler H-D sur les tenons du bas des nervures, coller et pointer.`,
   "#Contrôle","- Chaque anneau porte sur toutes ses marches. Rien ne dépasse de la pente."],
   Object.assign(o=>/^H-(PL|A|N|D)/.test(o.rep)?"on":null,{dessous:true}),/^H-/);
- S("Plaquer et poser la peau du cône haut",((+p.sb_nband||1)>1?`${Math.round(p.sb_nband)} bandes PH en CP ${g(p.ep_cp)} + bandes de chant PC`:`${Math.round(p.sb_npeau)} secteurs PH en CP ${g(p.ep_cp)} + bandes de chant PC`),[
+ S("Plaquer et poser la peau du cône haut",((+p.sb_nband||1)>1?`${Math.round(p.sb_nband)} bandes PH en CP ${g(p.ep_cp)}`:`${Math.round(p.sb_npeau)} secteurs PH en CP ${g(p.ep_cp)}`)+(p.sb_pc?" + bandes de chant PC":""),[
   "#Peau",
   "1. Plaquer les secteurs PH à plat (noyer, fil dans la pente) avant de les cintrer.",
   "2. Poncer les marches des anneaux et des nervures au ras de la pente.",
   ((+p.sb_nband||1)>1?`3. Coller les bandes de bas en haut (PH1, puis PH2...) : joints horizontaux au milieu des anneaux ${anx.slice(0,-1).join(", ")}, joints verticaux sur les nervures, décalés d'une bande à l'autre. Pointer dans les anneaux.`:"3. Coller les secteurs, joints sur les bras de la croix. Pointer dans les anneaux."),
-  "4. Coller les bandes PC sur le chant du plateau, puis affleurer."],
+  p.sb_pc?"4. Coller les bandes PC sur le chant du plateau, puis affleurer.":"4. Chant du plateau : poncer les couches au ras, puis plaquer ou vernir."],
   Object.assign(o=>/^P[HC]\d/.test(o.rep)?"on":/^H-/.test(o.rep)?"fait":null,{dessous:true}),/^P[HC]/);
  S(I.verre?"Assembler et poser le verre":"Assembler et poser le miroir",`${I.vis} tiges filetées M8 x ${cmS(I.tigeL)} cm - ${I.verre?"verre":"miroir"} Ø ${cmS(I.dm)} cm`,[
   "#Assemblage (table à l'envers)",
@@ -11149,7 +11149,7 @@ var LIB = {
   ep_croix:'Épaisseur croix', jeu_croix:'Jeu croix / coque',
   prof_tenon:"Tenon d'about", d_percage:'Ø perçage tourillon', pos_percage:'Perçage depuis bord int. (0 = centre)',
   alt_percage:'Quinconce des perçages', bord_min:'Distance mini aux bords', jeu_outil:'Jeu outil sur encoches',
-  sb_H:'Hauteur totale', sb_d0:'Ø bas du cône haut', sb_dpl:'Ø plateau fini', sb_nc:'Couches du cône haut', sb_anx:'Couches à anneaux', sb_chant:'Hauteur du chant', sb_plat:'Plat des anneaux', sb_hnerv:'Bout de nervure (mini)', sb_rdemi:'Départ demi-nervures', sb_dbag:'Ø bague (sans retrait)', sb_rbag:'Retrait de la bague', sb_ntige:'Tiges filetées M8', sb_mir:'Ép. miroir', sb_bmir:'Bord bois autour du miroir', sb_npeau:'Secteurs de peau', sb_nbag:'Disques de bague', sb_flare:'Évasement cône haut', sb_nband:'Bandes de peau', sb_verre:'Verre posé', sb_dome:'Arrondi cône bas', sb_kanx:'Joints de peau sur anneaux', ch_pxy:'Pas en largeur', ch_pz:'Pas en profondeur',
+  sb_H:'Hauteur totale', sb_d0:'Ø bas du cône haut', sb_dpl:'Ø plateau fini', sb_nc:'Couches du cône haut', sb_anx:'Couches à anneaux', sb_chant:'Hauteur du chant', sb_plat:'Plat des anneaux', sb_hnerv:'Bout de nervure (mini)', sb_rdemi:'Départ demi-nervures', sb_dbag:'Ø bague (sans retrait)', sb_rbag:'Retrait de la bague', sb_ntige:'Tiges filetées M8', sb_pc:'Bande de chant CP3 (plateau)', sb_mir:'Ép. miroir', sb_bmir:'Bord bois autour du miroir', sb_npeau:'Secteurs de peau', sb_nbag:'Disques de bague', sb_flare:'Évasement cône haut', sb_nband:'Bandes de peau', sb_verre:'Verre posé', sb_dome:'Arrondi cône bas', sb_kanx:'Joints de peau sur anneaux', ch_pxy:'Pas en largeur', ch_pz:'Pas en profondeur',
   symbole:'Symbole de repérage', h_gravure:'Hauteur de gravure', graver_peaux:'Graver aussi les peaux CP', annoter:'Repères hors pièces (calque TEXTE)',
   ep_panneau:'Ép. carcasse', panneau_L:'Longueur (Y)', panneau_H:'Largeur (X)', ep_cp:'Ép. CP peaux', marge:'Marge calepinage', cp_L:'CP long. (Y)', cp_W:'CP larg. (X)', jeu_cote:'Jeu / côté', quantite:'Quantité', demi_plaque:'Dernière plaque en demi-plaque si possible'
 };
@@ -11160,7 +11160,7 @@ var ONGLETS_C = [
   {cle:'socle', titre:'Socle·Croix', champs:['#t:Socle (1 ou 3 couches)','contremarche','socle_ep_anneau','socle_ep_fond','#t:Croix de renfort','ep_croix','jeu_croix','#t:Table longue','deux_futs','entraxe']},
   {cle:'usinage', titre:'Usinage', champs:['prof_tenon','d_percage','pos_percage','alt_percage','bord_min','peau_int_cone','demi_plaque']},
   {cle:'gravure', titre:'Gravure', champs:['symbole','h_gravure','graver_peaux','annoter']},
-  {cle:'sablier', titre:'Sablier', champs:['#t:Table sablier (2 cônes + bague)','sb_H','sb_d0','sb_dpl','sb_nc','sb_anx','sb_chant','sb_plat','sb_hnerv','sb_rdemi','sb_dbag','sb_rbag','sb_ntige','sb_nbag','sb_mir','sb_bmir','sb_npeau','sb_flare','sb_nband','sb_dome','#t:Chanfrein 3D des anneaux (fraise Ø4)','ch_pxy','ch_pz']}
+  {cle:'sablier', titre:'Sablier', champs:['#t:Table sablier (2 cônes + bague)','sb_H','sb_d0','sb_dpl','sb_nc','sb_anx','sb_chant','sb_plat','sb_hnerv','sb_rdemi','sb_dbag','sb_rbag','sb_ntige','sb_pc','sb_nbag','sb_mir','sb_bmir','sb_npeau','sb_flare','sb_nband','sb_dome','#t:Chanfrein 3D des anneaux (fraise Ø4)','ch_pxy','ch_pz']}
 ];
 var PANN = ['ep_panneau','panneau_L','panneau_H','marge','ep_cp','cp_L','cp_W','jeu_cote'];
 /* booleens pilotes par la carte Configuration (cases cachees) */
