@@ -8935,7 +8935,7 @@ const SCHEMA = [
   ["n_lames","Nombre de lames",3,"int"],["h_lame","Hauteur de lame (mm)",470.0,"float"],
   ["ep_lame","Epaisseur de lame (mm)",25.0,"float"],["larg_lisere","Largeur du lisere (mm)",50.0,"float"],
   ["n_nerv_lame","Nervures par lame",4,"int"],["lame_grille","Lames : methode plateaux + grille",true,"bool"],
-  ["n_trav_lame","Traverses par lame (grille)",2,"int"],["pas_montant","Espacement des montants (mm)",150.0,"float"]]],
+  ["n_trav_lame","Traverses par lame (grille)",2,"int"],["pas_montant","Espacement des montants (mm)",250.0,"float"]]],
  ["plateau","Plateau - 4 couches collees (C1 = haut, C4 = bas)",[
   ["pl_ep1","C1 haut - epaisseur (mm)",12.0,"float"],["pl_de1","C1 haut - diametre exterieur (mm)",1180.0,"float"],
   ["pl_di1","C1 haut - diametre interieur (mm)",1100.0,"float"],["pl_ep2","C2 - epaisseur (mm)",18.0,"float"],
@@ -8971,7 +8971,10 @@ const SCHEMA = [
   ["sb_hnerv","Hauteur mini au bout des nervures (mm)",40.0,"float"],["sb_demi","Demi-nervures a 45 deg",true,"bool"],
   ["sb_rdemi","Demi-nervures : depart depuis le centre (mm)",60.0,"float"],["sb_dbag","Bague : diametre (mm)",360.0,"float"],
   ["sb_mir","Miroir : epaisseur (mm)",6.0,"float"],["sb_bmir","Miroir : bord bois autour (mm)",0.0,"float"],
-  ["sb_npeau","Peau cone haut : nombre de secteurs",4,"int"],
+  ["sb_npeau","Peau cone haut : nombre de secteurs",4,"int"],["sb_nbag","Bague : nombre de disques CP",1,"int"],
+  ["sb_flare","Cone haut : evasement (1 = droit, 1,5 = trompette)",1.0,"float"],["sb_nband","Cone haut : bandes de peau (facettes)",1,"int"],
+  ["sb_verre","Verre pose (sinon miroir colle)",false,"bool"],["sb_dome","Arrondi en haut du cone bas : hauteur (mm, 0 = sans)",0.0,"float"],
+  ["sb_kanx","Joints de peau sur les anneaux",false,"bool"],
   ["ch_pxy","Chanfrein 3D : pas maxi en largeur (mm)",1.5,"float"],["ch_pz","Chanfrein 3D : pas maxi en profondeur (mm)",1.0,"float"]]],
  ["t2","Table cone + cou (T3 / S3)",[
   ["t2","Cone + cou cylindrique + plateau (T3 / S3)",false,"bool"],["t2_dcou","Cou : diametre fini (mm)",240.0,"float"],
@@ -9787,22 +9790,31 @@ Modele.prototype.construireT=function(){const p=this.p,T=this.t2,e=T.e,cp=p.ep_c
 Modele.prototype._prepS=function(){const p=this.p,e=p.ep_panneau,n=Math.round(p.sb_nc);
  if(n<4)err("Sablier : au moins 4 couches au cone haut.");
  const hs=p.socle_actif?(p.socle_ep_anneau>0?p.socle_ep_fond+2*p.socle_ep_anneau:p.socle_ep_fond):0;/* socle sous le cone bas, compris dans la hauteur totale */
- const hb=p.sb_H-p.sb_mir-e-n*e-hs;
+ const nbg=Math.max(1,Math.round(p.sb_nbag||1)),hd=Math.max(0,Math.round((+p.sb_dome||0)/e))*e,hb=p.sb_H-p.sb_mir-nbg*e-n*e-hs-hd;
  if(hb<150)err(`Sablier : il reste ${f0(hb)} mm pour le cone bas (hauteur totale trop petite ou trop de couches au cone haut).`);
- if(p.sb_d0<=p.d_haut-1)this.alertes_pre=[`Sablier : le bas du cone haut (Ø${f0(p.sb_d0)}) est plus petit que le haut du cone bas (Ø${f0(p.d_haut)}).`];
+ if(p.sb_d0<=p.d_haut-1&&!((+p.sb_flare||1)>1&&p.sb_d0>=p.sb_dbag-1))this.alertes_pre=[`Sablier : le bas du cone haut (Ø${f0(p.sb_d0)}) est plus petit que le haut du cone bas (Ø${f0(p.d_haut)}).`];
  Object.assign(p,{hauteur:hb,n_lames:0,h_epaulement:0,pl_ep1:0,pl_ep2:0,pl_ep3:0,pl_ep4:0,pl_de1:0,ovale:false,carre:false,oeuf:false,deux_futs:false,fut_suit:false,lame_grille:true,ep_verre:0,ep_croix:e,symbole:""});
- this.sab={n,e,hb};};
+ this.sab={n,e,hb,nbg,hd};};
 Modele.prototype._geoS=function(){const p=this.p,S=this.sab,e=S.e,n=S.n,cp=p.ep_cp;
- const zb=S.hb+e,zT=zb+n*e,R=p.sb_dpl/2,r0=p.sb_d0/2,z1=zT-p.sb_chant;
+ const zb=S.hb+S.hd+S.nbg*e,zT=zb+n*e,R=p.sb_dpl/2,r0=p.sb_d0/2,z1=zT-p.sb_chant;
  if(z1<=zb+2*e)err("Sablier : chant trop haut pour le cone haut.");
  const k=(R-r0)/(z1-zb);if(!(k>0.05))err("Sablier : le plateau doit etre plus large que le bas du cone haut.");
- const dl=cp*Math.sqrt(1+k*k),cap=R-cp;
- const rI=z=>Math.min(cap,r0+k*(z-zb)-dl),zl=r=>zb+(r+dl-r0)/k;
- const zp=zT-e,rN=Math.min(r0-dl+k*(zp-p.sb_hnerv-zb),cap-Math.max(25,2*p.sb_plat));
- return S.G={e,n,cp,zb,zT,R,r0,z1,k,dl,cap,rI,zl,zp,rN};};
+ const pf=Math.max(1,+p.sb_flare||1),nb=Math.max(1,Math.round(p.sb_nband||1));
+ const anxG=[...new Set(String(p.sb_anx||"").split(/[^0-9]+/).map(Number).filter(j=>j>=2&&j<=n-2))].sort((a,b)=>a-b);
+ const tK=p.sb_kanx&&pf>1?[0,...anxG.map(j=>(zb+(j-1)*e+e/2-zb)/(z1-zb)).filter(t=>t>0.02&&t<0.98),1]:[...Array(nb+1)].map((_,j)=>j/nb);
+ const kn=tK.map(t=>[zb+(z1-zb)*t,r0+(R-r0)*Math.pow(t,pf)]);/* noeuds (z,r) du profil exterieur */
+ const NK=kn.length-1,seg=z=>{let j=0;while(j<NK-1&&z>kn[j+1][0])j++;return j;},kS=j=>(kn[j+1][1]-kn[j][1])/(kn[j+1][0]-kn[j][0]);
+ for(let j=0;j<NK;j++)if(!(kS(j)>0.05))err("Sablier : cone haut trop raide en bas (facette presque verticale), baissez l'evasement.");
+ const f=z=>{if(z>=z1)return R;if(z<=zb)return r0;const j=seg(z),[za,ra]=kn[j];return ra+kS(j)*(z-za);};
+ const dlz=z=>cp*Math.sqrt(1+Math.pow(kS(seg(Math.min(Math.max(z,zb),z1))),2)),dl=dlz(zb),cap=R-cp;
+ const rI=z=>Math.min(cap,f(z)-dlz(z)),zl=r=>{let a=zb,b=z1;if(rI(a)>=r)return a;for(let i=0;i<60;i++){const m=(a+b)/2;if(rI(m)<r)a=m;else b=m;}return (a+b)/2;};
+ const zp=zT-e,zh=zp-p.sb_hnerv,rN=Math.min(f(zh)-dlz(zh),cap-Math.max(25,2*p.sb_plat));
+ return S.G={e,n,cp,zb,zT,R,r0,z1,k,dl,cap,rI,zl,zp,rN,kn,kS,f,nb,pf,dlz};};
 /* profil chanfreine d'une couche : rayon (CNC : profondeur depuis la face du dessous posee en haut) */
-function profilCouche(G,za){const e=G.e,pts=[[0,G.rI(za)]],zc=G.zb+(G.cap+G.dl-G.r0)/G.k;
- if(zc>za+1e-6&&zc<za+e-1e-6)pts.push([zc-za,G.cap]);pts.push([e,G.rI(za+e)]);return pts;}
+function profilCouche(G,za){const e=G.e,ds=[0,e];
+ for(const [zk] of G.kn)if(zk>za+1e-6&&zk<za+e-1e-6)ds.push(zk-za);
+ if(G.rI(za)<G.cap-1e-6&&G.rI(za+e)>=G.cap-1e-6){let a=za,b=za+e;for(let i=0;i<50;i++){const m=(a+b)/2;if(G.rI(m)<G.cap-1e-9)a=m;else b=m;}ds.push(b-za);}
+ ds.sort((a,b)=>a-b);const pts=[];for(const d of ds){const r=G.rI(za+d);if(!pts.length||d-pts[pts.length-1][0]>1e-6)pts.push([d,r]);}return pts;}
 function revol3d(prof,n){const f=[];for(let i=0;i<n;i++){const a0=2*Math.PI*i/n,a1=2*Math.PI*(i+1)/n;
   for(let j=0;j<prof.length;j++){const [ra,za]=prof[j],[rb,zb]=prof[(j+1)%prof.length];
    f.push([[ra*Math.cos(a0),ra*Math.sin(a0),za],[rb*Math.cos(a0),rb*Math.sin(a0),zb],[rb*Math.cos(a1),rb*Math.sin(a1),zb],[ra*Math.cos(a1),ra*Math.sin(a1),za]]);}}
@@ -9816,12 +9828,23 @@ Modele.prototype.construireS=function(){const p=this.p,G=this._geoS(),{e,n,cp,zb
  const struct=[],nerv=[],peaux=[];
  /* fixation : vis M8 par-dessous (dans le trou de S-PH) a travers la bague, ecrous a griffes dans le disque bas ; tourillons D8 S-PH -> bague -> disque bas */
  const sph=plans.flatMap(pl=>pl.pieces).find(q=>q.rep==="S-PH"),rS=sph?sph.L0/2:p.d_haut/2-cp,rSi=sph&&sph.contours[1]?(bbox(sph.contours[1])[2]-bbox(sph.contours[1])[0])/2:0;
- const croixBas=!!p.croix_active,vis=croixBas?[0,1,2,3].map(i=>pol(Math.min(0.75*rSi,rSi-14),Math.PI/8+i*Math.PI/2)):[[0,0]];
+ const croixBas=!!p.croix_active,vis=croixBas?[0,1,2,3].map(i=>pol(Math.min(0.75*rSi,rSi-14,p.sb_dbag/2-16),Math.PI/8+i*Math.PI/2)):[[0,0]];
  if(croixBas&&rSi<30)this.alertes.push("Sablier : trou de S-PH trop petit pour passer les vis M8 entre les bras de la croix.");
- const rT=rSi>0?(rSi+rS)/2:rS*0.6,tour=(p.sb_demi?[22.5,112.5,247.5]:[45,135,315]).map(a=>pol(rT,a*Math.PI/180));
- if(sph){for(const [x,y] of tour)sph.percages.push([x+sph.L0/2,y+sph.H0/2,p.d_percage/2,10]);sph.info=(sph.info?sph.info+" - ":"")+"3 trous D8 borgnes prof. 10 (tourillons), face dessus";}
- const dB=p.sb_dbag,bg=new Piece("BG","Bague (feuillard laiton au chant)",CP15,e,"-",[cer(dB/2)],[...vis.map(([x,y])=>[x,y,4.5]),...tour.map(([x,y])=>[x,y,p.d_percage/2])],"BG",`${vis.length} trous D9 (vis M8) + 3 trous D8 (tourillons)`);
- bg.anneau3d={ext:cer(dB/2),int:null,z:zb-e,ep:e};bg.cat3d="laiton";bg.gravure="";struct.push(bg);
+ const rgB=p.sb_dbag/2,rT0=rSi>0?(rSi+rS)/2:rS*0.6,rT=Math.min(rT0,rgB-12),tour=(rT>=Math.max(rSi,0)+8)?(p.sb_demi?[22.5,112.5,247.5]:[45,135,315]).map(a=>pol(rT,a*Math.PI/180)):[];
+ if(!tour.length)this.alertes_t="Bague trop petite pour les tourillons : centrage par les vis M8 seules.";
+ /* dome (arrondi en haut du cone bas) : couches CP chanfreinees CNC entre S-PH et la bague */
+ const domeP=[],hdm=this.sab.hd,zD=this.sab.hb;
+ if(hdm>0){const rh=p.d_haut/2,rg=rgB,nd=Math.round(hdm/e),rD=z=>{const u=Math.min(1,Math.max(0,(z-zD)/hdm));return rg+(rh-rg)*Math.sqrt(Math.max(0,1-u*u));};
+  for(let j=0;j<nd;j++){const za=zD+j*e,ds=[0,e/4,e/2,3*e/4,e],pts=ds.map(d=>[d,rD(za+e-d)]),rF=pts[pts.length-1][1],ri=0;
+   const q=new Piece(`S-DM${j+1}`,`Arrondi du cone bas ${j+1}/${nd}`,CP15,e,"-",[cer(rF)],vis.map(([x,y])=>[x,y,4.5]),"S-DM",`chanfrein 3D CNC (face dessus en haut) - ${vis.length} trous D9 (vis M8) - coller sur ${j?"S-DM"+j:"S-PH"}`);
+   q.gravure="";if(pts[pts.length-1][1]-pts[0][1]>0.3)q.chanf={pts,rF};
+   const prof3=[[ri>0.5?ri:0,za],[rF,za],...ds.slice().reverse().map(d=>[rD(za+e-d),za+e-d]).slice(1),[ri>0.5?ri:0,za+e]];q.faces3d=revol3d(prof3,96);q.cat3d="carcasse";q.zS=za;q.rF=rF;q.ri=ri;domeP.push(q);}}
+ const tgt=domeP.length?domeP[domeP.length-1]:sph;
+ if(tgt&&tour.length){for(const [x,y] of tour)tgt.percages.push([x+tgt.L0/2,y+tgt.H0/2,p.d_percage/2,10]);tgt.info=(tgt.info?tgt.info+" - ":"")+"3 trous D8 borgnes prof. 10 (tourillons), face dessus";}
+ const dB=p.sb_dbag,nbg=this.sab.nbg;
+ for(let i=0;i<nbg;i++){const rep=nbg>1?`BG${i+1}`:"BG",bg=new Piece(rep,nbg>1?`Bague ${i+1}/${nbg} (feuillard laiton au chant)`:"Bague (feuillard laiton au chant)",CP15,e,"-",[cer(dB/2)],[...vis.map(([x,y])=>[x,y,4.5]),...tour.map(([x,y])=>[x,y,p.d_percage/2])],"BG",`${vis.length} trous D9 (vis M8)${tour.length?" + 3 trous D8 (tourillons)":""}${nbg>1?" - coller les "+nbg+" disques ensemble":""}`);
+  bg.anneau3d={ext:cer(dB/2),int:null,z:zb-(nbg-i)*e,ep:e};bg.cat3d="laiton";bg.gravure="";struct.push(bg);}
+ struct.push(...domeP);
  /* couches du cone haut */
  const lst=String(p.sb_anx||"").split(/[^0-9]+/).map(Number).filter(j=>j>=2&&j<=n-2);const anx=[...new Set(lst)].sort((a,b)=>a-b);
  const fente=e+p.jeu_outil,rc0=rI(zb+e),rd=Math.max(p.sb_rdemi,fente),te=e-0.5;
@@ -9849,7 +9872,7 @@ Modele.prototype.construireS=function(){const p=this.p,G=this._geoS(),{e,n,cp,zb
   const q=mkCouche(`H-A${i+1}`,`Anneau ${i+1} du cone haut (couche ${j})`,j,ri,`largeur ${f0(w)} - chanfrein 3D CNC (face dessous en haut)`);rings.push(q);struct.push(q);rPrev=rt;});
  if(rN<rPrev+3)this.alertes.push(`Sablier : le bout des nervures (R${f0(rN)}) est trop pres du dernier anneau (R${f0(rPrev)}).`);
  const top=mkCouche(`H-A${anx.length+1}`,"Anneau sous le plateau",n-1,rN,`largeur ${f0(rI(zp)-rN)} - chanfrein 3D CNC (face dessous en haut)`);struct.push(top);
- const pl=new Piece("H-PL","Plateau plein (miroir colle dessus)",CP15,e,"-",[cer(cap),...mortT],[],"H-PL",`${mortT.length} mortaises (tenons des nervures, cachees sous le miroir)`);pl.gravure="";pl.anneau3d={ext:cer(cap),int:null,z:zp,ep:e};pl.cat3d="plateau";struct.push(pl);
+ const pl=new Piece("H-PL",p.sb_verre?"Plateau plein (plaque noyer, verre pose dessus)":"Plateau plein (miroir colle dessus)",CP15,e,"-",[cer(cap),...mortT],[],"H-PL",p.sb_verre?`${mortT.length} mortaises (tenons des nervures) : affleurer les tenons puis plaquer le dessus`:`${mortT.length} mortaises (tenons des nervures, cachees sous le miroir)`);pl.gravure="";pl.anneau3d={ext:cer(cap),int:null,z:zp,ep:e};pl.cat3d="plateau";struct.push(pl);
  /* nervures etagees : profil exterieur (r,z) depuis le dessus du disque bas */
  const z0=zb+e,rc=rc0,prof=[[rc,z0]];
  for(const q of rings){const zt=q.zS+e,ri=q.ri,rt=rI(zt);prof.push([ri,Math.max(prof[prof.length-1][1],zl(ri))],[ri,zt],[rt,zt]);}
@@ -9866,11 +9889,14 @@ Modele.prototype.construireS=function(){const p=this.p,G=this._geoS(),{e,n,cp,zb
  if(p.sb_demi){const rd=Math.max(p.sb_rdemi,fente);if(rd>=rc-20)this.alertes.push("Sablier : demi-nervures trop courtes sur le disque bas.");
   for(let i=0;i<4;i++)mkN(`H-ND${i+1}`,"Demi-nervure etagee (x4)",Math.PI/4+i*Math.PI/2,[[rd,z0],...tB(DB.x,DB.l),...droite,...tT(DT.x,DT.l),[rd,zp]],"tenons dans H-D et le plateau");}
  /* peaux CP du cone haut : secteurs developpes (joints sur les bras de la croix) + bandes de chant */
- const np=Math.max(2,Math.round(p.sb_npeau)),s=k/Math.sqrt(1+k*k),rho1=r0/s,rho2=R/s,th=2*Math.PI/np*s;
- for(let i=0;i<np;i++){const c=[...arc(rho2,0,th),...arc(rho1,th,0)],q=new Piece(`PH${i+1}`,`Peau cone haut ${i+1}/${np} (fil dans la pente)`,`CP ${g(cp)}`,cp,"V",[c],[],"PH",`plaquer a plat puis coller, joints sur les bras de la croix`);
-  q.gravure="";const a0=2*Math.PI*i/np,a1=2*Math.PI*(i+1)/np,f=[],ns=24;
-  for(let j=0;j<ns;j++){const t0=a0+(a1-a0)*j/ns,t1=a0+(a1-a0)*(j+1)/ns,P=(r,z,t)=>[r*Math.cos(t),r*Math.sin(t),z];f.push([P(r0,zb,t0),P(R,z1,t0),P(R,z1,t1),P(r0,zb,t1)]);f.push([P(R,z1,t0),P(R,zT,t0),P(R,zT,t1),P(R,z1,t1)]);}
-  q.faces3d=f;q.cat3d="peau";peaux.push(q);}
+ const np=Math.max(2,Math.round(p.sb_npeau)),KN=G.kn,NB=KN.length-1;
+ for(let b=0;b<NB;b++){const [zA,rA]=KN[b],[zB,rBb]=KN[b+1],kb=(rBb-rA)/(zB-zA),s=kb/Math.sqrt(1+kb*kb),rho1=rA/s,rho2=rBb/s,th=2*Math.PI/np*s;
+  for(let i=0;i<np;i++){const rep=NB>1?`PH${b+1}${String.fromCharCode(65+i)}`:`PH${i+1}`,c=[...arc(rho2,0,th),...arc(rho1,th,0)];
+   const q=new Piece(rep,NB>1?`Peau cone haut bande ${b+1}/${NB} - ${i+1}/${np}`:`Peau cone haut ${i+1}/${np} (fil dans la pente)`,`CP ${g(cp)}`,cp,"V",[c],[],NB>1?`PH${b+1}`:"PH",NB>1?`bande ${b+1} (du bas) - plaquer a plat puis coller, joints sur les bras de la croix, joints de bande decales`:`plaquer a plat puis coller, joints sur les bras de la croix`);
+   q.gravure="";const dec=NB>1&&b%2?Math.PI/np:0,a0=2*Math.PI*i/np+dec,a1=a0+2*Math.PI/np,f=[],ns=24;
+   for(let j=0;j<ns;j++){const t0=a0+(a1-a0)*j/ns,t1=a0+(a1-a0)*(j+1)/ns,P=(r,z,t)=>[r*Math.cos(t),r*Math.sin(t),z];f.push([P(rA,zA,t0),P(rBb,zB,t0),P(rBb,zB,t1),P(rA,zA,t1)]);
+    if(b===NB-1)f.push([P(R,z1,t0),P(R,zT,t0),P(R,zT,t1),P(R,z1,t1)]);}
+   q.faces3d=f;q.cat3d="peau";peaux.push(q);}}
  const lc=Math.PI*2*R/np+2;for(let i=0;i<np;i++){const q=new Piece(`PC${i+1}`,`Bande de chant ${i+1}/${np}`,`CP ${g(cp)}`,cp,"H",[[[0,0],[lc,0],[lc,p.sb_chant],[0,p.sb_chant]]],[],"PC","cintree sur le chant du plateau");q.gravure="";peaux.push(q);}
  const u=v=>g(v).replace(".","_");
  plans.push({nom:"Cone haut et bague",fichier:`CNC_cone_haut_CP${u(e)}.dxf`,pieces:struct});
@@ -9878,7 +9904,7 @@ Modele.prototype.construireS=function(){const p=this.p,G=this._geoS(),{e,n,cp,zb
  plans.push({nom:"Peaux cone haut",fichier:`CNC_peaux_cone_haut_CP${u(cp)}.dxf`,pieces:peaux});
  this.plans=plans;
  const dm=p.sb_dpl-2*p.sb_bmir;this.miroir={d:dm,z:zT,ep:p.sb_mir};
- this.infoS={hb:this.sab.hb,zb,zT,R,r0,n,anx,rN,hn,vis:vis.length,dm,feuillard:Math.PI*dB};
+ this.infoS={hb:this.sab.hb,zb,zT,R,r0,n,anx,rN,hn,vis:vis.length,dm,feuillard:Math.PI*dB,nbg,verre:!!p.sb_verre,hd:this.sab.hd,ntour:tour.length};
  return plans;};
 /* ---- chanfreins 3D (meme fraise D4, avant la decoupe) : cercles concentriques espaces du pas en largeur,
    chacun descendu a la profondeur ou la pente passe sous le bord interieur de la fraise (escalier en surepaisseur, jamais dans la pente) ---- */
@@ -9920,7 +9946,7 @@ function nomenclature(mod,plans){const gr=new Map();
  for(const pl of plans)for(const q of pl.pieces){const k=JSON.stringify([q.famille,Math.round(q.L0*10)/10,Math.round(q.H0*10)/10,q.matiere]);
   if(!gr.has(k))gr.set(k,{rep:q.famille,desig:q.desig,qte:0,mat:q.matiere,dim:`${f0(q.L0)} x ${f0(q.H0)} x ${g(q.ep)}`,note:q.info});gr.get(k).qte++;}
  const l=[...gr.values()].map(o=>[o.rep,o.desig,o.qte,o.mat,o.dim,o.note]),p=mod.p;
- if(mod.sab){const I=mod.infoS;l.push(["MIROIR","Miroir bronze (achat)",1,`Miroir ${g(p.sb_mir)}`,`D${f0(I.dm)} x ${g(p.sb_mir)}`,p.sb_bmir>0?`bord bois ${f0(p.sb_bmir)} mm`:"a fleur du plateau"],["FEUILLARD","Feuillard laiton (bague)",1,"Laiton",`${f0(I.feuillard+20)} x ${f0(mod.sab.e)}`,"colle au chant de la bague"],["VIS M8","Vis M8 x 30 + rondelle large",I.vis,"Acier","M8 x 30","par-dessous, dans le trou de S-PH"],["ECROU M8","Ecrou a griffes M8",I.vis,"Acier","M8","dans le disque H-D"],["TOURILLON","Tourillon D8 x 30",3,"Hetre","D8 x 30","S-PH / bague / H-D"]);return l;}
+ if(mod.sab){const I=mod.infoS;l.push([I.verre?"VERRE":"MIROIR",I.verre?"Verre trempe fume (achat)":"Miroir bronze (achat)",1,`${I.verre?"Verre":"Miroir"} ${g(p.sb_mir)}`,`D${f0(I.dm)} x ${g(p.sb_mir)}`,p.sb_bmir>0?`bord bois ${f0(p.sb_bmir)} mm`:"a fleur du plateau"],["FEUILLARD","Feuillard laiton (bague)",1,"Laiton",`${f0(I.feuillard+20)} x ${f0(mod.sab.e*(I.nbg||1))}`,"colle au chant de la bague"],["VIS M8",`Vis M8 x ${15*(I.nbg||1)+15+(I.hd||0)} + rondelle large`,I.vis,"Acier",`M8 x ${15*(I.nbg||1)+15+(I.hd||0)}`,"par-dessous, dans le trou de S-PH"],["ECROU M8","Ecrou a griffes M8",I.vis,"Acier","M8","dans le disque H-D"],...(I.ntour?[["TOURILLON",`Tourillon D8 x ${15*(I.nbg||1)+15+(I.hd||0)}`,3,"Hetre",`D8 x ${15*(I.nbg||1)+15+(I.hd||0)}`,"S-PH / bague / H-D"]]:[]));return l;}
  if(mod.t2){const I=mod.infoT;l.push(["INSERT M6","Insert a visser M6 (L 10)",I.nF,"Acier","M6","sous C1, trous D8 prof. 11"],["VIS M6","Vis M6 x 30 tete BTR + rondelle",I.nF,"Acier","M6 x 30","par-dessous a travers K-PF"],["VIS 4x30","Vis bois 4 x 30 tete fraisee",8,"Acier","4 x 30","K-DB dans S-PH, K-PF dans K-DS"]);
   l.push(["PLACAGE","Placage noyer dessus plateau",1,"Placage",`D${f0(2*I.R+20)}`,"apres collage des couches"],["CHANT","Bande de chant noyer",1,"Placage",`${f0(2*Math.PI*I.R+30)} x ${f0(I.zT-I.zP+5)}`,"chant du plateau"]);
   if(mod.socle.length)l.push(["SOCLE",`Socle (${mod.socle.length} couche)`,1,"CP 15",`D${f0(mod.d_socle)} x ${f0(mod.h_socle)}`,`retrait ${f0(p.contremarche)} mm sous le cone`]);return l;}
@@ -10398,7 +10424,7 @@ function ecrire_notice(mod,plans,params,projet){
  const sous=`Notice de montage  |  ${dateFr()}`;
  let pg=pdf.page();entete(pdf,pg,"FÛT ALMAZAR - NOTICE DE MONTAGE",sous,projet);
  texte(pg,28,526,mod.t2?`${mod.infoT.R<=400?"Guéridon":"Table"} cône + cou - Ø ${cmS(2*mod.infoT.R)} cm - H ${cmS(mod.infoT.Htot)} cm`:mod.sab?`Table sablier - Ø ${cmS(p.sb_dpl)} cm - H ${cmS(p.sb_H)} cm`:`${deuxF?"Table - 2 fûts":"Fût"} ${forme}${deuxF?" - entraxe "+f0(p.entraxe)+" mm":""}${mod.pl_ov?" - plateau "+mod.plNom():""}`,14,"#1f2a2e");
- texte(pg,28,510,mod.t2?`Cône Ø ${cmS(p.d_bas)} > Ø ${cmS(p.d_haut)} cm  |  cou Ø ${cmS(p.t2_dcou)}  |  plateau Ø ${cmS(p.t2_dpl)} x ${cmS(mod.infoT.nc*mod.infoT.e)}`:mod.sab?`Cône bas Ø ${cmS(p.d_bas)} > Ø ${cmS(p.d_haut)} cm  |  bague Ø ${cmS(p.sb_dbag)}  |  cône haut Ø ${cmS(p.sb_d0)} > Ø ${cmS(p.sb_dpl)}  |  miroir ${g(p.sb_mir)} mm`:`Ø bas ${mod.ov?f0(p.d_bas)+" x "+f0(p.d_bas_y):f0(p.d_bas)}  |  Ø haut ${f0(p.d_haut)}  |  hauteur fût ${f0(p.hauteur)}  |  hauteur totale ${f0(p.hauteur-(mod.z_plateau_dec||0)+mod.ep_plateau+mod.h_socle)} mm`,9,"#555555");
+ texte(pg,28,510,mod.t2?`Cône Ø ${cmS(p.d_bas)} > Ø ${cmS(p.d_haut)} cm  |  cou Ø ${cmS(p.t2_dcou)}  |  plateau Ø ${cmS(p.t2_dpl)} x ${cmS(mod.infoT.nc*mod.infoT.e)}`:mod.sab?`Cône bas Ø ${cmS(p.d_bas)} > Ø ${cmS(p.d_haut)} cm  |  bague Ø ${cmS(p.sb_dbag)}  |  cône haut Ø ${cmS(p.sb_d0)} > Ø ${cmS(p.sb_dpl)}  |  ${p.sb_verre?"verre":"miroir"} ${g(p.sb_mir)} mm`:`Ø bas ${mod.ov?f0(p.d_bas)+" x "+f0(p.d_bas_y):f0(p.d_bas)}  |  Ø haut ${f0(p.d_haut)}  |  hauteur fût ${f0(p.hauteur)}  |  hauteur totale ${f0(p.hauteur-(mod.z_plateau_dec||0)+mod.ep_plateau+mod.h_socle)} mm`,9,"#555555");
  poserImage(pdf,pg,imageNotice(M,()=>"on",IW,IH),20,40,430,455);
  let y=526;texte(pg,470,y,"CONTENU DU LOT",9,BLEU);y-=8;
  const ensL=[["Structure (cerces + montants)",RX.struct],["Coque (carcasse)",RX.coque],["Peaux de coque",RX.peauC],["Lames (carcasse)",RX.lames],["Peaux de lames",RX.peauL],["Croix de renfort",RX.croix],["Socle",RX.socle],["Plateau",RX.plateau]].concat(mod.sab?[["Bague",/^BG$/],["Cône haut",/^H-(D|A|PL)/],["Croix cône haut",/^H-N/],["Peaux cône haut",/^P[HC][0-9]/]]:[]).concat(mod.t2?[["Cou",/^K-/],["Peaux cou",/^KP[0-9]/],["Plateau couches",/^P-C/]]:[])
@@ -10415,7 +10441,7 @@ function ecrire_notice(mod,plans,params,projet){
   ...(aLames&&grille?["- Pointes / agrafeuse pneumatique pour la grille et les peaux des lames."]:[]),
   ...(mod.d_poche>0&&p.ep_verre>0?[`- Verre ${mod.pl_ov?"ovale "+mod.plLab(mod.d_poche):"Ø"+f0(mod.d_poche)} ép. ${g(p.ep_verre)} mm.`]:[]),
   ...(mod.t2?[`- ${mod.infoT.nF} inserts M6 + ${mod.infoT.nF} vis M6 x 30 + rondelles, 8 vis 4 x 30.`]:[]),
-  ...(mod.sab?[`- ${mod.infoS.vis} vis M8 x 30 + rondelles, ${mod.infoS.vis} écrous à griffes M8, 3 tourillons Ø8 x 30.`,`- Feuillard laiton ${cmS(mod.infoS.feuillard+20)} cm, miroir bronze Ø ${cmS(mod.infoS.dm)} cm.`]:[])],9,62);
+  ...(mod.sab?[`- ${mod.infoS.vis} vis M8 x ${15*(mod.infoS.nbg||1)+15+(mod.infoS.hd||0)} + rondelles, ${mod.infoS.vis} écrous à griffes M8, 3 tourillons Ø8 x ${15*(mod.infoS.nbg||1)+15+(mod.infoS.hd||0)}.`,`- Feuillard laiton ${cmS(mod.infoS.feuillard+20)} x ${cmS(mod.sab.e*(mod.infoS.nbg||1))} cm, ${mod.infoS.verre?"verre trempé fumé":"miroir bronze"} Ø ${cmS(mod.infoS.dm)} cm.`]:[])],9,62);
  y-=4;texte(pg,470,y,`Repérage : chaque pièce porte son repère (étiquette) et la gravure ${sym}1, ${sym}2... de son ensemble.`,8,"#555555");
  /* ---- etapes ---- */
  etapes.forEach((e,i)=>{pg=pdf.page();entete(pdf,pg,`ÉTAPE ${i+1} / ${etapes.length}  -  ${e.t.toUpperCase()}`,sous,projet);
@@ -10435,14 +10461,15 @@ function ecrire_notice(mod,plans,params,projet){
 const cmS=v=>{const x=Math.round(v)/10;return (Math.abs(x-Math.round(x))<1e-9?String(Math.round(x)):x.toFixed(1)).replace(".",",");};
 function profilsCoucheS(q,G){const e=G.e,za=q.zS,pr=q.chanf?q.chanf.pts:[[0,q.rF],[e,q.rF]],o=[];
  o.push([q.ri>0.5?q.ri:0,za]);for(const [d,r] of pr)o.push([r,za+d]);o.push([q.ri>0.5?q.ri:0,za+e]);return o;}
-function pageSablier(pdf,mod,plans){const p=mod.p,G=mod.sab.G,I=mod.infoS,pg=pdf.page(),tous=plans.flatMap(pl=>pl.pieces);
+function pageSablier(pdf,mod,plans){const p=mod.p,G=mod.sab.G,I=mod.infoS,LV=15*(I.nbg||1)+15+(I.hd||0),VI=I.verre?"verre trempé fumé":"miroir bronze",pg=pdf.page(),tous=plans.flatMap(pl=>pl.pieces);
  texte(pg,421,565,"TABLE SABLIER - coupe (cotes en cm)",13,"#000000","c");
  const hs=mod.h_socle||0,rs=(mod.d_socle||0)/2,Rm=Math.max(G.R,p.d_bas/2)*1.18,zmax=G.zT+p.sb_mir+30,v=vue(pg,[-Rm,-70-hs,Rm,zmax],[20,30,560,515]);
  const hb=I.hb,rb=p.d_bas/2,rh=p.d_haut/2,rbg=p.sb_dbag/2;
  v.poly([[-rb,0],[rb,0],[rh,hb],[-rh,hb]],{fill:"#efe6d8",stroke:"#5a3a1a",w:1});
  if(hs>0)v.poly([[-rs,-hs],[rs,-hs],[rs,0],[-rs,0]],{fill:"#7a5230",stroke:"#3a2412",w:0.6});
- v.poly([[-rbg,hb],[rbg,hb],[rbg,G.zb],[-rbg,G.zb]],{fill:"#e2c14a",stroke:"#8a6d10",w:0.8});
- v.poly([[-G.r0,G.zb],[G.r0,G.zb],[G.R,G.z1],[G.R,G.zT],[-G.R,G.zT],[-G.R,G.z1]],{fill:"#faf6ef",stroke:"#5a3a1a",w:1.1});
+ const hb2=hb+(I.hd||0);if(I.hd>0){const nD=24,dm=[];for(let i=0;i<=nD;i++){const u=i/nD;dm.push([rbg+(rh-rbg)*Math.sqrt(1-u*u),hb+I.hd*u]);}v.poly([...dm,...dm.map(([r,z])=>[-r,z]).reverse()],{fill:"#efe6d8",stroke:"#5a3a1a",w:1});}
+ v.poly([[-rbg,hb2],[rbg,hb2],[rbg,G.zb],[-rbg,G.zb]],{fill:"#e2c14a",stroke:"#8a6d10",w:0.8});
+ v.poly([...G.kn.map(([z,r])=>[r,z]),[G.R,G.zT],[-G.R,G.zT],...G.kn.map(([z,r])=>[-r,z]).reverse()],{fill:"#faf6ef",stroke:"#5a3a1a",w:1.1});
  const nA=tous.find(q=>q.rep==="H-NA");if(nA&&G.polyNA)v.poly(G.polyNA,{fill:"#d6d9dc",stroke:"#6b7075",w:0.5});
  for(const q of tous){if(q.zS===undefined)continue;const pr=profilsCoucheS(q,G);
   v.poly(pr,{fill:"#c9a477",stroke:"#5a3a1a",w:0.5});v.poly(pr.map(([r,z])=>[-r,z]),{fill:"#c9a477",stroke:"#5a3a1a",w:0.5});
@@ -10454,7 +10481,7 @@ function pageSablier(pdf,mod,plans){const p=mod.p,G=mod.sab.G,I=mod.infoS,pg=pdf
  const coteV=(x,y1,y2,txt)=>{v.poly([[x,y1],[x,y2]],{close:false,stroke:"#b3372a",w:0.6});v.poly([[x-8,y1],[x+8,y1]],{close:false,stroke:"#b3372a",w:0.6});v.poly([[x-8,y2],[x+8,y2]],{close:false,stroke:"#b3372a",w:0.6});v.text(x+10,(y1+y2)/2-3,txt,8,"#b3372a");};
  coteH(-35-hs,-rb,rb,"Ø "+cmS(p.d_bas));if(hs>0)v.text(-rb-14,-hs+1,"SOCLE Ø "+cmS(2*rs),7,"#3a2412","r");coteH(G.zT+p.sb_mir+18,-G.R,G.R,"Ø "+cmS(2*G.R));
  coteH(hb-28,-rh,rh,"Ø "+cmS(p.d_haut));
- const xr=G.R+30;coteV(xr,-hs,G.zT+p.sb_mir,cmS(p.sb_H));if(hs>0)coteV(xr+60,-hs,0,cmS(hs));coteV(xr+60,0,hb,cmS(hb));coteV(xr+60,hb,G.zb,cmS(G.e));coteV(xr+60,G.zb,G.zT,cmS(G.zT-G.zb));
+ const xr=G.R+30;coteV(xr,-hs,G.zT+p.sb_mir,cmS(p.sb_H));if(hs>0)coteV(xr+60,-hs,0,cmS(hs));coteV(xr+60,0,hb,cmS(hb));if(I.hd>0)coteV(xr+60,hb,hb+I.hd,cmS(I.hd));coteV(xr+60,hb+(I.hd||0),G.zb,cmS(G.zb-hb-(I.hd||0)));coteV(xr+60,G.zb,G.zT,cmS(G.zT-G.zb));
  v.text(-rbg-10,hb+3,"BG Ø "+cmS(p.sb_dbag),7,"#8a6d10","r");
  /* tableau des couches */
  let y=520;const x0=600;texte(pg,x0,y,"COUCHES DU CONE HAUT (CP "+g(G.e)+")",9,BLEU);y-=16;
@@ -10466,7 +10493,7 @@ function pageSablier(pdf,mod,plans){const p=mod.p,G=mod.sab.G,I=mod.infoS,pg=pdf
  for(const q of tous.filter(q=>/^H-N/.test(q.rep)).filter((q,i,a)=>a.findIndex(o=>o.famille===q.famille||o.rep.slice(0,4)===q.rep.slice(0,4)&&/^H-ND/.test(q.rep))===i)){texte(pg,x0,y,`${/^H-ND/.test(q.rep)?"H-ND x4":q.rep}  ${cmS(q.L0)} x ${cmS(q.H0)}`,7.5,"#222222");y-=11;}
  texte(pg,x0,y,`bout de nervure : ${cmS(I.hn)} de haut`,7.5,"#222222");y-=16;
  texte(pg,x0,y,"QUINCAILLERIE",9,BLEU);y-=13;
- [`${I.vis} vis M8 x 30 + rondelles larges`,`${I.vis} écrous à griffes M8 (dans H-D)`,`3 tourillons Ø8 x 30`,`Feuillard laiton ${cmS(I.feuillard+20)} x ${cmS(G.e)}`,`Miroir bronze Ø ${cmS(I.dm)} ép. ${g(p.sb_mir)} mm`].forEach(t=>{texte(pg,x0,y,t,7.5,"#222222");y-=11;});
+ [`${I.vis} vis M8 x ${LV} + rondelles larges`,`${I.vis} écrous à griffes M8 (dans H-D)`,...(I.ntour?[`3 tourillons Ø8 x ${LV}`]:[]),`Feuillard laiton ${cmS(I.feuillard+20)} x ${cmS(G.zb-I.hb-(I.hd||0))}`,`${VI[0].toUpperCase()+VI.slice(1)} Ø ${cmS(I.dm)} ép. ${g(p.sb_mir)} mm`].forEach(t=>{texte(pg,x0,y,t,7.5,"#222222");y-=11;});
  y-=6;texte(pg,x0,y,"Chanfrein CNC : face du dessous en haut sur la machine",7,"#b3372a");
  pdf.pages.unshift(pdf.pages.pop());}
 function colisSab(mod,plans,params,projet){const p=mod.p,pdf=new MiniPDF(),W=283.46,H=283.46,I=mod.infoS;let M=null;try{if(window.THREE)M=modele3d(params);}catch(e){}
@@ -10480,17 +10507,17 @@ function colisSab(mod,plans,params,projet){const p=mod.p,pdf=new MiniPDF(),W=283
   texte(pg,14,y,`Ø ${cmS(p.sb_dpl)} cm  -  H ${cmS(p.sb_H)} cm`,8,"#333333");y-=16;
   const im=imageNotice(M,st,520,520);if(im)pdf.image(pg,im.bin,im.W,im.H,W-14-110,y-104,110,110);
   texte(pg,14,y,"CONTENU",7.5,BLEU);y-=11;texte(pg,14,y,`${piecesDe(plans,f).length} pièce(s)`,8,"#1f2a2e");y-=11;
-  if(i===1){texte(pg,14,y,`Miroir Ø ${cmS(I.dm)} : livré à part`,8,"#b3372a");y-=11;}
+  if(i===1){texte(pg,14,y,`${I.verre?"Verre":"Miroir"} Ø ${cmS(I.dm)} : livré à part`,8,"#b3372a");y-=11;}
   texte(pg,14,16,`Date : ${dateFr()}`,8,"#333333");texte(pg,W-14-larg_helv("FRAGILE - HAUT",9),16,"FRAGILE - HAUT",9,"#b3372a");});
  return pdf.build();}
-function etapesSab(S,mod,plans){const p=mod.p,I=mod.infoS,G=mod.sab.G,anx=piecesDe(plans,q=>/^H-A\d/.test(q.rep)).map(q=>q.rep),top=anx[anx.length-1],inter=anx.slice(0,-1).reverse();
+function etapesSab(S,mod,plans){const p=mod.p,I=mod.infoS,G=mod.sab.G,LV=15*(I.nbg||1)+15+(I.hd||0),NB=I.nbg||1,BGN=NB>1?"BG1 à BG"+NB:"BG",anx=piecesDe(plans,q=>/^H-A\d/.test(q.rep)).map(q=>q.rep),top=anx[anx.length-1],inter=anx.slice(0,-1).reverse();
  const bas=o=>/^S-|^CROIX|^C\d+-PEAU/.test(o.rep);
- S("Poser la bague sur le cône bas",`Bague BG Ø ${cmS(p.sb_dbag)} cm - feuillard laiton`,[
+ S("Poser la bague sur le cône bas",`Bague ${BGN} Ø ${cmS(p.sb_dbag)} cm - feuillard laiton`,[
   "#Bague",
-  "1. Coller 3 tourillons Ø8 x 30 dans les trous borgnes de S-PH.",
-  "2. Encoller S-PH, enfiler la bague BG sur les tourillons, presser. Les tourillons dépassent de 5 mm : ils centrent le cône haut.",
+  `1. ${NB>1?"Coller les "+NB+" disques "+BGN+" ensemble, trous alignés. ":""}${I.hd>0?"Coller les couches d'arrondi S-DM sur S-PH (trous alignés), poncer l'arrondi. ":""}${I.ntour?`Coller 3 tourillons Ø8 x ${LV} dans les trous borgnes de ${I.hd>0?"la dernière couche S-DM":"S-PH"}.`:""}`,
+  `2. Encoller ${I.hd>0?"le haut de l'arrondi":"S-PH"}, poser la bague ${BGN}${I.ntour?" sur les tourillons":" bien centrée"}, presser.${I.ntour?" Les tourillons dépassent de 5 mm : ils centrent le cône haut.":""}`,
   `3. Coller le feuillard laiton sur le chant de la bague (${cmS(I.feuillard+20)} cm).`],
-  o=>o.rep==="BG"?"on":bas(o)?"fait":null,/^BG/);
+  o=>/^(BG|S-DM)/.test(o.rep)?"on":bas(o)?"fait":null,/^(BG|S-DM)/);
  const stH=o=>/^H-|^BG$/.test(o.rep)?"on":null;
  S("Monter le cône haut à l'envers",`Plateau en bas, anneaux descendus sur les marches des nervures`,[
   "#À l'envers sur l'établi",
@@ -10509,12 +10536,12 @@ function etapesSab(S,mod,plans){const p=mod.p,I=mod.infoS,G=mod.sab.G,anx=pieces
   "3. Coller les secteurs, joints sur les bras de la croix. Pointer dans les anneaux.",
   "4. Coller les bandes PC sur le chant du plateau, puis affleurer."],
   Object.assign(o=>/^P[HC]\d/.test(o.rep)?"on":/^H-/.test(o.rep)?"fait":null,{dessous:true}),/^P[HC]/);
- S("Assembler et poser le miroir",`${I.vis} vis M8 x 30 par-dessous - miroir Ø ${cmS(I.dm)} cm`,[
+ S(I.verre?"Assembler et poser le verre":"Assembler et poser le miroir",`${I.vis} vis M8 x ${LV} par-dessous - ${I.verre?"verre":"miroir"} Ø ${cmS(I.dm)} cm`,[
   "#Assemblage",
   "1. Poser le cône haut sur la bague : les tourillons entrent dans H-D.",
-  `2. Par-dessous, dans le trou de S-PH : visser ${I.vis>1?I.vis+" vis":"la vis"} M8 x 30 + rondelle large à travers la bague dans ${I.vis>1?"les écrous":"l'écrou"} à griffes.`,
-  `3. Après vernis : coller le miroir bronze Ø ${cmS(I.dm)} cm (ép. ${g(p.sb_mir)} mm) sur le plateau${p.sb_bmir>0?`, bord bois de ${cmS(p.sb_bmir)} cm tout autour`:", à fleur"} (colle miroir).`],
-  o=>"on",/^MIROIR/);}
+  `2. Par-dessous, dans le trou de S-PH : visser ${I.vis>1?I.vis+" vis":"la vis"} M8 x ${LV} + rondelle large à travers la bague dans ${I.vis>1?"les écrous":"l'écrou"} à griffes.`,
+  I.verre?`3. Après vernis : poser le verre trempé fumé Ø ${cmS(I.dm)} cm (ép. ${g(p.sb_mir)} mm) sur 4 pastilles transparentes.`:`3. Après vernis : coller le miroir bronze Ø ${cmS(I.dm)} cm (ép. ${g(p.sb_mir)} mm) sur le plateau${p.sb_bmir>0?`, bord bois de ${cmS(p.sb_bmir)} cm tout autour`:", à fleur"} (colle miroir).`],
+  o=>"on",/^(MIROIR|VERRE)/);}
 
 /* ---------- documents du mode SM2 (cone + cou + plateau couches) ---------- */
 function pageSM2(pdf,mod,plans){const p=mod.p,I=mod.infoT,pg=pdf.page(),tous=plans.flatMap(pl=>pl.pieces);
@@ -11098,7 +11125,7 @@ var LIB = {
   ep_croix:'Épaisseur croix', jeu_croix:'Jeu croix / coque',
   prof_tenon:"Tenon d'about", d_percage:'Ø perçage tourillon', pos_percage:'Perçage depuis bord int. (0 = centre)',
   alt_percage:'Quinconce des perçages', bord_min:'Distance mini aux bords', jeu_outil:'Jeu outil sur encoches',
-  sb_H:'Hauteur totale', sb_d0:'Ø bas du cône haut', sb_dpl:'Ø plateau fini', sb_nc:'Couches du cône haut', sb_anx:'Couches à anneaux', sb_chant:'Hauteur du chant', sb_plat:'Plat des anneaux', sb_hnerv:'Bout de nervure (mini)', sb_rdemi:'Départ demi-nervures', sb_dbag:'Ø bague', sb_mir:'Ép. miroir', sb_bmir:'Bord bois autour du miroir', sb_npeau:'Secteurs de peau', ch_pxy:'Pas en largeur', ch_pz:'Pas en profondeur',
+  sb_H:'Hauteur totale', sb_d0:'Ø bas du cône haut', sb_dpl:'Ø plateau fini', sb_nc:'Couches du cône haut', sb_anx:'Couches à anneaux', sb_chant:'Hauteur du chant', sb_plat:'Plat des anneaux', sb_hnerv:'Bout de nervure (mini)', sb_rdemi:'Départ demi-nervures', sb_dbag:'Ø bague', sb_mir:'Ép. miroir', sb_bmir:'Bord bois autour du miroir', sb_npeau:'Secteurs de peau', sb_nbag:'Disques de bague', sb_flare:'Évasement cône haut', sb_nband:'Bandes de peau', sb_verre:'Verre posé', sb_dome:'Arrondi cône bas', sb_kanx:'Joints de peau sur anneaux', ch_pxy:'Pas en largeur', ch_pz:'Pas en profondeur',
   symbole:'Symbole de repérage', h_gravure:'Hauteur de gravure', graver_peaux:'Graver aussi les peaux CP', annoter:'Repères hors pièces (calque TEXTE)',
   ep_panneau:'Ép. carcasse', panneau_L:'Longueur (Y)', panneau_H:'Largeur (X)', ep_cp:'Ép. CP peaux', marge:'Marge calepinage', cp_L:'CP long. (Y)', cp_W:'CP larg. (X)', jeu_cote:'Jeu / côté', quantite:'Quantité', demi_plaque:'Dernière plaque en demi-plaque si possible'
 };
@@ -11109,7 +11136,7 @@ var ONGLETS_C = [
   {cle:'socle', titre:'Socle·Croix', champs:['#t:Socle (1 ou 3 couches)','contremarche','socle_ep_anneau','socle_ep_fond','#t:Croix de renfort','ep_croix','jeu_croix','#t:Table longue','deux_futs','entraxe']},
   {cle:'usinage', titre:'Usinage', champs:['prof_tenon','d_percage','pos_percage','alt_percage','bord_min','peau_int_cone','demi_plaque']},
   {cle:'gravure', titre:'Gravure', champs:['symbole','h_gravure','graver_peaux','annoter']},
-  {cle:'sablier', titre:'Sablier', champs:['#t:Table sablier (2 cônes + bague)','sb_H','sb_d0','sb_dpl','sb_nc','sb_anx','sb_chant','sb_plat','sb_hnerv','sb_rdemi','sb_dbag','sb_mir','sb_bmir','sb_npeau','#t:Chanfrein 3D des anneaux (fraise Ø4)','ch_pxy','ch_pz']}
+  {cle:'sablier', titre:'Sablier', champs:['#t:Table sablier (2 cônes + bague)','sb_H','sb_d0','sb_dpl','sb_nc','sb_anx','sb_chant','sb_plat','sb_hnerv','sb_rdemi','sb_dbag','sb_nbag','sb_mir','sb_bmir','sb_npeau','sb_flare','sb_nband','sb_dome','#t:Chanfrein 3D des anneaux (fraise Ø4)','ch_pxy','ch_pz']}
 ];
 var PANN = ['ep_panneau','panneau_L','panneau_H','marge','ep_cp','cp_L','cp_W','jeu_cote'];
 /* booleens pilotes par la carte Configuration (cases cachees) */
