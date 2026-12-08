@@ -14990,6 +14990,89 @@ const seg=(k,val,opts,ed)=>`<div class="df-seg">${opts.map(([v,l])=>`<button typ
 return {def,toP,sig,check,render,CSS,pm2,m2,prix,lisse};
 })();
 
+/* ---------- Face « pyramide discontinue » (barre massif 140 × 40, fraise boule Ø 6) ----------
+   Repère de la barre posée sur la CNC des faces : X = largeur de la face (X+ = haut de la face, côté assise), Y = longueur, Z0 = dessus du brut.
+   Bombé simple partout ; motif à facettes (vallées en zigzag haut/bas, arêtes au milieu) autour de chaque face d'angle :
+   toute la face d'angle + 40 cm sur chaque face voisine, motif continu à travers les onglets (raccord en symétrie centrale).
+   Les programmes sont calculés pour chaque morceau de face, à partir des cotes du salon. */
+const FPY=(()=>{
+  const W=140,E=40,EDGE=15,R=((W/2)**2+(E-EDGE)**2)/(2*(E-EDGE)),DMAX=15,TMIN=10,RT=3,ZS=41.031,MRG=20;
+  // motif de la photo (mm depuis le coin) : sommets haut (+1) / bas (-1) de la ligne de vallée, puis fondu vers le bombé
+  const SEQ=[[28,1],[72,-1],[154,1],[304,-1],[412,1]],FADE=440;
+  const zb=x=>{const a=Math.min(Math.abs(x),W/2);return -(R-Math.sqrt(R*R-a*a));};
+  const dep=x=>Math.max(0,Math.min(DMAX,E+zb(x)-TMIN));
+  /* v4 (07/12) : motif repris du programme atelier B6-CENTRE — pyramides triangulaires à facettes planes,
+     alternées pointe en haut / pointe en bas, séparées par des rainures en V (fond FOND), en miroir sur le milieu de la face d'angle.
+     Sommets : haut à 0 puis 70 + 100 k, bas à 20 + 100 k (mm depuis le milieu de l'angle). Triangles « pointe en bas » : un plein, un creux. */
+  const FOND=-20,PENTE=0.5,CAPH=-2.5,CAPB=-5,RAMPE=0;
+  /* motif de B6-CENTRE : unité de 240 mm, symétrique, répétée depuis le milieu de la face d'angle (rainure verticale tous les 240) :
+     pointe en bas pleine (0-85 | 0), pointe en haut (85 | 0-120), pointe en bas à demi (85-155 | 120, pyramide seulement dans la moitié haute),
+     pointe en haut (155 | 120-240), pointe en bas pleine (155-240 | 240). */
+  const UNIT=240,CAPD=-5,CAPM=-7.5,GR=4;   // GR : demi-largeur du fond plat des rainures
+  function group(a){const X=W/2,n=Math.max(1,Math.round((a/2+400)/UNIT)),T=[];
+    for(let k=0;k<n;k++){const o=k*UNIT;
+      T.push({p:[[o,X],[o+85,X],[o,-X]],full:true,cap:CAPD},{p:[[o+85,X],[o,-X],[o+120,-X]],full:true,cap:CAPH},
+        {p:[[o+90,X],[o+150,X],[o+120,0]],full:true,cap:CAPM},{p:[[o+85,X],[o+155,X],[o+120,-X]],full:false,cap:CAPM},
+        {p:[[o+155,X],[o+120,-X],[o+240,-X]],full:true,cap:CAPH},{p:[[o+155,X],[o+240,X],[o+240,-X]],full:true,cap:CAPD});}
+    const all=T.concat(T.map(t=>({...t,p:t.p.map(([u,x])=>[-u,x])})));
+    return {H:n*UNIT+60,Hm:n*UNIT,T:all,n};}
+  const dseg=(px,py,[ax,ay],[bx,by])=>{const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(px-ax-t*dx,py-ay-t*dy);};
+  const inTri=(u,x,p)=>{const s=(a,b)=>(b[0]-a[0])*(x-a[1])-(b[1]-a[1])*(u-a[0]);const d1=s(p[0],p[1]),d2=s(p[1],p[2]),d3=s(p[2],p[0]);return !((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0));};
+  // hauteur du motif en (x, u) ; null hors zone (bombé)
+  function motif(G,x,u){if(Math.abs(u)>G.H)return null;const F=Math.min(FOND,zb(x));
+    for(const t of G.T)if(inTri(u,x,t.p)){if(!t.full)return F;const d=Math.min(dseg(u,x,t.p[0],t.p[1]),dseg(u,x,t.p[1],t.p[2]),dseg(u,x,t.p[2],t.p[0]));return Math.min(t.cap,F+PENTE*Math.max(0,d-GR));}
+    // au-delà du dernier triangle : rampe qui remonte au bombé
+    if(Math.abs(u)>G.Hm-150){let d=1e9;for(const t of G.T)for(let i=0;i<3;i++)d=Math.min(d,dseg(u,x,t.p[i],t.p[(i+1)%3]));return Math.min(zb(x),F+PENTE*d);}
+    return F;}
+  // surface finie de la barre : M = [{G, u0, sg}] → u = sg*(y - u0)
+  const surf=(M,x,y)=>{for(const m of M){const z=motif(m.G,x,m.sg*(y-m.u0));if(z!=null)return z;}return zb(x);};
+  const wgt=()=>[0,0];
+  // pointe de la fraise boule (drop-cutter) au point (x, y)
+  const OFF=[];for(let dx=-RT;dx<=RT+1e-9;dx+=0.25)for(let dy=-RT;dy<=RT+1e-9;dy+=0.25){const d2=dx*dx+dy*dy;if(d2<=RT*RT+1e-9)OFF.push([dx,dy,Math.sqrt(RT*RT-d2)-RT]);}
+  function tip(M,x,y){let t=-1e9;for(const [dx,dy,h] of OFF){const px=x+dx;if(px<-W/2-1e-9||px>W/2+1e-9)continue;const z=surf(M,px,y+dy)+h;if(z>t)t=z;}return t;}
+  const inZ=(M,y)=>M.some(m=>Math.abs(m.sg*(y-m.u0))<m.G.H+RT+1);
+  // simplification d'une ligne (Douglas-Peucker en Y-Z)
+  function simp(P,tol){if(P.length<3)return P;const keep=new Uint8Array(P.length);keep[0]=keep[P.length-1]=1;const st=[[0,P.length-1]];
+    while(st.length){const [a,b]=st.pop();let dm=0,im=-1;const [x1,z1]=P[a],[x2,z2]=P[b],L=Math.hypot(x2-x1,z2-z1)||1;
+      for(let i=a+1;i<b;i++){const d=Math.abs((x2-x1)*(z1-P[i][1])-(x1-P[i][0])*(z2-z1))/L;if(d>dm){dm=d;im=i;}}
+      if(dm>tol){keep[im]=1;st.push([a,im],[im,b]);}}
+    return P.filter((_,i)=>keep[i]);}
+  /* programme d'une barre de longueur Lb (mm) ; M = motifs dans le repère de la barre.
+     Passes dans le sens de la longueur (fil du bois), en aller-retour : ébauche par couches de 8 mm (1,5 mm laissé, pas 2,4), finition au pas de 1,2. */
+  function prog(Lb,M,title){const f3=v=>v.toFixed(3),out=['(FACE PYRAMIDE '+(title||'')+' - barre '+Math.round(Lb)+' x 140 x 40 - fraise boule D6 - X+ = haut de la face)','T1M6','G0Z'+ZS.toFixed(3),'G0X0.000Y0.000S15000M3'];
+    let t=0,cx=0,cy=0,cz=ZS;const mv=(x,y,z,F)=>{t+=Math.hypot(x-cx,y-cy,z-cz)/F;cx=x;cy=y;cz=z;};
+    const y0=0.6,y1=Lb-0.6,YS=[];for(let y=y0;y<=y1+1e-6;y+=0.5)YS.push(Math.round(y*1000)/1000);if(y1-YS[YS.length-1]>1e-6)YS.push(y1);
+    const motif=YS.map(y=>inZ(M,y)),cache=new Map();
+    const col=x=>{const k=Math.round(x*1000);if(cache.has(k))return cache.get(k);const tp=tip([],x,0),Z=YS.map((y,i)=>motif[i]?tip(M,x,y):tp);cache.set(k,Z);return Z;};
+    const xs=s=>{const r=[];for(let x=-W/2;x<=W/2+1e-6;x+=s)r.push(Math.round(x*1000)/1000);if(W/2-r[r.length-1]>1e-6)r.push(W/2);return r;};
+    let dirY=1,first=true;const pass=(x,Z,hi)=>{let P=YS.map((y,i)=>[y,Z[i]]);if(hi!=null){let a=Z.findIndex(z=>z<hi-0.05),b=Z.length-1;while(b>a&&!(Z[b]<hi-0.05))b--;a=Math.max(0,a-4);b=Math.min(Z.length-1,b+4);P=P.slice(a,b+1);}if(dirY<0)P.reverse();dirY=-dirY;P=simp(P,0.02);
+      if(hi!=null&&!first){out.push('G0Z2.000');mv(cx,cy,2,1e9);first=true;}
+      if(first){out.push('G0X'+f3(x)+'Y'+f3(P[0][0]));mv(x,P[0][0],ZS,1e9);out.push('G1Z'+f3(P[0][1])+'F720.0');mv(x,P[0][0],P[0][1],720);first=false;}
+      else{out.push('G1X'+f3(x)+'Y'+f3(P[0][0])+'Z'+f3(P[0][1])+'F2520.0');mv(x,P[0][0],P[0][1],2520);}
+      for(let i=1;i<P.length;i++){out.push('Y'+f3(P[i][0])+'Z'+f3(P[i][1]));mv(x,P[i][0],P[i][1],2520);}};
+    for(let k=1;k<=4;k++){const lo=-8*k,hi=-8*(k-1),L=xs(2.4).filter(x=>col(x).some(z=>z+1.5<hi-0.05));
+      if(!L.length)continue;if(!first){out.push('G0Z'+ZS.toFixed(3));mv(cx,cy,ZS,1e9);first=true;}
+      // côté gauche puis côté droit (le milieu bombé est souvent déjà fini) : on garde l'ordre des X
+      L.forEach(x=>pass(x,col(x).map(z=>Math.max(z+1.5,lo)),hi));}
+    out.push('G0Z'+ZS.toFixed(3));mv(cx,cy,ZS,1e9);first=true;xs(1.2).forEach(x=>pass(x,col(x)));
+    out.push('G0Z'+ZS.toFixed(3),'G0X0.000Y0.000');
+    return {txt:out.join('\r\n')+'\r\n',min:Math.round(t)};}
+  /* faces d'un salon (fab.faces du générateur) → morceaux, barres et programmes */
+  const ORD=['Bout droit','Retour droit','Angle droit','Fond','Angle gauche','Retour gauche','Bout gauche'];
+  function plan(faces,barL){barL=barL||2500;const F=faces.slice().sort((a,b)=>ORD.indexOf(a.nm)-ORD.indexOf(b.nm)),P=[];
+    const tn=c=>E*Math.tan(c*Math.PI/180);   // c = demi-angle de coupe (°) : décalage avant / arrière de l'onglet
+    F.forEach((f,i)=>{const a0=tn(f.c[0]),a1=tn(f.c[1]),tot=f.dos-f.av;let best=null;for(const s0 of [1,-1])for(const s1 of [1,-1]){const e=Math.abs(s0*a0+s1*a1-tot);if(!best||e<best[0]-1e-6)best=[e,s0*a0,s1*a1];}f._i=i;f._f0=best[1];f._f1=best[2];});
+    F.forEach((f,i)=>{if(!/^Angle/.test(f.nm))return;const a=f.dos-f._f0-f._f1,G=group(a);
+      f._M=(f._M||[]).concat([{G,u0:f._f0+a/2,sg:1}]);
+      const p=F[i-1],n=F[i+1];if(p)p._M=(p._M||[]).concat([{G,u0:p.dos-p._f1+a/2,sg:1}]);if(n)n._M=(n._M||[]).concat([{G,u0:n._f0-a/2,sg:1}]);});
+    F.forEach(f=>{const L=f.dos,np=Math.max(1,Math.ceil((L+2*MRG)/barL-1e-9)),pl=L/np;
+      for(let j=0;j<np;j++){const y0=j*pl,Lb=pl+2*MRG,M=(f._M||[]).map(m=>({...m,u0:m.u0-y0+MRG})).filter(m=>Math.abs(m.u0-(MRG+pl/2))<m.G.H+pl/2+RT);
+        P.push({id:f.id,n:f.id.replace('FA-',''),part:np>1?'abcdef'[j]:'',nm:f.nm,Lb:Math.round(Lb),y0:Math.round(y0),pl:Math.round(pl),
+          cut0:Math.round(MRG),cut1:Math.round(MRG+pl),j0:j>0,j1:j<np-1,c:[j===0?f.c[0]:0,j===np-1?f.c[1]:0],f0:j===0?Math.round(f._f0):0,f1:j===np-1?Math.round(f._f1):0,M,motif:M.length>0});}});
+    return P;}
+  return {prog,plan,group,wgt,zb,dep,surf,W,E,MRG,PENTE,FOND,GR,UNIT};})();
+
+
 /* AlmazarDecor · Mur TV (meuble, niches, habillage) : choix du modèle de départ, mur, TV, teintes ; schéma de montage en cm — générateur Atelier Meuble TV */
 const TV=(()=>{
 const R=Math.round,cm=v=>String(Math.round(v)/10).replace('.',','),esc1=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -15868,7 +15951,7 @@ function gammeSalon(s){const G=[['releve','Prise des cotes'],['etude','Dossier d
 function syncSteps(a,c){if((a.etapes||[]).some(e=>e.fait||(e.fichiers||[]).length))return false;const old=a.etapes||[];
   a.etapes=gammeSalon(a.salon).map(([k,l])=>{const o=old.find(e=>e.poste===k);return o?{...o,lab:l}:{id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:k,lab:l,resp:respDef(k,c),lim:null,fichiers:[]};});return true;}
 /* croquis vu de dessus, mur du fond en haut, cotes en cm, dossier en orange */
-const COMPIMG={'tab-lames-110':'gen/img/tab-lames.jpg','tab-lames-120':'gen/img/tab-lames.jpg','tab-conique':'gen/img/tab-conique.jpg','gue-lames-50':'gen/img/gue-lames.jpg','tab-sm1':'gen/img/tsm-table.jpg','gue-sm1':'gen/img/tsm-gueridon.jpg','ban-pyramide':'gen/img/ban-pyramide.jpg'};
+const COMPIMG={'tab-lames-110':'gen/img/tab-lames.jpg','tab-lames-120':'gen/img/tab-lames.jpg','tab-conique':'gen/img/tab-conique.jpg','gue-lames-50':'gen/img/gue-lames.jpg','tab-sm1':'gen/img/tsm-table.jpg','gue-sm1':'gen/img/tsm-gueridon.jpg','tab-sm2':'gen/img/tsm2-table.jpg','gue-sm2':'gen/img/tsm2-table.jpg','ban-pyramide':'gen/img/ban-pyramide.jpg'};
 const COMPSVG='<svg viewBox="0 0 100 100" style="width:100%;aspect-ratio:1;display:block;border-radius:6px;background:#efe6d8"><rect x="22" y="40" width="56" height="12" fill="#5a3a1a"/><rect x="28" y="52" width="44" height="30" fill="#a86f3a" stroke="#5a3a1a"/><text x="50" y="94" font-size="9" text-anchor="middle" fill="#5a3a1a" font-family="sans-serif">photo à venir</text></svg>';
 function compCards(a,k,cat,none,dis){const s=a.salon,L=(none==null?[]:[{id:'',nom:none}]).concat(comps(cat)),on=x=>k==='acc'?(s.accG||'')===x.id&&(s.accD||'')===x.id:(s[k]||'')===x.id;
   return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:4px 0 6px">${L.map(x=>`<button type="button" class="btn" data-sc="${k}" data-a="${a.id}" data-v="${x.id}" ${dis} style="display:block;padding:4px;text-align:left;height:auto;white-space:normal;${on(x)?'outline:3px solid #1f5f8b;background:#e8f0f6':''}" aria-pressed="${on(x)}">${x.id?(COMPIMG[x.id]?`<img src="${COMPIMG[x.id]}" alt="" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block">`:COMPSVG):'<div style="width:100%;aspect-ratio:1;border-radius:6px;background:#eef0ee;display:flex;align-items:center;justify-content:center;font-size:28px;color:#9aa">—</div>'}<span style="display:block;font-weight:700;font-size:12px;line-height:1.15;margin-top:3px">${esc(x.nom)}</span>${x.id&&+x.prix?`<span class="muted" style="font-size:11px">${dh(+x.prix)}</span>`:''}</button>`).join('')}</div>`;}
@@ -15926,7 +16009,7 @@ function salonForm(a,c,ed,part){part=part||'saisie';const s=a.salon,dis=ed?'':'d
    ${H(7,'Options')}<div class="row"><span class="muted" style="margin-right:6px">Dossier :</span>${ck('dos.f','fond',(s.dos||{}).f)}${s.forme!=='Droit'?ck('dos.g','gauche',(s.dos||{}).g):''}${s.forme==='U'?ck('dos.d','droit',(s.dos||{}).d):''}</div>
    <div class="row">${ck('mat','Matelas',s.mat)}${ck('tis','Tissu + couture + coussins',s.tis)}${ck('vit','Vitres de protection',s.vit)}</div>
    ${s.tis?`<label class="f">Tissu choisi<input type="text" data-sk="tisNom" data-a="${a.id}" value="${esc(s.tisNom||'')}" ${dis}></label>`:''}
-   ${ed?(()=>{const ko=salonGenKo(s),busy=SGEN&&SGEN.id===a.id,stale=a.gen&&a.gen.sig!==JSON.stringify(s);return `<div class="msg${ko?'':' ok'}" style="margin-top:10px"><b>Programmes CNC par le générateur</b><br>${ko?esc(ko):a.gen?(stale?'<b class="neg">Le salon a changé depuis la génération du '+fdt(a.gen.at)+' : regénère.</b>':'Générés le '+fdt(a.gen.at)+' — '+a.gen.nf+' programmes, '+a.gen.n+' plaques CP 15.'):'Ce salon peut être généré automatiquement.'}${!ko&&s.tab==='tab-sm1'&&+s.tabN>0?'<br>La table SM1 se fait à part : ajoute l’article « Tables de salon marocain ».':''}
+   ${ed?(()=>{const ko=salonGenKo(s),busy=SGEN&&SGEN.id===a.id,stale=a.gen&&a.gen.sig!==JSON.stringify(s);return `<div class="msg${ko?'':' ok'}" style="margin-top:10px"><b>Programmes CNC par le générateur</b><br>${ko?esc(ko):a.gen?(stale?'<b class="neg">Le salon a changé depuis la génération du '+fdt(a.gen.at)+' : regénère.</b>':'Générés le '+fdt(a.gen.at)+' — '+a.gen.nf+' programmes, '+a.gen.n+' plaques CP 15.'):'Ce salon peut être généré automatiquement.'}${!ko&&/^tab-sm/.test(s.tab||'')&&+s.tabN>0?'<br>La table '+(s.tab==='tab-sm2'?'SM2':'SM1')+' se fait à part : ajoute l’article « Tables de salon marocain ».':''}
      ${!ko?`<div class="row" style="margin-top:6px"><button class="btn sm pri" data-sgen="${a.id}" ${busy||SGEN?'disabled':''}>${a.gen?'Regénérer':'Générer'} les programmes CNC</button><span id="sg${a.id}" class="muted">${busy?esc(SGEN.t):''}</span></div>`:''}</div>`;})():''}`;}
 function salonResume(s){const N=id=>(compOf(id)||{nom:'—'}).nom,m=salonMl(s);
   return `${salonSvg(s,340)}<table><tbody><tr><td>Forme</td><td>${esc(s.forme)} · ${fmt(m.cm/100,2)} ml · profondeur ${esc(s.prof||70)}</td></tr><tr><td>Banquette</td><td>${esc(N(s.ban))}</td></tr>
@@ -15938,13 +16021,13 @@ function salonResume(s){const N=id=>(compOf(id)||{nom:'—'}).nom,m=salonMl(s);
 /* ---------- générateur salon (celui de la promo) branché sur le salon sur mesure ----------
    Il fait : banquette face bombée, accoudoirs mince / tablette / tiroir, table fût à lames Ø 110 ou 120, guéridons fût à lames Ø 50,
    dossier, profondeur, matelas et tissu. Sortie : programmes .cnc contrôlés + étiquettes (étape CNC), fiches matelas / tapissier. */
-const GENB={'ban-bombee':1},GENA={'acc-mince':'m','acc-tablette':'t','acc-tiroir':'r'},GENT={'tab-lames-110':110,'tab-lames-120':120},GENG={'gue-lames-50':1};
+const GENB={'ban-bombee':1,'ban-pyramide':1},GENA={'acc-mince':'m','acc-tablette':'t','acc-tiroir':'r'},GENT={'tab-lames-110':110,'tab-lames-120':120},GENG={'gue-lames-50':1};
 function salonGenKo(s){const m=salonMl(s);if(!(m.f>0)||(s.forme!=='Droit'&&!(m.g>0))||(s.forme==='U'&&!(m.d>0)))return 'Saisis d’abord tous les murs.';
   if(!GENB[s.ban])return 'Le générateur fait seulement la banquette face bombée (modèle promo). Pour ce modèle, dépose les programmes à la main dans l’étape Découpe CNC.';
   for(const k of ['accG','accD'])if(!GENA[s[k]])return 'Accoudoir '+(k==='accG'?'gauche':'droit')+' : le générateur fait seulement les accoudoirs mince, tablette ou à tiroir.';
-  if(s.tab&&s.tab!=='tab-sm1'&&+s.tabN>1)return 'Le générateur fait une seule grande table : la 2e est à faire à part.';
-  if(s.tab&&+s.tabN>0&&!GENT[s.tab]&&s.tab!=='tab-sm1')return 'Le générateur fait seulement la table fût à lames Ø 110 ou Ø 120. Mets « Aucune » ici et fais la table à part, ou change de modèle.';
-  if(s.gue&&+s.gueN>0&&!GENG[s.gue])return s.gue==='gue-sm1'?'Guéridons SM1 : le générateur du salon ne les fait pas encore (il fait toujours 2 guéridons à lames). Fais-les avec l’article « Tables de salon marocain ».':'Guéridons : seul le guéridon fût à lames Ø 50 est dans le générateur.';
+  if(s.tab&&!/^tab-sm/.test(s.tab)&&+s.tabN>1)return 'Le générateur fait une seule grande table : la 2e est à faire à part.';
+  if(s.tab&&+s.tabN>0&&!GENT[s.tab]&&!/^tab-sm/.test(s.tab))return 'Le générateur fait seulement la table fût à lames Ø 110 ou Ø 120. Mets « Aucune » ici et fais la table à part, ou change de modèle.';
+  if(s.gue&&+s.gueN>0&&!GENG[s.gue])return /^gue-sm/.test(s.gue)?'Guéridons SM1 / SM2 : le générateur du salon ne les fait pas encore (il fait toujours 2 guéridons à lames). Fais-les avec l’article « Tables de salon marocain ».':'Guéridons : seul le guéridon fût à lames Ø 50 est dans le générateur.';
   if(!(s.gue&&+s.gueN>=2))return 'Le générateur fait toujours au moins 2 guéridons fût à lames Ø 50 : mets-en 2 ou plus.';
   if(+s.gueN>6)return 'Le générateur fait 6 guéridons au maximum.';
   const p=+s.prof||70;if(p<60||p>90)return 'Profondeur entre 60 et 90 cm.';return '';}
@@ -15976,10 +16059,11 @@ async function salonGen(a,c){if(SGEN)return;if(location.protocol==='file:'){flas
     await chLoad(true);const c2=CH.cmds.find(x=>x.id===c.id)||c,a2=(c2.articles||[]).find(x=>x.id===a.id)||a,st2=k=>(a2.etapes||[]).find(e=>e.poste===k);
     await putBlob(c2,a2,st2('cnc'),F.zip,'GEN-'+code+'-programmes-CNC.zip','application/zip');
     await putBlob(c2,a2,st2('cnc'),F.pdf,'GEN-'+code+'-etiquettes-60x40.pdf','application/pdf');
+    let FP=null;if(s.ban==='ban-pyramide'){FP=await fpyZip(W,f,code,say);say('Envoi des faces pyramide…');await putBlob(c2,a2,st2('cnc'),FP.blob,'GEN-'+code+'-faces-pyramide.zip','application/zip');}
     for(const [k,kd] of [['mat','mat'],['tap','tap']]){const e=st2(k);if(!e)continue;const r=sousPdf(o,kd);if(r)await putBlob(c2,a2,e,r.blob,'GEN-'+code+'-fiche-'+(kd==='mat'?'matelas':'tapissier')+'.pdf','application/pdf');}
     a2.gen={at:new Date().toISOString(),n:cal.n,nf:F.names.length,sig:JSON.stringify(s)};const d=await chSave(c2);
     const et=st2('etude');if(d&&et&&!et.fait){const c3=CH.cmds.find(x=>x.id===c.id),a3=c3.articles.find(x=>x.id===a.id),e3=a3.etapes.find(x=>x.id===et.id);await chStep(c3,a3,e3,'fait');}
-    SGEN=null;flash('Programmes générés : '+F.names.length+' programme'+(F.names.length>1?'s':'')+' .cnc ('+cal.n+' plaque'+(cal.n>1?'s':'')+' CP 15) + étiquettes, déposés dans l’étape Découpe CNC'+(st2('mat')||st2('tap')?' ; fiches matelas / tapissier dans leurs étapes':'')+'.');}
+    SGEN=null;flash('Programmes générés : '+F.names.length+' programme'+(F.names.length>1?'s':'')+' .cnc ('+cal.n+' plaque'+(cal.n>1?'s':'')+' CP 15) + étiquettes'+(FP?' + '+FP.n+' programmes de faces pyramide (≈ '+Math.floor(FP.min/60)+' h machine)':'')+', déposés dans l’étape Découpe CNC'+(st2('mat')||st2('tap')?' ; fiches matelas / tapissier dans leurs étapes':'')+'.');}
   catch(err){SGEN=null;flash('Génération impossible : '+(err.message||err),'err');}
   render();}
 
@@ -15996,33 +16080,44 @@ function genLoad(k){if(GW[k])return GW[k];const G=GENS[k];
   return GW[k];}
 /* --- Générateur Fûts ALMAZAR : tables et guéridons --- */
 const futPreset=(m,a)=>(m.presets||[]).find(p=>p.id===(a.fut&&a.fut.preset))||(m.presets||[])[0]||null;
-const futH=p=>p.sablier?Math.round(+p.sb_H||0)/10:Math.round(((+p.hauteur||0)+(p.socle_actif?(+p.socle_ep_fond||0)+(+p.socle_ep_anneau||0):0)+(+p.pl_ep1||0)+(+p.pl_ep2||0)+(+p.pl_ep3||0)+(+p.pl_ep4||0))/10*10)/10;
+const futSo=p=>p.socle_actif?(+p.socle_ep_fond||0)+2*(+p.socle_ep_anneau||0):0;
+const futH=p=>p.sablier?Math.round(+p.sb_H||0)/10:p.t2?Math.round((+p.hauteur||0)+futSo(p)+(+p.t2_hcou||0)+(+p.t2_nc||0)*(+p.ep_panneau||15))/10:Math.round(((+p.hauteur||0)+(p.socle_actif?(+p.socle_ep_fond||0)+(+p.socle_ep_anneau||0):0)+(+p.pl_ep1||0)+(+p.pl_ep2||0)+(+p.pl_ep3||0)+(+p.pl_ep4||0))/10*10)/10;
 function futParams(m,a){const pr=futPreset(m,a);if(!pr)return null;const p=JSON.parse(JSON.stringify(pr.p)),f=a.fut||{},q=Math.max(1,Math.round(+a.qte||1));
   p.quantite=q;p.symbole='';
   if(p.sablier){if(+f.D>0)p.sb_dpl=Math.round(+f.D*10);if(+f.H>0)p.sb_H=Math.round(+f.H*10);return p;}
+  if(p.t2){if(+f.D>0)p.t2_dpl=Math.round(+f.D*10);if(+f.H>0)p.hauteur=Math.round(+p.hauteur+(+f.H*10-futH(pr.p)*10));return p;}
   if(+f.D>0){const D=+f.D*10,k=D/(+p.pl_de1||D);['pl_de1','pl_de2','pl_de3','pl_de4'].forEach(x=>{if(+p[x]>0)p[x]=Math.round(+p[x]*k);});['pl_di2','pl_di3','pl_di4'].forEach(x=>{if(+p[x]>0)p[x]=Math.max(0,Math.round(+p[x]+(D-(+pr.p.pl_de1))));});}
   if(+f.H>0){const dh=Math.round(+f.H*10-futH(pr.p)*10);p.hauteur=Math.round(+p.hauteur+dh);}
   return p;}
-function futSvg(p,w){if(p.sablier)return futSvgS(p,w);const D=+p.pl_de1||1000,H=futH(p)*10,db=+p.d_bas||600,dh=+p.d_haut||300,ep=(+p.pl_ep1||0)+(+p.pl_ep2||0),so=p.socle_actif?(+p.socle_ep_fond||15):0,ds=db+40,k=(w-90)/Math.max(D,ds),ht=H*k+50,X=v=>w/2+v*k,Y=v=>ht-25-v*k,o=[];
+function futSvg(p,w){if(p.sablier)return futSvgS(p,w);if(p.t2)return futSvgT(p,w);const D=+p.pl_de1||1000,H=futH(p)*10,db=+p.d_bas||600,dh=+p.d_haut||300,ep=(+p.pl_ep1||0)+(+p.pl_ep2||0),so=p.socle_actif?(+p.socle_ep_fond||15):0,ds=db+40,k=(w-90)/Math.max(D,ds),ht=H*k+50,X=v=>w/2+v*k,Y=v=>ht-25-v*k,o=[];
   o.push(`<rect x="${X(-ds/2)}" y="${Y(so)}" width="${ds*k}" height="${so*k}" fill="#8a6a45"/>`);
   o.push(`<polygon points="${X(-db/2)},${Y(so)} ${X(db/2)},${Y(so)} ${X(dh/2)},${Y(H-ep)} ${X(-dh/2)},${Y(H-ep)}" fill="#c98f4f" stroke="#5a3a1a"/>`);
   o.push(`<rect x="${X(-D/2)}" y="${Y(H)}" width="${D*k}" height="${Math.max(2,ep*k)}" fill="#7a5230"/>`);
   const t=(x,y,s,r)=>o.push(`<text x="${x}" y="${y}" font-size="13" font-weight="700" text-anchor="middle" font-family="Barlow Semi Condensed,sans-serif"${r?` transform="rotate(-90 ${x} ${y})"`:''}>${s}</text>`);
   t(w/2,Y(H)-8,'Ø '+fmt(D/10,1));t(X(-Math.max(D,ds)/2)-14,Y(H/2),'H '+fmt(H/10,1),1);t(w/2,Y(0)+18,'pied Ø '+fmt(db/10,1));
   return `<svg viewBox="0 0 ${w} ${ht+10}" width="100%" style="max-width:${w}px;display:block;margin:6px auto" role="img" aria-label="Croquis de la table">${o.join('')}</svg>`;}
-function futSvgS(p,w){const D=+p.sb_dpl,H=+p.sb_H,db=+p.d_bas,dh=+p.d_haut,d0=+p.sb_d0,dg=+p.sb_dbag,e=+p.ep_panneau||15,n=+p.sb_nc||12,ch=+p.sb_chant||20,mi=+p.sb_mir||6,hb=H-mi-e-n*e,zb=hb+e,zt=H-mi,k=(w-90)/Math.max(D,db),ht=H*k+50,X=v=>w/2+v*k,Y=v=>ht-25-v*k,o=[];
-  o.push(`<polygon points="${X(-db/2)},${Y(0)} ${X(db/2)},${Y(0)} ${X(dh/2)},${Y(hb)} ${X(-dh/2)},${Y(hb)}" fill="#c98f4f" stroke="#5a3a1a"/>`);
-  o.push(`<rect x="${X(-dg/2)}" y="${Y(zb)}" width="${dg*k}" height="${Math.max(2,e*k)}" fill="#d4af37" stroke="#8a6d10"/>`);
-  o.push(`<polygon points="${X(-d0/2)},${Y(zb)} ${X(d0/2)},${Y(zb)} ${X(D/2)},${Y(zt-ch)} ${X(D/2)},${Y(zt)} ${X(-D/2)},${Y(zt)} ${X(-D/2)},${Y(zt-ch)}" fill="#a86f3a" stroke="#5a3a1a"/>`);
+function futSvgS(p,w){const D=+p.sb_dpl,H=+p.sb_H,db=+p.d_bas,dh=+p.d_haut,d0=+p.sb_d0,dg=+p.sb_dbag,e=+p.ep_panneau||15,n=+p.sb_nc||12,ch=+p.sb_chant||20,mi=+p.sb_mir||6,so=futSo(p),hb=H-mi-e-n*e-so,zb=hb+e,zt=H-mi,k=(w-90)/Math.max(D,db),ht=H*k+50,X=v=>w/2+v*k,Y=v=>ht-25-v*k,o=[];
+  if(so>0)o.push(`<rect x="${X(-db/2+20)}" y="${Y(so)}" width="${(db-40)*k}" height="${so*k}" fill="#5a3a1a"/>`);
+  o.push(`<polygon points="${X(-db/2)},${Y(so)} ${X(db/2)},${Y(so)} ${X(dh/2)},${Y(so+hb)} ${X(-dh/2)},${Y(so+hb)}" fill="#c98f4f" stroke="#5a3a1a"/>`);
+  o.push(`<rect x="${X(-dg/2)}" y="${Y(so+zb)}" width="${dg*k}" height="${Math.max(2,e*k)}" fill="#d4af37" stroke="#8a6d10"/>`);
+  o.push(`<polygon points="${X(-d0/2)},${Y(so+zb)} ${X(d0/2)},${Y(so+zb)} ${X(D/2)},${Y(so+zt-ch)} ${X(D/2)},${Y(so+zt)} ${X(-D/2)},${Y(so+zt)} ${X(-D/2)},${Y(so+zt-ch)}" fill="#a86f3a" stroke="#5a3a1a"/>`);
   o.push(`<rect x="${X(-D/2+(+p.sb_bmir||0))}" y="${Y(H)}" width="${(D-2*(+p.sb_bmir||0))*k}" height="${Math.max(2,mi*k)}" fill="#9fb8bf"/>`);
   const t=(x,y,s,r)=>o.push(`<text x="${x}" y="${y}" font-size="13" font-weight="700" text-anchor="middle" font-family="Barlow Semi Condensed,sans-serif"${r?` transform="rotate(-90 ${x} ${y})"`:''}>${s}</text>`);
   t(w/2,Y(H)-8,'Ø '+fmt(D/10,1));t(X(-Math.max(D,db)/2)-14,Y(H/2),'H '+fmt(H/10,1),1);t(w/2,Y(0)+18,'pied Ø '+fmt(db/10,1));
   return `<svg viewBox="0 0 ${w} ${ht+10}" width="100%" style="max-width:${w}px;display:block;margin:6px auto" role="img" aria-label="Croquis de la table sablier">${o.join('')}</svg>`;}
+function futSvgT(p,w){const D=+p.t2_dpl,H=futH(p)*10,db=+p.d_bas,dh=+p.d_haut,dc=+p.t2_dcou,so=futSo(p),hc=+p.hauteur,hk=+p.t2_hcou,ep=(+p.t2_nc||4)*(+p.ep_panneau||15),k=(w-90)/Math.max(D,db),ht=H*k+50,X=v=>w/2+v*k,Y=v=>ht-25-v*k,o=[];
+  if(so>0)o.push(`<rect x="${X(-db/2+(+p.contremarche||20))}" y="${Y(so)}" width="${(db-2*(+p.contremarche||20))*k}" height="${so*k}" fill="#5a3a1a"/>`);
+  o.push(`<polygon points="${X(-db/2)},${Y(so)} ${X(db/2)},${Y(so)} ${X(dh/2)},${Y(so+hc)} ${X(-dh/2)},${Y(so+hc)}" fill="#c98f4f" stroke="#5a3a1a"/>`);
+  o.push(`<rect x="${X(-dc/2)}" y="${Y(so+hc+hk)}" width="${dc*k}" height="${hk*k}" fill="#b07a40" stroke="#5a3a1a"/>`);
+  o.push(`<rect x="${X(-D/2)}" y="${Y(H)}" width="${D*k}" height="${Math.max(2,ep*k)}" fill="#7a5230"/>`);
+  const t=(x,y,s,r)=>o.push(`<text x="${x}" y="${y}" font-size="13" font-weight="700" text-anchor="middle" font-family="Barlow Semi Condensed,sans-serif"${r?` transform="rotate(-90 ${x} ${y})"`:''}>${s}</text>`);
+  t(w/2,Y(H)-8,'Ø '+fmt(D/10,1));t(X(-Math.max(D,db)/2)-14,Y(H/2),'H '+fmt(H/10,1),1);t(w/2,Y(0)+18,'pied Ø '+fmt(db/10,1));
+  return `<svg viewBox="0 0 ${w} ${ht+10}" width="100%" style="max-width:${w}px;display:block;margin:6px auto" role="img" aria-label="Croquis de la table">${o.join('')}</svg>`;}
 function futForm(a,c,ed,m){const f=a.fut||{},pr=futPreset(m,a),dis=ed?'':'disabled';if(!pr)return '<p class="msg err">Ce modèle n’a pas encore de préréglage : ajoute-en un dans le Catalogue (import d’un Parametres.json du générateur).</p>';
   const p=futParams(m,a),busy=SGEN&&SGEN.id===a.id,stale=a.gen&&a.gen.sig!==JSON.stringify(p);
   const gal=(m.presets||[]).some(x=>x.img)?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px">${m.presets.map(x=>`<button type="button" class="btn" data-fpre="${a.id}" data-v="${x.id}" ${dis} style="display:block;padding:5px;text-align:left;height:auto;${x.id===pr.id?'outline:3px solid #1f5f8b;background:#e8f0f6':''}">${x.img?`<img src="${x.img}" alt="" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block">`:''}<span style="display:block;font-weight:700;font-size:13px;margin-top:4px;white-space:normal">${esc(x.nom)}</span></button>`).join('')}</div>`:'';
   return gal+`<div class="row" style="margin-top:8px"><label class="f" style="flex:3 1 220px">Modèle<select data-fk="preset" data-a="${a.id}" ${dis}>${m.presets.map(x=>`<option value="${x.id}" ${x.id===pr.id?'selected':''}>${esc(x.nom)}</option>`).join('')}</select></label>
-     <label class="f" style="flex:1 1 120px">Diamètre plateau (cm)<input type="number" min="30" data-fk="D" data-a="${a.id}" value="${esc(f.D||'')}" placeholder="${fmt((pr.p.sablier?pr.p.sb_dpl:pr.p.pl_de1)/10,1)}" ${dis}></label>
+     <label class="f" style="flex:1 1 120px">Diamètre plateau (cm)<input type="number" min="30" data-fk="D" data-a="${a.id}" value="${esc(f.D||'')}" placeholder="${fmt((pr.p.sablier?pr.p.sb_dpl:pr.p.t2?pr.p.t2_dpl:pr.p.pl_de1)/10,1)}" ${dis}></label>
      <label class="f" style="flex:1 1 120px">Hauteur finie (cm)<input type="number" min="30" data-fk="H" data-a="${a.id}" value="${esc(f.H||'')}" placeholder="${fmt(futH(pr.p),1)}" ${dis}></label></div>
    ${futSvg(p,300)}
    ${ed?`<div class="msg ok" style="margin-top:8px"><b>Programmes CNC par le Générateur Fûts</b><br>${a.gen?(stale?'<b class="neg">Modifié depuis la génération du '+fdt(a.gen.at)+' : regénère.</b>':'Générés le '+fdt(a.gen.at)+' — '+a.gen.nf+' fichiers.'+(a.gen.al&&a.gen.al.length?'<br><span class="neg">Alertes du générateur : '+a.gen.al.map(esc).join(' · ')+'</span>':'')):'Quantité '+(+a.qte||1)+' : les exemplaires sont calepinés ensemble.'}
@@ -16732,6 +16827,26 @@ function poleCard(){if(!ONLINE)return '';chLoad();const P=pendAll(),pro=P.filter
    ${R('pst','Production',pro.length,nx(pro),pro.some(x=>retard(x.e)))}
    ${R('qua','Qualité',qua.length,qua.length?esc(qua[0].c.code)+' '+esc(qua[0].c.client.nom)+(qua[0].c.datePose?' · pose '+fdate(qua[0].c.datePose):''):'rien à contrôler')}
    ${R('tour','Livraison',liv.length,liv.length?liv.slice(0,2).map(x=>esc(x.c.client.nom)+(x.c.datePose?' '+fdate(x.c.datePose):'')).join(' · '):'aucune pose prévue')}</div>`;}
+
+/* ---------- v33 : programmes des faces pyramide d'un salon (fpyr.js), calculés sur les cotes du salon ---------- */
+function fpyCroquis(P){const mL=Math.max(...P.map(p=>p.Lb)),gap=170,H=P.length*(140+gap)+60,cm=v=>String(Math.round(v/10*10)/10).replace('.',','),o=[];
+  o.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-260 -60 ${mL+420} ${H}" font-family="Arial" >`);
+  P.forEach((p,k)=>{const y=k*(140+gap),Y=x=>y+70-x;o.push(`<text x="-240" y="${y+85}" font-size="56" font-weight="700">P${p.n}${p.part}</text>`);
+    o.push(`<rect x="0" y="${y}" width="${p.Lb}" height="140" fill="#e8d3b4" stroke="#5a3b1c" stroke-width="3"/>`);
+    p.M.forEach(m=>{const pts=m.G.V.map(([u,s])=>[m.u0+u,Y(s*70)]).filter(q=>q[0]>-300&&q[0]<p.Lb+300).map(q=>[Math.max(0,Math.min(p.Lb,q[0])),q[1]]);
+      const a=Math.max(0,m.u0-m.G.H),b=Math.min(p.Lb,m.u0+m.G.H);if(b>a)o.push(`<rect x="${a}" y="${y}" width="${b-a}" height="140" fill="#b07a45" opacity=".55"/>`);
+      if(pts.length>1)o.push(`<polyline points="${pts.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#3b230d" stroke-width="4"/>`);});
+    const cut=(yf,j)=>o.push(`<line x1="${yf}" y1="${y-10}" x2="${yf}" y2="${y+150}" stroke="${j?'#1f5f8b':'#c0392b'}" stroke-width="6" ${j?'':'stroke-dasharray="14 8"'}/><text x="${yf}" y="${y-18}" font-size="40" fill="${j?'#1f5f8b':'#c0392b'}" text-anchor="middle">${cm(yf)}</text>`);
+    cut(p.j0?p.cut0:p.cut0+Math.max(0,p.f0),p.j0);cut(p.j1?p.cut1:p.cut1-Math.max(0,p.f1),p.j1);
+    o.push(`<text x="${p.Lb/2}" y="${y+205}" font-size="44" text-anchor="middle">${cm(p.Lb)}</text><path d="M${p.Lb+40} ${y+110}V${y+20}M${p.Lb+20} ${y+45}L${p.Lb+40} ${y+15}L${p.Lb+60} ${y+45}" fill="none" stroke="#000" stroke-width="6"/>`);});
+  o.push('</svg>');return o.join('');}
+async function fpyZip(W,f,code,say){const P=FPY.plan(f.faces||[],2500),z=new W.JSZip(),L=[];let tot=0;
+  for(const p of P){say('Faces pyramide : programme P'+p.n+p.part+' ('+(P.indexOf(p)+1)+'/'+P.length+')…');await new Promise(r=>setTimeout(r,30));
+    const r=FPY.prog(p.Lb,p.M,'P'+p.n+p.part+' '+p.nm),nm='P'+p.n+p.part+'-'+code+'.cnc';z.file(nm,r.txt);tot+=r.min;
+    L.push(nm+'  barre '+Math.round(p.Lb/10)+' cm  '+p.nm+(p.motif?'  (motif)':'')+'  ~'+Math.floor(r.min/60)+' h '+String(r.min%60).padStart(2,'0'));}
+  z.file('P-croquis-'+code+'.svg',fpyCroquis(P));
+  z.file('_LISEZMOI_FACES.txt',['FACES PYRAMIDE - '+code,'Barres bois massif 14 x 4 cm, fil en longueur. Fraise boule D6.','Barre posee en Y (longueur), X+ = HAUT de la face (cote assise), Z0 = dessus du brut, origine X au milieu de la largeur, Y0 au bout gauche.','Ebauche par couches de 8 mm puis finition. Couper les onglets a la main (V90) aux traits rouges du croquis.','',...L,'','Total machine ~'+Math.floor(tot/60)+' h '+String(tot%60).padStart(2,'0')].join('\r\n')+'\r\n');
+  return {blob:await z.generateAsync({type:'blob'}),n:P.length,min:tot};}
 
 /* ---------- démarrage ---------- */
 function render(){const V={pst:vPst,qua:vQua,chs:vChs,ch:vCh,cat:vCat,cht:vCht,login:vLogin,dash:vDash,list:vList,devis:vDevis,appels:vAppels,dv:vNew,ed:vNew,new:vNew,ord:vOrd,set:vSet,prod:vProd,op:vOp,sal:vSal,tour:vTour,liv:vLiv,ls:vLs};closeScanner();if(ME&&isOp()&&!['op','sal','cht'].includes(VIEW))VIEW='op';if(ME&&isLiv()&&!['liv','ls','cht'].includes(VIEW))VIEW='liv';(V[VIEW]||vLogin)();uiSoon();}
