@@ -8973,8 +8973,8 @@ const SCHEMA = [
   ["sb_mir","Miroir : epaisseur (mm)",6.0,"float"],["sb_bmir","Miroir : bord bois autour (mm)",0.0,"float"],
   ["sb_npeau","Peau cone haut : nombre de secteurs",4,"int"],
   ["ch_pxy","Chanfrein 3D : pas maxi en largeur (mm)",1.5,"float"],["ch_pz","Chanfrein 3D : pas maxi en profondeur (mm)",1.0,"float"]]],
- ["t2","Table SM2 (cone + cou + plateau couches)",[
-  ["t2","SM2 : cone + cou cylindrique + plateau",false,"bool"],["t2_dcou","Cou : diametre fini (mm)",240.0,"float"],
+ ["t2","Table cone + cou (T3 / S3)",[
+  ["t2","Cone + cou cylindrique + plateau (T3 / S3)",false,"bool"],["t2_dcou","Cou : diametre fini (mm)",240.0,"float"],
   ["t2_hcou","Cou : hauteur visible (mm)",180.0,"float"],["t2_dpl","Plateau : diametre (mm)",1200.0,"float"],
   ["t2_nc","Plateau : nombre de couches CP (C1 plein + anneaux)",4,"int"],["t2_lan","Plateau : largeur des anneaux (mm)",100.0,"float"],
   ["t2_npeau","Peau du cou : nombre de secteurs",2,"int"],["t2_dfix","Disque de fixation : debord autour du cou (mm)",90.0,"float"],
@@ -9687,10 +9687,10 @@ class Modele{
 /* cone = moteur cerces + montants ; la croix du cone monte d'une piece jusqu'en haut du cou (si elle passe dans S-PH), sinon croix du cou sur disque bas ;
    haut du cou = disque K-DS (tenons de la croix) + disque de fixation K-PF (trous de passage vis M6 vers inserts dans C1) ; plateau = C1 plein + anneaux ; tout en CP 15 */
 Modele.prototype._prepT=function(){const p=this.p,e=p.ep_panneau,nc=Math.round(p.t2_nc);
- if(nc<2)err("SM2 : au moins 2 couches au plateau (1 plein + anneaux).");
- if(p.t2_dcou>p.d_haut-2*p.ep_cp-1)err(`SM2 : le cou (Ø${f0(p.t2_dcou)}) doit etre plus petit que le haut du cone (Ø${f0(p.d_haut)}).`);
- if(p.t2_hcou<60)err("SM2 : cou trop court (60 mm mini).");
- const di=p.t2_dpl-2*p.t2_lan;if(di<p.t2_dcou+120)err("SM2 : anneaux du plateau trop larges (il faut de la place pour le disque de fixation sous C1).");
+ if(nc<2)err("Cône + cou : au moins 2 couches au plateau (1 plein + anneaux).");
+ if(p.t2_dcou>p.d_haut-2*p.ep_cp-1)err(`Cône + cou : le cou (Ø${f0(p.t2_dcou)}) doit etre plus petit que le haut du cone (Ø${f0(p.d_haut)}).`);
+ if(p.t2_hcou<60)err("Cône + cou : cou trop court (60 mm mini).");
+ const di=p.t2_dpl-2*p.t2_lan;if(di<p.t2_dcou+120)err("Cône + cou : anneaux du plateau trop larges (il faut de la place pour le disque de fixation sous C1).");
  Object.assign(p,{n_lames:0,h_epaulement:0,pl_ep1:0,pl_ep2:0,pl_ep3:0,pl_ep4:0,pl_de1:0,ovale:false,carre:false,oeuf:false,deux_futs:false,fut_suit:false,lame_grille:true,ep_verre:0,ep_croix:e,symbole:""});
  this.t2={nc,e,di};};
 Modele.prototype.construireT=function(){const p=this.p,T=this.t2,e=T.e,cp=p.ep_cp,nc=T.nc;
@@ -9702,7 +9702,7 @@ Modele.prototype.construireT=function(){const p=this.p,T=this.t2,e=T.e,cp=p.ep_c
  const zPF=zC1-e,zDS=zPF-e,zTop=zDS;/* dessus de la croix = dessous de K-DS */
  const hS=this.h_socle||0;
  /* rigidite des montants du cone : section mini 40 mm apres encoche 40 % */
- for(const q of plans.flatMap(pl=>pl.pieces))if(/^S-M\d/.test(q.rep)&&(p.t2_mplein?q.L0-4:q.L0*0.6)<39.5){this.alertes.push(`SM2 : montants du cone ${f0(q.L0)} mm de large : au droit de l'encoche il reste moins de 40 mm (augmenter l'epaisseur de coque).`);break;}
+ for(const q of plans.flatMap(pl=>pl.pieces))if(/^S-M\d/.test(q.rep)&&(p.t2_mplein?q.L0-4:q.L0*0.6)<39.5){this.alertes.push(`Cône + cou : montants du cone ${f0(q.L0)} mm de large : au droit de l'encoche il reste moins de 40 mm (augmenter l'epaisseur de coque).`);break;}
  const tous=plans.flatMap(pl=>pl.pieces);
  const sph=tous.find(q=>q.rep==="S-PH"),rSi=sph&&sph.contours[1]?(bbox(sph.contours[1])[2]-bbox(sph.contours[1])[0])/2:0;
  /* mortaise a coins degages (dogbones) */
@@ -9719,7 +9719,7 @@ Modele.prototype.construireT=function(){const p=this.p,T=this.t2,e=T.e,cp=p.ep_c
   if(hw>=25){integ=true;const v=crA.vec3d;ang0=Math.atan2(-v[0],v[1]);}}
  const hwC=integ?hw:rc;/* demi-largeur de la croix dans le cou */
  const TN={x:(fente/2+hwC)/2,l:Math.min(40,0.5*(hwC-fente/2))};
- if(TN.l<10)this.alertes.push(`SM2 : croix du cou trop etroite pour des tenons (${f1(TN.l)} mm).`);
+ if(TN.l<10)this.alertes.push(`Cône + cou : croix du cou trop etroite pour des tenons (${f1(TN.l)} mm).`);
  const angC=[0,1,2,3].map(i=>ang0+i*Math.PI/2),mortsDS=angC.map(a=>mort(TN.x,a,TN.l));
  const tT=(x,l,z)=>[[x+l/2,z],[x+l/2,z+te],[x-l/2,z+te],[x-l/2,z]],tB=(x,l,z)=>[[x-l/2,z],[x-l/2,z-te],[x+l/2,z-te],[x+l/2,z]];
  const mk3d=(q,pts,ang,cx)=>{const u=[Math.cos(ang),Math.sin(ang)],v=[-Math.sin(ang),Math.cos(ang)];q.pts3d=pts.map(([x,z])=>[(x-cx)*u[0]-e/2*v[0],(x-cx)*u[1]-e/2*v[1],z]);q.vec3d=[v[0],v[1],0];q.ep3d=e;};
@@ -9728,19 +9728,19 @@ Modele.prototype.construireT=function(){const p=this.p,T=this.t2,e=T.e,cp=p.ep_c
   for(const [q,haut] of [[crA,true],[crB,false]]){const cx=q.L0/2,H=hautDe(q);
    const c=q.contours[0].filter(([x,y])=>!(Math.abs(x-cx)<fente));/* retire les 4 points de la fente */
    const iR=c.findIndex(([x,y])=>Math.abs(y-H)<0.01&&x>cx),iL=c.findIndex(([x,y])=>Math.abs(y-H)<0.01&&x<cx);
-   if(iR<0||iL!==iR+1){this.alertes.push("SM2 : forme de la croix inattendue, croix du cou non integree.");nouv.length=0;break;}
+   if(iR<0||iL!==iR+1){this.alertes.push("Cône + cou : forme de la croix inattendue, croix du cou non integree.");nouv.length=0;break;}
    const fH=haut?[[cx+fente/2,zTop],[cx+fente/2,zm],[cx-fente/2,zm],[cx-fente/2,zTop]]:[];
    const up=[[cx+hw,zTop],...tT(cx+TN.x,TN.l,zTop),...fH,...tT(cx-TN.x,TN.l,zTop),[cx-hw,zTop]];
    let nc2=[...c.slice(0,iR+1),...up,...c.slice(iL)];
    if(!haut){const j=nc2.findIndex(([x,y],i)=>{const [x2,y2]=nc2[(i+1)%nc2.length];return y<0.01&&y2<0.01&&x<cx&&x2>cx;});
-    if(j<0){this.alertes.push("SM2 : fente basse de la croix B introuvable.");nouv.length=0;break;}
+    if(j<0){this.alertes.push("Cône + cou : fente basse de la croix B introuvable.");nouv.length=0;break;}
     nc2.splice(j+1,0,[cx-fente/2,0],[cx-fente/2,zm],[cx+fente/2,zm],[cx+fente/2,0]);}
    const q2=new Piece(q.rep,q.desig,CP15,e,q.grain,[nc2],[],q.famille,`monte jusqu'en haut du cou (${f0(zTop)} mm) - 2 tenons dans K-DS - fente ${f1(fente)} x ${f0(zm)} ${haut?"en haut":"en bas"} - appuis sous les cerces`);
    q2.gravure="";mk3d(q2,nc2,haut?ang0:ang0+Math.PI/2,cx);if(haut)polyC=nc2.map(([x,z])=>[x-cx,z]);nouv.push([q,q2]);}
   if(nouv.length===2){for(const [q,q2] of nouv)for(const pl of plans){const k=pl.pieces.indexOf(q);if(k>=0)pl.pieces[k]=q2;}}else integ=false;}
  if(!integ){/* croix du cou seule, sur un disque bas K-DB visse dans S-PH */
   const z0=zc+e,hn=zTop-z0,zm=z0+hn/2;
-  if(hn<40)this.alertes.push(`SM2 : croix du cou trop basse (${f0(hn)} mm).`);
+  if(hn<40)this.alertes.push(`Cône + cou : croix du cou trop basse (${f0(hn)} mm).`);
   const mkN=(rep,desig,ang,pts,info)=>{const q=new Piece(rep,desig,CP15,e,"V",[pts],[],rep,info);q.gravure="";mk3d(q,pts,ang,0);q.cat3d="carcasse";cou.push(q);return q;};
   polyC=[[-rc,z0],...tB(-TN.x,TN.l,z0),...tB(TN.x,TN.l,z0),[rc,z0],[rc,zTop],...tT(TN.x,TN.l,zTop),[fente/2,zTop],[fente/2,zm],[-fente/2,zm],[-fente/2,zTop],...tT(-TN.x,TN.l,zTop),[-rc,zTop]];
   mkN("K-NA","Croix du cou A (fente en haut)",ang0,[[-rc,z0],...tB(-TN.x,TN.l,z0),...tB(TN.x,TN.l,z0),[rc,z0],[rc,zTop],...tT(TN.x,TN.l,zTop),[fente/2,zTop],[fente/2,zm],[-fente/2,zm],[-fente/2,zTop],...tT(-TN.x,TN.l,zTop),[-rc,zTop]],`fente ${f1(fente)} x ${f0(hn/2)} en haut - 4 tenons`);
@@ -9758,7 +9758,7 @@ Modele.prototype.construireT=function(){const p=this.p,T=this.t2,e=T.e,cp=p.ep_c
  const ds=new Piece("K-DS","Disque haut du cou (tenons de la croix)",CP15,e,"-",[cer(rc),...mortsDS],[],"K-DS","4 mortaises (tenons de la croix) - coller, la peau du cou vient sur son chant");
  ds.anneau3d={ext:cer(rc),int:null,z:zDS,ep:e};ds.cat3d="carcasse";ds.gravure="";cou.push(ds);
  const rF=Math.min(rc+cp+p.t2_dfix,ri-20),nF=Math.max(4,Math.round(p.t2_nvis)),rVF=(rc+cp+rF)/2;
- if(rF-(rc+cp)<40)this.alertes.push(`SM2 : disque de fixation trop petit (${f0(rF-rc-cp)} mm autour du cou) : anneaux du plateau trop larges.`);
+ if(rF-(rc+cp)<40)this.alertes.push(`Cône + cou : disque de fixation trop petit (${f0(rF-rc-cp)} mm autour du cou) : anneaux du plateau trop larges.`);
  const visF=[...Array(nF)].map((_,i)=>pol(rVF,ang0+Math.PI/4+i*2*Math.PI/nF)),visS=[0,1,2,3].map(i=>pol(rc-14,ang0+Math.PI/4+i*Math.PI/2));
  const pf=new Piece("K-PF","Disque de fixation du plateau",CP15,e,"-",[cer(rF)],[...visF.map(([x,y])=>[x,y,3.5]),...visS.map(([x,y])=>[x,y,2.5])],"K-PF",
   `${nF} trous D7 (vis M6 x 30 vers les inserts de C1) - 4 trous D5 (vis 4x30 dans K-DS), coller + visser sur K-DS`);
@@ -10397,7 +10397,7 @@ function ecrire_notice(mod,plans,params,projet){
  /* ---- page de garde ---- */
  const sous=`Notice de montage  |  ${dateFr()}`;
  let pg=pdf.page();entete(pdf,pg,"FÛT ALMAZAR - NOTICE DE MONTAGE",sous,projet);
- texte(pg,28,526,mod.t2?`Table SM2 - Ø ${cmS(2*mod.infoT.R)} cm - H ${cmS(mod.infoT.Htot)} cm`:mod.sab?`Table sablier - Ø ${cmS(p.sb_dpl)} cm - H ${cmS(p.sb_H)} cm`:`${deuxF?"Table - 2 fûts":"Fût"} ${forme}${deuxF?" - entraxe "+f0(p.entraxe)+" mm":""}${mod.pl_ov?" - plateau "+mod.plNom():""}`,14,"#1f2a2e");
+ texte(pg,28,526,mod.t2?`${mod.infoT.R<=400?"Guéridon":"Table"} cône + cou - Ø ${cmS(2*mod.infoT.R)} cm - H ${cmS(mod.infoT.Htot)} cm`:mod.sab?`Table sablier - Ø ${cmS(p.sb_dpl)} cm - H ${cmS(p.sb_H)} cm`:`${deuxF?"Table - 2 fûts":"Fût"} ${forme}${deuxF?" - entraxe "+f0(p.entraxe)+" mm":""}${mod.pl_ov?" - plateau "+mod.plNom():""}`,14,"#1f2a2e");
  texte(pg,28,510,mod.t2?`Cône Ø ${cmS(p.d_bas)} > Ø ${cmS(p.d_haut)} cm  |  cou Ø ${cmS(p.t2_dcou)}  |  plateau Ø ${cmS(p.t2_dpl)} x ${cmS(mod.infoT.nc*mod.infoT.e)}`:mod.sab?`Cône bas Ø ${cmS(p.d_bas)} > Ø ${cmS(p.d_haut)} cm  |  bague Ø ${cmS(p.sb_dbag)}  |  cône haut Ø ${cmS(p.sb_d0)} > Ø ${cmS(p.sb_dpl)}  |  miroir ${g(p.sb_mir)} mm`:`Ø bas ${mod.ov?f0(p.d_bas)+" x "+f0(p.d_bas_y):f0(p.d_bas)}  |  Ø haut ${f0(p.d_haut)}  |  hauteur fût ${f0(p.hauteur)}  |  hauteur totale ${f0(p.hauteur-(mod.z_plateau_dec||0)+mod.ep_plateau+mod.h_socle)} mm`,9,"#555555");
  poserImage(pdf,pg,imageNotice(M,()=>"on",IW,IH),20,40,430,455);
  let y=526;texte(pg,470,y,"CONTENU DU LOT",9,BLEU);y-=8;
@@ -10518,7 +10518,7 @@ function etapesSab(S,mod,plans){const p=mod.p,I=mod.infoS,G=mod.sab.G,anx=pieces
 
 /* ---------- documents du mode SM2 (cone + cou + plateau couches) ---------- */
 function pageSM2(pdf,mod,plans){const p=mod.p,I=mod.infoT,pg=pdf.page(),tous=plans.flatMap(pl=>pl.pieces);
- texte(pg,421,565,`TABLE SM2 - Ø ${cmS(2*I.R)} - H ${cmS(I.Htot)} - coupe (cotes en cm)`,13,"#000000","c");
+ texte(pg,421,565,`${I.R<=400?"GUÉRIDON":"TABLE"} CÔNE + COU - Ø ${cmS(2*I.R)} - H ${cmS(I.Htot)} - coupe (cotes en cm)`,13,"#000000","c");
  const hs=mod.h_socle||0,rs=(mod.d_socle||0)/2,Rm=I.R*1.18,v=vue(pg,[-Rm,-80-hs,Rm,I.zT+40],[20,30,560,515]);
  const rb=p.d_bas/2,rh=p.d_haut/2,e=I.e,zc=I.zc;
  if(hs>0)v.poly([[-rs,-hs],[rs,-hs],[rs,0],[-rs,0]],{fill:"#7a5230",stroke:"#3a2412",w:0.6});
@@ -10555,7 +10555,7 @@ function colisSM2(mod,plans,params,projet){const p=mod.p,pdf=new MiniPDF(),W=283
   rect(pg,4,4,W-8,H-8,{stroke:"#1f2a2e",lw:1.5});rect(pg,4,H-40,W-8,36,{fill:"#1f2a2e",stroke:null});
   const cl=`COLIS ${i+1}/${lots.length}`;texte(pg,14,H-27,"ALMAZAR",18,"#ffffff");texte(pg,W-14-larg_helv(cl,11),H-26,cl,11,"#ffffff");
   let y=H-58;if(projet){texte(pg,14,y,tronque(projet,40),12,"#000000");y-=16;}
-  texte(pg,14,y,`Table SM2 - ${nom}`,11,"#1f2a2e");y-=13;
+  texte(pg,14,y,`${I.R<=400?"Guéridon":"Table"} cône + cou - ${nom}`,11,"#1f2a2e");y-=13;
   texte(pg,14,y,`Ø ${cmS(2*I.R)} cm  -  H ${cmS(I.Htot)} cm`,8,"#333333");y-=16;
   const im=imageNotice(M,st,520,520);if(im)pdf.image(pg,im.bin,im.W,im.H,W-14-110,y-104,110,110);
   texte(pg,14,y,"CONTENU",7.5,BLEU);y-=11;texte(pg,14,y,`${piecesDe(plans,f).length} pièce(s)`,8,"#1f2a2e");y-=11;
@@ -11040,7 +11040,7 @@ async function generer_tout(params,opts){const mod=new Modele(params),p=mod.p,pl
    lis.push(`${(nom+".cnc").padEnd(19)}${l.mat.padEnd(15)}${(f0(l.W)+" x "+f0(LL)+(LL<l.L?" DEMI":"")).padEnd(19)}${String(pn.length).padStart(6)}   ${cnc.passes.map(v=>g(+v.toFixed(2))).join("/")}`);}
   const util=Math.max(...pn.map(q=>q.y+q.H))+p.marge;
   journal.push(`${(nom+".cnc").padEnd(22)} ${l.mat.padEnd(12)} ${String(pn.length).padStart(3)} pieces - longueur utilisee ${f0(util).padStart(5)} / ${f0(LL)} mm${LL<l.L?" (DEMI-PLAQUE)":""}`);});});
- if(mod.t2)lis.push("","SM2 : P-C1 (plateau plein) se coupe FACE DESSOUS EN HAUT : les trous des inserts M6 sont sur la face dessous.");
+ if(mod.t2)lis.push("","CÔNE + COU : P-C1 (plateau plein) se coupe FACE DESSOUS EN HAUT : les trous des inserts M6 sont sur la face dessous.");
  if(mod.sab)lis.push("","SABLIER : surfacer la table de la CNC avant de lancer les chanfreins (sinon la profondeur du chanfrein est fausse).","Les anneaux et le disque bas du cone haut se coupent FACE DU DESSOUS EN HAUT : la petite face (chanfrein) est en haut sur la machine.");
  ctrl.push("",tousOk?"RESULTAT : TOUS LES PROGRAMMES SONT OK":"RESULTAT : A CORRIGER AVANT DECOUPE");if(!tousOk)mod.alertes.push("Controle CNC : au moins un programme est a corriger (voir _CONTROLE.txt).");
  fichiers.push({nom:"1_FABRICATION/_CONTROLE.txt",data:enc.encode(ctrl.join("\r\n")+"\r\n")});fichiers.push({nom:"1_FABRICATION/_LISEZMOI_CNC.txt",data:enc.encode(lis.join("\r\n")+"\r\n")});

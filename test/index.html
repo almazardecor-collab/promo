@@ -15924,7 +15924,7 @@ const findFile=c=>id=>{for(const a of c.articles||[])for(const e of a.etapes||[]
 /* ---------- salon marocain sur mesure : chaque élément au choix (banquette, accoudoirs, tables, guéridons, options) ---------- */
 const CCAT={ban:'Banquette',acc:'Accoudoir',tab:'Grande table',gue:'Guéridon',frm:'Table de coin',opt:'Option'};
 const artMods=()=>CH.mods.filter(m=>m.type!=='comp');
-const comps=k=>CH.mods.filter(m=>m.type==='comp'&&m.cat===k);
+const comps=k=>CH.mods.filter(m=>m.type==='comp'&&m.cat===k&&m.actif!==false);
 const compOf=id=>CH.mods.find(m=>m.id===id);
 const optP=k=>+((compOf({dos:'opt-dossier',mat:'opt-matelas',tis:'opt-tissu',vtab:'opt-vitre-table',vgue:'opt-vitre-gueridon'}[k])||{}).prix)||0;
 const accDef=()=>((comps('acc').find(x=>x.id==='acc-tiroir')||comps('acc')[0]||{}).id||'');/* tiroir bas = standard (24/11), et le générateur ne fait pas l'accoudoir plein */
@@ -16009,7 +16009,7 @@ function salonForm(a,c,ed,part){part=part||'saisie';const s=a.salon,dis=ed?'':'d
    ${H(7,'Options')}<div class="row"><span class="muted" style="margin-right:6px">Dossier :</span>${ck('dos.f','fond',(s.dos||{}).f)}${s.forme!=='Droit'?ck('dos.g','gauche',(s.dos||{}).g):''}${s.forme==='U'?ck('dos.d','droit',(s.dos||{}).d):''}</div>
    <div class="row">${ck('mat','Matelas',s.mat)}${ck('tis','Tissu + couture + coussins',s.tis)}${ck('vit','Vitres de protection',s.vit)}</div>
    ${s.tis?`<label class="f">Tissu choisi<input type="text" data-sk="tisNom" data-a="${a.id}" value="${esc(s.tisNom||'')}" ${dis}></label>`:''}
-   ${ed?(()=>{const ko=salonGenKo(s),busy=SGEN&&SGEN.id===a.id,stale=a.gen&&a.gen.sig!==JSON.stringify(s);return `<div class="msg${ko?'':' ok'}" style="margin-top:10px"><b>Programmes CNC par le générateur</b><br>${ko?esc(ko):a.gen?(stale?'<b class="neg">Le salon a changé depuis la génération du '+fdt(a.gen.at)+' : regénère.</b>':'Générés le '+fdt(a.gen.at)+' — '+a.gen.nf+' programmes, '+a.gen.n+' plaques CP 15.'):'Ce salon peut être généré automatiquement.'}${!ko&&/^tab-sm/.test(s.tab||'')&&+s.tabN>0?'<br>La table '+(s.tab==='tab-sm2'?'SM2':'SM1')+' se fait à part : ajoute l’article « Tables de salon marocain ».':''}
+   ${ed?(()=>{const ko=salonGenKo(s),busy=SGEN&&SGEN.id===a.id,stale=a.gen&&a.gen.sig!==JSON.stringify(s);return `<div class="msg${ko?'':' ok'}" style="margin-top:10px"><b>Programmes CNC par le générateur</b><br>${ko?esc(ko):a.gen?(stale?'<b class="neg">Le salon a changé depuis la génération du '+fdt(a.gen.at)+' : regénère.</b>':'Générés le '+fdt(a.gen.at)+' — '+a.gen.nf+' programmes, '+a.gen.n+' plaques CP 15.'):'Ce salon peut être généré automatiquement.'}${!ko&&/^tab-sm/.test(s.tab||'')&&+s.tabN>0?'<br>La table '+(s.tab==='tab-sm2'?'T3':'T2')+' se fait à part : ajoute l’article « Tables de salon marocain ».':''}
      ${!ko?`<div class="row" style="margin-top:6px"><button class="btn sm pri" data-sgen="${a.id}" ${busy||SGEN?'disabled':''}>${a.gen?'Regénérer':'Générer'} les programmes CNC</button><span id="sg${a.id}" class="muted">${busy?esc(SGEN.t):''}</span></div>`:''}</div>`;})():''}`;}
 function salonResume(s){const N=id=>(compOf(id)||{nom:'—'}).nom,m=salonMl(s);
   return `${salonSvg(s,340)}<table><tbody><tr><td>Forme</td><td>${esc(s.forme)} · ${fmt(m.cm/100,2)} ml · profondeur ${esc(s.prof||70)}</td></tr><tr><td>Banquette</td><td>${esc(N(s.ban))}</td></tr>
@@ -16027,7 +16027,7 @@ function salonGenKo(s){const m=salonMl(s);if(!(m.f>0)||(s.forme!=='Droit'&&!(m.g
   for(const k of ['accG','accD'])if(!GENA[s[k]])return 'Accoudoir '+(k==='accG'?'gauche':'droit')+' : le générateur fait seulement les accoudoirs mince, tablette ou à tiroir.';
   if(s.tab&&!/^tab-sm/.test(s.tab)&&+s.tabN>1)return 'Le générateur fait une seule grande table : la 2e est à faire à part.';
   if(s.tab&&+s.tabN>0&&!GENT[s.tab]&&!/^tab-sm/.test(s.tab))return 'Le générateur fait seulement la table fût à lames Ø 110 ou Ø 120. Mets « Aucune » ici et fais la table à part, ou change de modèle.';
-  if(s.gue&&+s.gueN>0&&!GENG[s.gue])return /^gue-sm/.test(s.gue)?'Guéridons SM1 / SM2 : le générateur du salon ne les fait pas encore (il fait toujours 2 guéridons à lames). Fais-les avec l’article « Tables de salon marocain ».':'Guéridons : seul le guéridon fût à lames Ø 50 est dans le générateur.';
+  if(s.gue&&+s.gueN>0&&!GENG[s.gue])return /^gue-sm/.test(s.gue)?'Guéridons S2 / S3 : le générateur du salon ne les fait pas encore (il fait toujours 2 guéridons à lames). Fais-les avec l’article « Tables de salon marocain ».':'Guéridons : seul le guéridon fût à lames Ø 50 est dans le générateur.';
   if(!(s.gue&&+s.gueN>=2))return 'Le générateur fait toujours au moins 2 guéridons fût à lames Ø 50 : mets-en 2 ou plus.';
   if(+s.gueN>6)return 'Le générateur fait 6 guéridons au maximum.';
   const p=+s.prof||70;if(p<60||p>90)return 'Profondeur entre 60 et 90 cm.';return '';}
@@ -16123,7 +16123,7 @@ function futForm(a,c,ed,m){const f=a.fut||{},pr=futPreset(m,a),dis=ed?'':'disabl
    ${ed?`<div class="msg ok" style="margin-top:8px"><b>Programmes CNC par le Générateur Fûts</b><br>${a.gen?(stale?'<b class="neg">Modifié depuis la génération du '+fdt(a.gen.at)+' : regénère.</b>':'Générés le '+fdt(a.gen.at)+' — '+a.gen.nf+' fichiers.'+(a.gen.al&&a.gen.al.length?'<br><span class="neg">Alertes du générateur : '+a.gen.al.map(esc).join(' · ')+'</span>':'')):'Quantité '+(+a.qte||1)+' : les exemplaires sont calepinés ensemble.'}
      <div class="row" style="margin-top:6px"><button class="btn sm pri" data-fgen="${a.id}" ${SGEN?'disabled':''}>${a.gen?'Regénérer':'Générer'} les programmes CNC</button><span id="sg${a.id}" class="muted">${busy?esc(SGEN.t):''}</span></div></div>`:''}`;}
 async function futGen(a,c,m){if(SGEN)return;if(location.protocol==='file:'){flash('La génération des programmes marche quand l’app est ouverte en ligne (pas depuis un fichier du PC).','err');return render();}
-  const p=futParams(m,a),pr=futPreset(m,a),say=t=>{SGEN={id:a.id,t};const el=$('sg'+a.id);if(el)el.textContent=t;},code=c.code.replace(/-/g,'')+'-'+pr.id.toUpperCase();
+  const p=futParams(m,a),pr=futPreset(m,a),say=t=>{SGEN={id:a.id,t};const el=$('sg'+a.id);if(el)el.textContent=t;},code=c.code.replace(/-/g,'')+'-'+(pr.code||pr.id).toUpperCase();
   try{say('Chargement du Générateur Fûts…');const W=await genLoad('futs');say('Calcul, calepinage optimisé et contrôle des programmes (≈ 20 s)…');
     W.__fp=p;W.__fname=c.client.nom+' '+c.code;
     await W.eval('(async function(){var e=document.getElementById("projet");if(e)e.value="";window.__fr=await generer_tout(window.__fp,{budgetMs:15000});})()');
