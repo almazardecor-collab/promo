@@ -16096,7 +16096,7 @@ function futSvg(p,w){if(p.sablier)return futSvgS(p,w);if(p.t2)return futSvgT(p,w
   const t=(x,y,s,r)=>o.push(`<text x="${x}" y="${y}" font-size="13" font-weight="700" text-anchor="middle" font-family="Barlow Semi Condensed,sans-serif"${r?` transform="rotate(-90 ${x} ${y})"`:''}>${s}</text>`);
   t(w/2,Y(H)-8,'Ø '+fmt(D/10,1));t(X(-Math.max(D,ds)/2)-14,Y(H/2),'H '+fmt(H/10,1),1);t(w/2,Y(0)+18,'pied Ø '+fmt(db/10,1));
   return `<svg viewBox="0 0 ${w} ${ht+10}" width="100%" style="max-width:${w}px;display:block;margin:6px auto" role="img" aria-label="Croquis de la table">${o.join('')}</svg>`;}
-function futSvgS(p,w){const D=+p.sb_dpl,H=+p.sb_H,db=+p.d_bas,dh=+p.d_haut,d0=+p.sb_d0,dg=+p.sb_dbag,e=+p.ep_panneau||15,n=+p.sb_nc||12,ch=+p.sb_chant||20,mi=+p.sb_mir||6,so=futSo(p),hb=H-mi-e-n*e-so,zb=hb+e,zt=H-mi,k=(w-90)/Math.max(D,db),ht=H*k+50,X=v=>w/2+v*k,Y=v=>ht-25-v*k,o=[];
+function futSvgS(p,w){const D=+p.sb_dpl,H=+p.sb_H,db=+p.d_bas,dh=+p.d_haut,d0=+p.sb_d0,dg=+p.sb_dbag-2*(+p.sb_rbag||0),e=+p.ep_panneau||15,n=+p.sb_nc||12,ch=+p.sb_chant||20,mi=+p.sb_mir||6,so=futSo(p),hb=H-mi-e-n*e-so,zb=hb+e,zt=H-mi,k=(w-90)/Math.max(D,db),ht=H*k+50,X=v=>w/2+v*k,Y=v=>ht-25-v*k,o=[];
   if(so>0)o.push(`<rect x="${X(-db/2+20)}" y="${Y(so)}" width="${(db-40)*k}" height="${so*k}" fill="#5a3a1a"/>`);
   o.push(`<polygon points="${X(-db/2)},${Y(so)} ${X(db/2)},${Y(so)} ${X(dh/2)},${Y(so+hb)} ${X(-dh/2)},${Y(so+hb)}" fill="#c98f4f" stroke="#5a3a1a"/>`);
   o.push(`<rect x="${X(-dg/2)}" y="${Y(so+zb)}" width="${dg*k}" height="${Math.max(2,e*k)}" fill="#d4af37" stroke="#8a6d10"/>`);
