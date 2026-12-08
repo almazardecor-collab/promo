@@ -10529,16 +10529,16 @@ function etapesSab(S,mod,plans){const p=mod.p,I=mod.infoS,G=mod.sab.G,LV=15*(I.n
   `${p.sb_demi?6:5}. Mettre ${I.vis>1?"les "+I.vis+" écrous":"l'écrou"} à griffes M8 dans H-D (côté intérieur), puis enfiler H-D sur les tenons du bas des nervures, coller et pointer.`,
   "#Contrôle","- Chaque anneau porte sur toutes ses marches. Rien ne dépasse de la pente."],
   Object.assign(o=>/^H-(PL|A|N|D)/.test(o.rep)?"on":null,{dessous:true}),/^H-/);
- S("Plaquer et poser la peau du cône haut",`${Math.round(p.sb_npeau)} secteurs PH en CP ${g(p.ep_cp)} + bandes de chant PC`,[
+ S("Plaquer et poser la peau du cône haut",((+p.sb_nband||1)>1?`${Math.round(p.sb_nband)} bandes PH en CP ${g(p.ep_cp)} + bandes de chant PC`:`${Math.round(p.sb_npeau)} secteurs PH en CP ${g(p.ep_cp)} + bandes de chant PC`),[
   "#Peau",
   "1. Plaquer les secteurs PH à plat (noyer, fil dans la pente) avant de les cintrer.",
   "2. Poncer les marches des anneaux et des nervures au ras de la pente.",
-  "3. Coller les secteurs, joints sur les bras de la croix. Pointer dans les anneaux.",
+  ((+p.sb_nband||1)>1?`3. Coller les bandes de bas en haut (PH1, puis PH2...) : joints horizontaux au milieu des anneaux ${anx.slice(0,-1).join(", ")}, joints verticaux sur les nervures, décalés d'une bande à l'autre. Pointer dans les anneaux.`:"3. Coller les secteurs, joints sur les bras de la croix. Pointer dans les anneaux."),
   "4. Coller les bandes PC sur le chant du plateau, puis affleurer."],
   Object.assign(o=>/^P[HC]\d/.test(o.rep)?"on":/^H-/.test(o.rep)?"fait":null,{dessous:true}),/^P[HC]/);
  S(I.verre?"Assembler et poser le verre":"Assembler et poser le miroir",`${I.vis} vis M8 x ${LV} par-dessous - ${I.verre?"verre":"miroir"} Ø ${cmS(I.dm)} cm`,[
   "#Assemblage",
-  "1. Poser le cône haut sur la bague : les tourillons entrent dans H-D.",
+  I.ntour?"1. Poser le cône haut sur la bague : les tourillons entrent dans H-D.":"1. Poser le cône haut sur la bague, bien centré (même retrait de la bague tout autour), puis présenter les vis.",
   `2. Par-dessous, dans le trou de S-PH : visser ${I.vis>1?I.vis+" vis":"la vis"} M8 x ${LV} + rondelle large à travers la bague dans ${I.vis>1?"les écrous":"l'écrou"} à griffes.`,
   I.verre?`3. Après vernis : poser le verre trempé fumé Ø ${cmS(I.dm)} cm (ép. ${g(p.sb_mir)} mm) sur 4 pastilles transparentes.`:`3. Après vernis : coller le miroir bronze Ø ${cmS(I.dm)} cm (ép. ${g(p.sb_mir)} mm) sur le plateau${p.sb_bmir>0?`, bord bois de ${cmS(p.sb_bmir)} cm tout autour`:", à fleur"} (colle miroir).`],
   o=>"on",/^(MIROIR|VERRE)/);}
