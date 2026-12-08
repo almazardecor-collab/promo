@@ -15951,7 +15951,7 @@ function gammeSalon(s){const G=[['releve','Prise des cotes'],['etude','Dossier d
 function syncSteps(a,c){if((a.etapes||[]).some(e=>e.fait||(e.fichiers||[]).length))return false;const old=a.etapes||[];
   a.etapes=gammeSalon(a.salon).map(([k,l])=>{const o=old.find(e=>e.poste===k);return o?{...o,lab:l}:{id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:k,lab:l,resp:respDef(k,c),lim:null,fichiers:[]};});return true;}
 /* croquis vu de dessus, mur du fond en haut, cotes en cm, dossier en orange */
-const COMPIMG={'tab-lames-110':'gen/img/tab-lames.jpg','tab-lames-120':'gen/img/tab-lames.jpg','tab-conique':'gen/img/tab-conique.jpg','gue-lames-50':'gen/img/gue-lames.jpg','tab-sm1':'gen/img/tsm-table.jpg','gue-sm1':'gen/img/tsm-gueridon.jpg','tab-sm2':'gen/img/tsm2-table.jpg','gue-sm2':'gen/img/tsm2-table.jpg','ban-pyramide':'gen/img/ban-pyramide.jpg'};
+const COMPIMG={'tab-lames-110':'gen/img/tab-lames.jpg','tab-lames-120':'gen/img/tab-lames.jpg','tab-conique':'gen/img/tab-conique.jpg','gue-lames-50':'gen/img/gue-lames.jpg','tab-sm1':'gen/img/tsm-table.jpg','gue-sm1':'gen/img/tsm-gueridon.jpg','tab-sm2':'gen/img/tsm2-table.jpg','gue-sm2':'gen/img/tsm2-table.jpg','tab-sm4':'gen/img/tsm3-table.jpg','gue-sm4':'gen/img/tsm3-table.jpg','ban-pyramide':'gen/img/ban-pyramide.jpg'};
 const COMPSVG='<svg viewBox="0 0 100 100" style="width:100%;aspect-ratio:1;display:block;border-radius:6px;background:#efe6d8"><rect x="22" y="40" width="56" height="12" fill="#5a3a1a"/><rect x="28" y="52" width="44" height="30" fill="#a86f3a" stroke="#5a3a1a"/><text x="50" y="94" font-size="9" text-anchor="middle" fill="#5a3a1a" font-family="sans-serif">photo à venir</text></svg>';
 function compCards(a,k,cat,none,dis){const s=a.salon,L=(none==null?[]:[{id:'',nom:none}]).concat(comps(cat)),on=x=>k==='acc'?(s.accG||'')===x.id&&(s.accD||'')===x.id:(s[k]||'')===x.id;
   return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:4px 0 6px">${L.map(x=>`<button type="button" class="btn" data-sc="${k}" data-a="${a.id}" data-v="${x.id}" ${dis} style="display:block;padding:4px;text-align:left;height:auto;white-space:normal;${on(x)?'outline:3px solid #1f5f8b;background:#e8f0f6':''}" aria-pressed="${on(x)}">${x.id?(COMPIMG[x.id]?`<img src="${COMPIMG[x.id]}" alt="" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block">`:COMPSVG):'<div style="width:100%;aspect-ratio:1;border-radius:6px;background:#eef0ee;display:flex;align-items:center;justify-content:center;font-size:28px;color:#9aa">—</div>'}<span style="display:block;font-weight:700;font-size:12px;line-height:1.15;margin-top:3px">${esc(x.nom)}</span>${x.id&&+x.prix?`<span class="muted" style="font-size:11px">${dh(+x.prix)}</span>`:''}</button>`).join('')}</div>`;}
@@ -16027,7 +16027,7 @@ function salonGenKo(s){const m=salonMl(s);if(!(m.f>0)||(s.forme!=='Droit'&&!(m.g
   for(const k of ['accG','accD'])if(!GENA[s[k]])return 'Accoudoir '+(k==='accG'?'gauche':'droit')+' : le générateur fait seulement les accoudoirs mince, tablette ou à tiroir.';
   if(s.tab&&!/^tab-sm/.test(s.tab)&&+s.tabN>1)return 'Le générateur fait une seule grande table : la 2e est à faire à part.';
   if(s.tab&&+s.tabN>0&&!GENT[s.tab]&&!/^tab-sm/.test(s.tab))return 'Le générateur fait seulement la table fût à lames Ø 110 ou Ø 120. Mets « Aucune » ici et fais la table à part, ou change de modèle.';
-  if(s.gue&&+s.gueN>0&&!GENG[s.gue])return /^gue-sm/.test(s.gue)?'Guéridons S2 / S3 : le générateur du salon ne les fait pas encore (il fait toujours 2 guéridons à lames). Fais-les avec l’article « Tables de salon marocain ».':'Guéridons : seul le guéridon fût à lames Ø 50 est dans le générateur.';
+  if(s.gue&&+s.gueN>0&&!GENG[s.gue])return /^gue-sm/.test(s.gue)?'Guéridons S2 / S3 / S4 : le générateur du salon ne les fait pas encore (il fait toujours 2 guéridons à lames). Fais-les avec l’article « Tables de salon marocain ».':'Guéridons : seul le guéridon fût à lames Ø 50 est dans le générateur.';
   if(!(s.gue&&+s.gueN>=2))return 'Le générateur fait toujours au moins 2 guéridons fût à lames Ø 50 : mets-en 2 ou plus.';
   if(+s.gueN>6)return 'Le générateur fait 6 guéridons au maximum.';
   const p=+s.prof||70;if(p<60||p>90)return 'Profondeur entre 60 et 90 cm.';return '';}
@@ -16096,12 +16096,17 @@ function futSvg(p,w){if(p.sablier)return futSvgS(p,w);if(p.t2)return futSvgT(p,w
   const t=(x,y,s,r)=>o.push(`<text x="${x}" y="${y}" font-size="13" font-weight="700" text-anchor="middle" font-family="Barlow Semi Condensed,sans-serif"${r?` transform="rotate(-90 ${x} ${y})"`:''}>${s}</text>`);
   t(w/2,Y(H)-8,'Ø '+fmt(D/10,1));t(X(-Math.max(D,ds)/2)-14,Y(H/2),'H '+fmt(H/10,1),1);t(w/2,Y(0)+18,'pied Ø '+fmt(db/10,1));
   return `<svg viewBox="0 0 ${w} ${ht+10}" width="100%" style="max-width:${w}px;display:block;margin:6px auto" role="img" aria-label="Croquis de la table">${o.join('')}</svg>`;}
-function futSvgS(p,w){const D=+p.sb_dpl,H=+p.sb_H,db=+p.d_bas,dh=+p.d_haut,d0=+p.sb_d0,dg=+p.sb_dbag-2*(+p.sb_rbag||0),e=+p.ep_panneau||15,n=+p.sb_nc||12,ch=+p.sb_chant||20,mi=+p.sb_mir||6,so=futSo(p),hb=H-mi-e-n*e-so,zb=hb+e,zt=H-mi,k=(w-90)/Math.max(D,db),ht=H*k+50,X=v=>w/2+v*k,Y=v=>ht-25-v*k,o=[];
+function futSvgS(p,w){const D=+p.sb_dpl,H=+p.sb_H,db=+p.d_bas,dh=+p.d_haut,d0=+p.sb_d0,dgN=+p.sb_dbag,dg=dgN-2*(+p.sb_rbag||0),e=+p.ep_panneau||15,n=+p.sb_nc||12,ch=+p.sb_chant||20,mi=+p.sb_mir||6,so=futSo(p),
+  nbg=Math.max(1,Math.round(+p.sb_nbag||1)),hd=Math.max(0,Math.round((+p.sb_dome||0)/e))*e,fl=Math.max(1,+p.sb_flare||1),hb=H-mi-nbg*e-n*e-so-hd,zb=hb+hd+nbg*e,zt=H-mi-so,z1=zt-ch,
+  k=(w-90)/Math.max(D,db),ht=H*k+50,X=v=>w/2+v*k,Y=v=>ht-25-v*k,o=[],pts=a=>a.map(([x,y])=>`${X(x)},${Y(y)}`).join(' ');
   if(so>0)o.push(`<rect x="${X(-db/2+20)}" y="${Y(so)}" width="${(db-40)*k}" height="${so*k}" fill="#5a3a1a"/>`);
-  o.push(`<polygon points="${X(-db/2)},${Y(so)} ${X(db/2)},${Y(so)} ${X(dh/2)},${Y(so+hb)} ${X(-dh/2)},${Y(so+hb)}" fill="#c98f4f" stroke="#5a3a1a"/>`);
-  o.push(`<rect x="${X(-dg/2)}" y="${Y(so+zb)}" width="${dg*k}" height="${Math.max(2,e*k)}" fill="#d4af37" stroke="#8a6d10"/>`);
-  o.push(`<polygon points="${X(-d0/2)},${Y(so+zb)} ${X(d0/2)},${Y(so+zb)} ${X(D/2)},${Y(so+zt-ch)} ${X(D/2)},${Y(so+zt)} ${X(-D/2)},${Y(so+zt)} ${X(-D/2)},${Y(so+zt-ch)}" fill="#a86f3a" stroke="#5a3a1a"/>`);
-  o.push(`<rect x="${X(-D/2+(+p.sb_bmir||0))}" y="${Y(H)}" width="${(D-2*(+p.sb_bmir||0))*k}" height="${Math.max(2,mi*k)}" fill="#9fb8bf"/>`);
+  o.push(`<polygon points="${pts([[-db/2,so],[db/2,so],[dh/2,so+hb],[-dh/2,so+hb]])}" fill="#c98f4f" stroke="#5a3a1a"/>`);
+  if(hd>0){const dm=[];for(let i=0;i<=16;i++){const u=i/16;dm.push([dgN/2+(dh/2-dgN/2)*Math.sqrt(1-u*u),so+hb+hd*u]);}
+   o.push(`<polygon points="${pts([...dm,...dm.map(([x,y])=>[-x,y]).reverse()])}" fill="#c98f4f" stroke="#5a3a1a"/>`);}
+  o.push(`<rect x="${X(-dg/2)}" y="${Y(so+zb)}" width="${dg*k}" height="${Math.max(2,nbg*e*k)}" fill="#d4af37" stroke="#8a6d10"/>`);
+  const ch2=[];for(let i=0;i<=16;i++){const t=i/16;ch2.push([d0/2+(D/2-d0/2)*Math.pow(t,fl),so+zb+(z1-zb)*t]);}
+  o.push(`<polygon points="${pts([...ch2,[D/2,so+zt],[-D/2,so+zt],...ch2.map(([x,y])=>[-x,y]).reverse()])}" fill="#a86f3a" stroke="#5a3a1a"/>`);
+  o.push(`<rect x="${X(-D/2+(+p.sb_bmir||0))}" y="${Y(H)}" width="${(D-2*(+p.sb_bmir||0))*k}" height="${Math.max(2,mi*k)}" fill="${p.sb_verre?'#7d8a8f':'#9fb8bf'}"/>`);
   const t=(x,y,s,r)=>o.push(`<text x="${x}" y="${y}" font-size="13" font-weight="700" text-anchor="middle" font-family="Barlow Semi Condensed,sans-serif"${r?` transform="rotate(-90 ${x} ${y})"`:''}>${s}</text>`);
   t(w/2,Y(H)-8,'Ø '+fmt(D/10,1));t(X(-Math.max(D,db)/2)-14,Y(H/2),'H '+fmt(H/10,1),1);t(w/2,Y(0)+18,'pied Ø '+fmt(db/10,1));
   return `<svg viewBox="0 0 ${w} ${ht+10}" width="100%" style="max-width:${w}px;display:block;margin:6px auto" role="img" aria-label="Croquis de la table sablier">${o.join('')}</svg>`;}
