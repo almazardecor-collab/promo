@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Générateur Salon Marocain ALMAZAR v19</title>
+<title>Générateur Salon Marocain ALMAZAR v22</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -163,7 +163,7 @@ html,body{height:100%}body{overflow:hidden;font-size:14px}
 
 <div class="wrap">
 <header>
-  <h1>Générateur Salon Marocain v19 <b>ALMAZAR</b></h1>
+  <h1>Générateur Salon Marocain v22 <b>ALMAZAR</b></h1>
   <button type="button" class="cli" id="cliTag" title="Renseigner le client">Client non renseigné</button>
   <div class="top-act"><button id="hCnc" title="Programmes .cnc, DXF et étiquettes pièces et colis">Fichiers CNC + étiquettes</button><button class="sec" id="hZip">ZIP complet</button></div>
 </header>
@@ -274,18 +274,18 @@ html,body{height:100%}body{overflow:hidden;font-size:14px}
 "use strict";
 const $=id=>document.getElementById(id);
 const DEF={cli:'',refC:'',forme:3,ang:0,c:400,L1:2600,L2:3800,L3:2600,P:700,Lmax:2500,endG:0,endD:0,
-  F:220,fm:0,hP:60,pE:8,accG:0,accD:0,acP:0,acPD:0,acSame:1,acT:0,acW:0,acH:0,acTD:0,acWD:0,acHD:0,vS:0.8,tPl:15,hPl:100,ndB:0,mB0:0,mB1:0,mB2:0,ndG:0,mG0:0,mG1:0,mG2:0,ndD:0,mD0:0,mD1:0,mD2:0,tolM:5,jD:3,dosB:0,dosL:0,dosR:0,hDo:850,eDo:120,doTB:0,doTL:0,doTR:0,hDoB:0,hDoL:0,hDoR:0,eDoB:0,eDoL:0,eDoR:0,aDoB:0,zDoB:0,aDoL:0,zDoL:0,aDoR:0,zDoR:0,pasN:400,p:3,jm:10,ef:22,jt:15,dR:120,deg:0,pasT:450,ms:20,Hp:120,rg:0,bf:100,bfA:80,pr:15,wr:20,pd:10,tmin:80,td:0,
+  F:220,fm:0,hP:60,pE:8,accG:0,accD:0,acP:0,acPD:0,acDc:0,acDcD:0,acSame:1,acT:0,acW:0,acH:0,acTD:0,acWD:0,acHD:0,acDi:600,acDiD:600,vS:0.8,tPl:15,hPl:100,ndB:0,mB0:0,mB1:0,mB2:0,ndG:0,mG0:0,mG1:0,mG2:0,ndD:0,mD0:0,mD1:0,mD2:0,tolM:5,jD:3,dosB:0,dosL:0,dosR:0,hDo:850,eDo:120,doTB:0,doTL:0,doTR:0,hDoB:0,hDoL:0,hDoR:0,eDoB:0,eDoL:0,eDoR:0,aDoB:0,zDoB:0,aDoL:0,zDoL:0,aDoR:0,zDoR:0,pasN:400,p:3,jm:10,ef:22,jt:15,dR:120,deg:0,pasT:450,ms:20,Hp:120,rg:0,bf:100,bfA:80,pr:15,wr:20,pd:10,tmin:80,td:0,
   em:150,dAs:35,Lmat:3400,ecd:180,hcd:480,Lcd:1000,cdMin:750,cdMax:950,dDo:25,laize:1400,chute:15,tMot:4,tAngM:1,bLg:300,rap:320,cou:15,laizeT:1600,mPL:2000,mPW:1600,
-  hT:15,hN:3,hSL:2800,hSW:2070,pTo:300,eS:15,fr:4,j:0.3,jA:0.9,jv:1,jC:2,SL:2500,SW:1530,cSL:2440,cSW:1220,mDe:0,eDe:10,dSL:2440,dSW:1220,cDe:0,mg:15,sp:8,dog:1,aer:1,dxV:1,nIt:400,useCh:0,cnCh:1,cnChC:1,cMinL:400,cMinW:200,cMg:8,cLast:10,pSp:1,sV:10,vis:1,frs:1,etW:60,etH:40,etA4:0,etHd:1,cncC:'',cnOv:1,cnPa:8,cnF:4560,cnFz:3000,cnS:15000,cnZ:8,cnO:0.1,pCo:0,pSol:2,lPa:60,rSo:8,hV:40,rM:0,rDe:10,mAe:40,dIns:12,cAn:60,cVe:18,sty:0,mbH:360,mbS:60,mbRS:30,mbRH:130,mbRB:90,mbMD:100,mbMA:25,mbPas:0,mbSg:70,mbSgW:50,mbSgP:100,mbRail:80,mbTW:300,mbTH:550,mbTR:150,mbSoE:30,mbSoP:700,mbSoPB:700,mbTg:30,mbTbH:1,mbFdB:100,mbFdC:0,mbFI:566,mbPasT:0,mbNV:2,mbPLs:1,mbMo:0,mbDM:33,mbAbs:20,mbMoL:2400,mbSoFM:20,mbSoPM:300,mbSoT:1,mbDep:800,mbJA:1,mbDepA:1};
+  hT:15,hN:3,hSL:2800,hSW:2070,pTo:300,eS:15,fr:4,j:0.3,jA:0.9,jv:1,jC:2,SL:2500,SW:1530,cSL:2440,cSW:1220,mDe:0,eDe:10,dSL:2440,dSW:1220,cDe:0,mg:15,sp:8,dog:1,aer:1,dxV:1,nIt:400,useCh:0,cnCh:1,cnChC:1,cMinL:400,cMinW:200,cMg:8,cLast:10,pSp:1,sV:10,vis:1,frs:1,etW:60,etH:40,etA4:0,etHd:1,cncC:'',cnOv:1,cnPa:8,cnF:4560,cnFz:3000,cnS:15000,cnZ:8,cnO:0.1,pCo:0,pSol:2,lPa:60,rSo:8,hV:40,rM:0,rDe:3,rLi:3,dTb:30,rDm:3,mAe:40,dIns:12,cAn:60,cVe:18,sty:0,mbH:360,mbS:60,mbRS:30,mbRH:130,mbRB:90,mbMD:100,mbMA:25,mbPas:0,mbSg:70,mbSgW:50,mbSgP:100,mbRail:80,mbTW:300,mbTH:550,mbTR:150,mbSoE:30,mbSoP:700,mbSoPB:700,mbTg:30,mbTbH:1,mbFdB:100,mbFdC:0,mbFI:566,mbPasT:0,mbNV:2,mbPLs:1,mbMo:0,mbDM:33,mbAbs:20,mbMoL:2400,mbSoFM:20,mbSoPM:300,mbSoT:1,mbDep:800,mbJA:1,mbDepA:1};
 const pid=p=>p.oid||p.id;// repère d’origine (les morceaux d’une pièce coupée gardent sa logique)
 const FMH=()=>Math.round(+P.fm||0)===3,FMP=()=>{const v=Math.round(+P.fm||0);return v===1||v===2;},REM=()=>Math.round(+P.fm||0)===2,EF=()=>FMP()?P.eS:FMH()?P.hN*P.hT:P.ef,FNM=()=>FMH()?'HDF '+P.hN+' × '+P.hT+' contrecollé (bombé CNC)':FMP()?'en panneau '+P.eS+' (CNC)'+(REM()?', à rembourrer':''):'en bois massif';
-const ACN=['Box tablette','Box tiroir','Rectangle mince'];
+const ACN=['Box tablette','Box tiroir','Rectangle mince','Disque'];
 const SCHEMA=[
  ['Forme et dimensions',[['L2','Longueur du fond (mur à mur)'],['L1','Retour gauche (mur à mur)'],['L3','Retour droit (mur à mur)'],['P','Profondeur avec face'],['tPl','Plinthe du mur — épaisseur (0 = sans)'],['hPl','Plinthe du mur — hauteur'],['Lmax','Longueur maxi d’une banquette'],['pCo','Coin pris par : 0 = banquette du fond, 1 = banquettes de retour'],['c','Angle incliné — côté'],['cAn','Angle incliné — vide derrière le dessus d’angle (coupe)']]],
  ['Murs non droits (mesures règle → mur)',[['mB0','Fond — à gauche'],['mB1','Fond — au milieu'],['mB2','Fond — à droite'],['mG0','Mur gauche — au fond (coin)'],['mG1','Mur gauche — au milieu'],['mG2','Mur gauche — au bout'],['mD0','Mur droit — au fond (coin)'],['mD1','Mur droit — au milieu'],['mD2','Mur droit — au bout'],['tolM','Tolérance : rester droit si l’écart sur une pièce est ≤'],['jD','Jeu entre dessus du fond et dessus des retours']]],
  ['Face HDF bombée (option)',[['hT','Épaisseur d’une couche HDF'],['hN','Nombre de couches contrecollées'],['hSL','Panneau HDF — longueur'],['hSW','Panneau HDF — largeur'],['pTo','Pas maxi des tourillons Ø 8']]],
- ['Faces et caisse',[['F','Largeur de la face'],['ef','Épaisseur de la face (bois massif)'],['jt','Jeu sous la face (tapis)'],['Hp','Hauteur des parois avant / arrière'],['hP','Face rembourrée — bande bois en bas'],['pE','Face rembourrée — profondeur de l’entaille'],['tmin','Tenon mini traverse / paroi (solidité)'],['dR','Longueur des pentes de traverse'],['bf','Rangement — bande arrière fixe'],['bfA','Rangement — bande avant fixe'],['pr','Rainure de face — distance du haut'],['wr','Rainure de face — largeur'],['pd','Rainure de face — profondeur'],['pasT','Pas maxi des traverses'],['lPa','Patin sous traverse — longueur'],['rSo','Dégagement entre les 2 patins'],['hV','Vérins — hauteur sous les traverses de bout'],['rM','Traverses du milieu — patins au-dessus du sol (0 = au sol)'],['rDe','Dessus — retrait au bout des faces (ajustage)'],['mAe','Ouvertures du dessus — marge contre traverse'],['dIns','Insert M8 — avant-trou CNC dans la semelle (Ø)'],['cVe','Vérin — vide de course entaillé dans la traverse'],['ms','Épaulement des tenons'],['sV','Surlongueur par bout V90 des faces (ajustage manuel)']]],
- ['Accoudoirs (même panneau)',[['acW','Gauche — largeur (0 = auto)'],['acH','Gauche — hauteur au-dessus du socle (0 = auto)'],['acWD','Droit — largeur (0 = auto)'],['acHD','Droit — hauteur au-dessus du socle (0 = auto)'],['vS','Pliage V90 — peau laissée sous la rainure']]],
+ ['Faces et caisse',[['F','Largeur de la face'],['ef','Épaisseur de la face (bois massif)'],['jt','Jeu sous la face (tapis)'],['Hp','Hauteur des parois avant / arrière'],['hP','Face rembourrée — bande bois en bas'],['pE','Face rembourrée — profondeur de l’entaille'],['tmin','Tenon mini traverse / paroi (solidité)'],['dR','Longueur des pentes de traverse'],['bf','Rangement — bande arrière fixe'],['bfA','Rangement — bande avant fixe'],['pr','Rainure de face — distance du haut'],['wr','Rainure de face — largeur'],['pd','Rainure de face — profondeur'],['pasT','Pas maxi des traverses'],['lPa','Patin sous traverse — longueur'],['rSo','Dégagement entre les 2 patins'],['hV','Vérins — hauteur sous les traverses de bout'],['rM','Traverses du milieu — patins au-dessus du sol (0 = au sol)'],['rDe','Dessus — retrait à chaque bout (ajustage à la pose)'],['rLi','Parois avant / arrière — retrait à chaque bout (ajustage à la pose)'],['dTb','Traverses de bout — distance au bout des parois'],['rDm','Dessus — retrait contre un mur de bout'],['mAe','Ouvertures du dessus — marge contre traverse'],['dIns','Insert M8 — avant-trou CNC dans la semelle (Ø)'],['cVe','Vérin — vide de course entaillé dans la traverse'],['ms','Épaulement des tenons'],['sV','Surlongueur par bout V90 des faces (ajustage manuel)']]],
+ ['Accoudoirs (même panneau)',[['acW','Gauche — largeur (0 = auto)'],['acH','Gauche — hauteur au-dessus du socle (0 = auto)'],['acWD','Droit — largeur (0 = auto)'],['acHD','Droit — hauteur au-dessus du socle (0 = auto)'],['acDc','Gauche — recul depuis le bout (tablette posée sur la banquette)'],['acDcD','Droit — recul depuis le bout (tablette posée sur la banquette)'],['acDi','Gauche — diamètre du disque (modèle Disque)'],['acDiD','Droit — diamètre du disque (modèle Disque)'],['vS','Pliage V90 — peau laissée sous la rainure']]],
  ['Dossiers (fût CNC ou panneau / console à part)',[['hDo','Hauteur totale du dossier par défaut (depuis le sol)'],['eDo','Épaisseur par défaut'],['pasN','Pas maxi des nervures'],['p','Peaux CP (épaisseur)'],['hDoB','Fond — hauteur (0 = défaut)'],['eDoB','Fond — épaisseur (0 = défaut)'],['aDoB','Fond — retrait au début (depuis le mur gauche)'],['zDoB','Fond — retrait à la fin (depuis le mur droit)'],['hDoL','Gauche — hauteur (0 = défaut)'],['eDoL','Gauche — épaisseur (0 = défaut)'],['aDoL','Gauche — retrait au début (depuis le mur du fond)'],['zDoL','Gauche — retrait au bout'],['hDoR','Droit — hauteur (0 = défaut)'],['eDoR','Droit — épaisseur (0 = défaut)'],['aDoR','Droit — retrait au début (depuis le mur du fond)'],['zDoR','Droit — retrait au bout']]],
  ['Matelas, coussins et tissu',[['em','Matelas d’assise — épaisseur'],['jm','Jeu matelas en longueur (bouts, accoudoirs)'],['dAs','Densité matelas'],['Lmat','Matelas — longueur maxi'],['ecd','Coussins de dos — épaisseur (0 = sans)'],['hcd','Coussins de dos — hauteur'],['cdMin','Coussins de dos — largeur mini'],['cdMax','Coussins de dos — largeur maxi'],['dDo','Densité coussins'],['laize','Laize du tissu'],['chute','Chutes et raccords tissu'],['tMot','Tapissier — coussins plein motif (les plus proches des angles)'],['tAngM','Tapissier — dessus des assises d’angle à motif (1 = oui)'],['bLg','Tapissier — bande de motif des coussins des bouts + assise devant (0 = sans)'],['rap','Tapissier — raccord du motif'],['cou','Tapissier — couture par bord'],['laizeT','Toile du dessous — laize'],['mPL','Plaque de mousse — longueur'],['mPW','Plaque de mousse — largeur']]],
  ['Monobloc bombé (style)',[['mbFI','Face inclinée (angle) — longueur'],['mbMo','Structure du bloc (0 = carcasse panneau, 1 = tout mousse)'],['mbJA','Blocs d’angle : 1 = joint d’équerre avec les blocs droits, 0 = onglet'],['mbH','Hauteur du bloc tapissé (au-dessus du socle)'],['mbS','Socle — hauteur'],['mbSoT','Socle : 1 = CP 15 à mi-bois + face massive, 0 = bois massif face incluse (traverses, tringles en chutes de bois)'],['mbRS','Socle — retrait sous l’avant et les bouts libres'],['mbRH','Bombé — rayon du haut (mousse comprise)'],['mbRB','Bombé — rayon du bas'],['mbMD','Mousse du dessus'],['mbMA','Mousse de l’avant'],['mbPas','Pas maxi des nez bombés (0 = auto : 300 en 8 mm, 400 en 15 mm)'],['mbPasT','Pas des traverses (0 = auto : 300 en 8 mm, 600 en 15 mm)'],['mbNV','Nervure à mi-bois (2 = auto : seulement en 8 mm, 1 = oui, 0 = non)'],['mbPLs','Plateau en lisses séparées (1) ou d’une pièce (0)'],['mbSg','Sangles — abaissement des traverses (0 = sans sangles)'],['mbSgW','Sangles — largeur'],['mbSgP','Sangles — entraxe'],['mbRail','Plateau — bord plein autour de l’ouverture'],['mbTbH','Tables de bout : 1 = HDF (panneau HDF de l’onglet Panneau), 0 = panneau carcasse'],['mbTW','Table de bout — largeur'],['mbTH','Table de bout — hauteur'],['mbTR','Table de bout — rayon de l’arrondi'],['mbSoE','Socle bois massif — épaisseur du cadre et des traverses'],['mbSoP','Socle CP (carcasse) — pas des traverses'],['mbSoPB','Socle bois massif — pas des traverses'],['mbTg','Socle bois massif — section des tringles de fixation'],['mbFdB','Tout mousse — largeur des bandes et lattes du fond HDF (0 = fond plein)'],['mbFdC','Fonds HDF : 0 = entiers s’ils passent dans le panneau, sinon coupés sur une traverse ; 1 = fonds d’angle coupés aussi ; 2 = coupés sur chaque traverse'],['mbDM','Tout mousse — densité de la mousse du bloc'],['mbAbs','Tout mousse — rembourrage ABS (épaisseur)'],['mbMoL','Tout mousse — longueur maxi d’une pièce de mousse'],['mbSoFM','Socle CP — épaisseur de la face massive'],['mbSoPM','Tout mousse — socle : pas des traverses (sous le dessus CP 3)'],['mbDep','Tissu — départ à motif aux bouts du salon, avec son coussin (longueur, 0 = sans)'],['mbDepA','Tissu — départ aligné sur le coussin du départ (1 = oui, 0 = longueur ci-dessus)']]],
@@ -323,7 +323,7 @@ function buildForm(){
   $('bImp').onclick=()=>$('fImp').click();
   $('fImp').onchange=e=>{const fl=e.target.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>{try{const n=JSON.parse(rd.result);const o=lsGet();let c=0;for(const k in n)if(n[k]&&typeof n[k]==='object'){o[k]=n[k];c++;}lsSet(o);refreshPresets();toast(c+' préréglage(s) importé(s)');}catch(_){toast('Fichier de préréglages invalide');}};rd.readAsText(fl);e.target.value='';};
   $('bDel').onclick=()=>{const o=lsGet();const k=$('preset').value;if(k&&o[k]){delete o[k];lsSet(o);refreshPresets();toast('Préréglage supprimé');}};
-  $('preset').onchange=()=>{const o=lsGet();const k=$('preset').value;if(o[k]){P={...DEF,...o[k]};fill();run();}};
+  $('preset').onchange=()=>{const o=lsGet();const k=$('preset').value;if(o[k]){const q={...o[k]};if(q.rLi==null)delete q.rDe;P={...DEF,...q};fill();run();}};
   refreshPresets();
 }
 /* ---------- v10 : formulaire organisé sans défilement ----------
@@ -371,7 +371,7 @@ function refreshPresets(sel){const o=lsGet();$('preset').innerHTML='<option valu
 function accLock(){['i_acTD','i_acWD','i_acHD'].forEach(id=>{const el=$(id);if(el)el.disabled=!!P.acSame;});}
 function fill(){for(const k in DEF){const el=$('i_'+k);if(!el)continue;if(el.type==='checkbox')el.checked=!!P[k];else el.value=P[k];}accLock();if($('i_mbFI'))$('i_mbFI').value=Math.round((+P.c||0)*Math.SQRT2);if(typeof updateVis2==='function')updateVis2();}
 let tmr=null;
-const MINV={jA:0,jv:0,jC:0,nIt:0,cMinL:50,cMinW:50,cMg:0,hT:3,hN:1,hSL:600,hSW:300,pTo:100,mB0:0,mB1:0,mB2:0,mG0:0,mG1:0,mG2:0,mD0:0,mD1:0,mD2:0,tolM:0,jD:0,tPl:0,hPl:0,hDo:300,eDo:20,hDoB:0,hDoL:0,hDoR:0,eDoB:0,eDoL:0,eDoR:0,aDoB:0,zDoB:0,aDoL:0,zDoL:0,aDoR:0,zDoR:0,pasN:150,p:2,vS:0.3,cdMin:200,cdMax:250,jm:0,hP:0,pE:0,acW:0,acH:0,acWD:0,acHD:0,tmin:30,pr:0,wr:6,pd:0,bfA:40,Hp:60,bf:40,L1:800,L2:800,L3:800,P:400,Lmax:500,c:100,F:80,ef:5,jt:0,dR:0,pasT:150,ms:5,em:30,dAs:10,Lmat:500,ecd:0,hcd:150,Lcd:300,dDo:10,laize:500,chute:0,mPL:500,mPW:500,eS:6,fr:1,j:0,SL:600,SW:400,cSL:600,cSW:400,eDe:3,dSL:600,dSW:400,mg:0,sp:2,cnOv:0,cnPa:1,cnF:100,cnFz:50,cnS:1000,cnZ:2,cnO:0};
+const MINV={acDc:0,acDcD:0,rLi:0,rDm:0,dTb:6,jA:0,jv:0,jC:0,nIt:0,cMinL:50,cMinW:50,cMg:0,hT:3,hN:1,hSL:600,hSW:300,pTo:100,mB0:0,mB1:0,mB2:0,mG0:0,mG1:0,mG2:0,mD0:0,mD1:0,mD2:0,tolM:0,jD:0,tPl:0,hPl:0,hDo:300,eDo:20,hDoB:0,hDoL:0,hDoR:0,eDoB:0,eDoL:0,eDoR:0,aDoB:0,zDoB:0,aDoL:0,zDoL:0,aDoR:0,zDoR:0,pasN:150,p:2,vS:0.3,cdMin:200,cdMax:250,jm:0,hP:0,pE:0,acW:0,acH:0,acWD:0,acHD:0,tmin:30,pr:0,wr:6,pd:0,bfA:40,Hp:60,bf:40,L1:800,L2:800,L3:800,P:400,Lmax:500,c:100,F:80,ef:5,jt:0,dR:0,pasT:150,ms:5,em:30,dAs:10,Lmat:500,ecd:0,hcd:150,Lcd:300,dDo:10,laize:500,chute:0,mPL:500,mPW:500,eS:6,fr:1,j:0,SL:600,SW:400,cSL:600,cSW:400,eDe:3,dSL:600,dSW:400,mg:0,sp:2,cnOv:0,cnPa:1,cnF:100,cnFz:50,cnS:1000,cnZ:2,cnO:0};
 const MAXV={};
 function readForm(){for(const k in DEF){const el=$('i_'+k);if(!el)continue;if(el.type==='checkbox')P[k]=el.checked?1:0;else if(el.type==='text')P[k]=el.value.trim().slice(0,60);else{let v=parseFloat(el.value);if(isFinite(v)){if(MINV[k]!=null)v=Math.max(MINV[k],v);if(MAXV[k]!=null)v=Math.min(MAXV[k],v);P[k]=v;}}accLock();}
   clearTimeout(tmr);tmr=setTimeout(run,250);}
@@ -546,7 +546,7 @@ function build0b(P){
   let nT=0,nTr=0,nLid=0,nBay=0,nEq=0,nJd=0,tMinAll=1e9,nVer=0;if(cDs&&tTop)W.push('Dessus coupés en 2 : impossible avec les tenons de traverse dans le dessus — dessus laissés entiers.');const seats=[];
   // zone de face le long de chaque branche (pour les languettes du dessus)
   const fz={B:[hasL?(inc?Pd+c:Pd):0,L2-(hasR?(inc?Pd+c:Pd):0)],L:[inc?Pd+c:Pd,L1],R:[inc?Pd+c:Pd,L3]};
-  // dessus raccourci de rDe au bout de chaque face (bout libre et angle) : on peut reprendre le bord des faces au montage
+  // dessus raccourci de rDe à chaque bout (v20 : 3 mm, comme les parois) : on peut ajuster la banquette et le bord des faces à la pose
   const tabbed=(L,v0,v1,ua,ub,t0,t1,r0,r1)=>{const r=Math.max(0,+P.rDe||0);if(r0==null)r0=(ua>0.5||t0)?r:0;if(r1==null)r1=(ub<L-0.5||t1)?r:0;
     const xs=r0>0?r0:(t0?-tg:0),xe=r1>0?L-r1:(t1?L+tg:L),ua2=ua>0.5?Math.max(ua+r,xs):Math.max(ua,xs),ub2=ub<L-0.5?Math.min(ub-r,xe):Math.min(ub,xe);
     const p=[[xs,v0],[xe,v0],[xe,v1]];if(ub2>ua2+1){p.push([ub2,v1],[ub2,v1+tg],[ua2,v1+tg],[ua2,v1]);}p.push([xs,v1]);return clean(p.map(q=>[q[0],q[1]-v0]));};
@@ -559,7 +559,9 @@ function build0b(P){
     const freeS=M===first&&(hasL?M.br==='L':M.br==='B')&&fEG,freeE=M===last&&(hasR?M.br==='R':M.br==='B')&&fED;
     const free0=M.br==='L'?freeE&&false:false;
     // positions des traverses (u local depuis u0)
-    const nI=Math.max(2,Math.ceil((L-2*e)/P.pasT-1e-9)+1);const us=[];for(let i=0;i<nI;i++)us.push(e+e/2+(L-3*e)*i/(nI-1));
+    /* v20 : parois raccourcies de rLi à chaque bout, traverses de bout à dTb du bout des parois, dessus à rDm d'un mur de bout */
+    const rL=Math.min(Math.max(0,+P.rLi||0),L/8),dTb=Math.min(Math.max(e,+P.dTb||e),L/6),rDm=Math.max(0,+P.rDm||0),uE=rL+dTb+e/2;
+    const nI=Math.max(2,Math.ceil((L-2*(rL+dTb))/P.pasT-1e-9)+1);const us=[];for(let i=0;i<nI;i++)us.push(uE+(L-2*uE)*i/(nI-1));
     // pour la branche gauche, u croît vers l'avant de la pièce : l'extrémité libre est en u1
     const isFreeAt=i=>{const atEnd=(i===nI-1);const atStart=(i===0);
       if(M.br==='L')return atEnd&&M===first&&fEG;if(M.br==='R')return atEnd&&M===last&&fED;
@@ -586,8 +588,8 @@ function build0b(P){
       mortB.push(holeR(u-s/2,Math.max(zA,zb)+ms-zA-jv/2,u+s/2,Hb-ms-zA+jv/2));mortF.push(holeR(u-s/2,ms-jv/2,u+s/2,Hb-zF-ms+jv/2));
       const tB=Hb-2*ms-Math.max(zA,zb),tF=Hb-2*ms-zF;tMinAll=Math.min(tMinAll,tB,tF);
       if(tTop){if(tlB>=20)slB.push(holeR(u-s/2,tb1-jv/2,u+s/2,tb2+jv/2));if(tlF>=20)slF.push(holeR(u-s/2,tf1-jv/2,u+s/2,tf2+jv/2));}});
-    add({id:'C'+m+'-AR',ref:'AR',name:'Paroi arrière (contre le mur)',cat:'cadre',mat:'SOM',t:e,out:rectN(L,Hb-zA),holes:mortB,pl:{O:W3(fr,M.u0,0,zA),U:T3(fr),V:Z,N:N3(fr)}});
-    add({id:'C'+m+'-AV',ref:'AV',name:'Paroi avant (porte la face)',cat:'cadre',mat:'SOM',t:e,out:rectN(L,Hb-zF),holes:mortF,pl:{O:W3(fr,M.u0,D-e,zF),U:T3(fr),V:Z,N:N3(fr)}});
+    add({id:'C'+m+'-AR',ref:'AR',name:'Paroi arrière (contre le mur)',cat:'cadre',mat:'SOM',t:e,out:rectN(L-2*rL,Hb-zA),holes:rL?mortB.map(h=>h.map(q=>[q[0]-rL,q[1]])):mortB,pl:{O:W3(fr,M.u0+rL,0,zA),U:T3(fr),V:Z,N:N3(fr)}});
+    add({id:'C'+m+'-AV',ref:'AV',name:'Paroi avant (porte la face)',cat:'cadre',mat:'SOM',t:e,out:rectN(L-2*rL,Hb-zF),holes:rL?mortF.map(h=>h.map(q=>[q[0]-rL,q[1]])):mortF,pl:{O:W3(fr,M.u0+rL,D-e,zF),U:T3(fr),V:Z,N:N3(fr)}});
     const zf=fz[M.br],ua=Math.max(0,zf[0]-M.u0),ub=Math.min(L,zf[1]-M.u0);
     const endT0=M.br==='B'&&M===first&&!hasL&&fEG,endT1=(M.br==='B'&&M===last&&!hasR&&fED)||(M.br==='L'&&M===first&&fEG)||(M.br==='R'&&M===last&&fED);
     const tP=P._tP||0,Lrun=M.br==='B'?L2:(M.br==='L'?L1:L3),wbk=(tP>0||QB.on||QG.on||QD.on)&&(M.br==='B'?(P._plAll||!P.dosB):M.br==='L'?(P._plAll||!P.dosL):(P._plAll||!P.dosR));
@@ -599,12 +601,12 @@ function build0b(P){
     // jeu entre dessus du fond et dessus du retour (le retour s’arrête avant la face du fond : les faces se plaquent librement)
     const jR=M.br!=='B'&&Math.abs(M.u0-D)<1?Math.max(0,+P.jD||0):0;
     const xt=(o0,bk)=>{const o=o0.map(q=>[q[0],q[1]]);if(bk&&wbk)for(const t of pB.k)insK(o,1,0,t*Lb-M.u0);if(ws)for(const t of pS.k)insK(o,0,0,t*lS);if(we)for(const t of pE.k)insK(o,0,L,t*lE);
-      return o.map(([u,v])=>[ws&&Math.abs(u)<1e-6?-tP-pS.f(v/lS):(we&&Math.abs(u-L)<1e-6?L+tP+pE.f(v/lE):(jR&&Math.abs(u)<1e-6?jR:u)),bk&&wbk&&Math.abs(v)<1e-6?-tP-pB.f((M.u0+u)/Lb):v]);};
+      return o.map(([u,v])=>[ws&&Math.abs(u)<1e-6?-tP-pS.f(v/lS)+rDm:(we&&Math.abs(u-L)<1e-6?L+tP+pE.f(v/lE)-rDm:(jR&&Math.abs(u)<1e-6?jR:u)),bk&&wbk&&Math.abs(v)<1e-6?-tP-pB.f((M.u0+u)/Lb):v]);};
     if(!rg){const rD0=ws?0:Math.max(+P.rDe||0,jR),rD1=we?0:Math.max(0,+P.rDe||0),fO=xt(tabbed(L,0,D,ua,ub,endT0,endT1,rD0,rD1),1),fH=[...slB,...slF],fPl={O:W3(fr,M.u0,0,Hb),U:T3(fr),V:N3(fr),N:Z};let kJ=-1;if(cDs&&!tTop&&nI>=3){let bd=1e9;for(let i=1;i<nI-1;i++){const d=Math.abs(us[i]-L/2);if(d<bd){bd=d;kJ=i;}}}const uJ=kJ>0?us[kJ]+e/2:0,hfs=kJ>0?cutDes(fO,fH,uJ):null;if(hfs){hfs.forEach((hf,ih)=>{const bh=bbox(hf.out),x0=Math.max(0,bh.x0),x1=Math.min(L,bh.x1);const ah=P.aer?aerT(us,D,0).filter(Q=>{const cx=Q.reduce((s,q)=>s+q[0],0)/Q.length;return cx>x0&&cx<x1;}):[];add({id:'F'+m+'ab'[ih],ref:'F',name:`Dessus de banquette ${ih+1}/2 (joint sur traverse, languette dans la rainure)`,cat:'fond',mat:DM,t:eF,out:hf.out,holes:[...ah,...hf.holes],pl:fPl,half:{of:'F'+m,k:ih+1,n:2}});});const hJ=Math.max(30,Math.min(60,Hb-zF-2*ms-10));add({id:'C'+m+'-TJ'+(kJ+1),ref:'TJ',name:'Fourrure de joint de dessus (collée et vissée contre la traverse)',cat:'cadre',mat:'SOM',t:e,out:rectN(D-2*e-2,hJ),pl:{O:W3(fr,M.u0+uJ,e+1,Hb-hJ),U:N3(fr),V:Z,N:T3(fr)}});nJd++;}else{if(cDs&&!tTop)W.push(`Module ${m} : dessus laissé entier (pas de traverse intérieure pour le joint).`);add({id:'F'+m,ref:'F',name:'Dessus de banquette (languette dans la rainure)',cat:'fond',mat:DM,t:eF,out:fO,holes:[...(P.aer?aerT(us,D,0):[]),...fH],pl:fPl});}}
     else{const bf=Math.min(P.bf,D/2);
-      add({id:'F'+m,ref:'FB',name:'Bande arrière fixe',cat:'fond',mat:DM,t:eF,out:xt(rectN(L,bf),1),holes:slB,pl:{O:W3(fr,M.u0,0,Hb),U:T3(fr),V:N3(fr),N:Z}});
+      add({id:'F'+m,ref:'FB',name:'Bande arrière fixe',cat:'fond',mat:DM,t:eF,out:xt((()=>{const a0=ws?0:Math.max(rL,jR),a1=we?L:L-rL;return a0||a1<L?[[a0,0],[a1,0],[a1,bf],[a0,bf]]:rectN(L,bf);})(),1),holes:slB,pl:{O:W3(fr,M.u0,0,Hb),U:T3(fr),V:N3(fr),N:Z}});
       const bA=Math.min(P.bfA,D/3);add({id:'FV'+m,ref:'FV',name:'Bande avant fixe (languette dans la rainure)',cat:'fond',mat:DM,t:eF,out:xt(tabbed(L,D-bA,D,ua,ub,endT0,endT1,ws?0:Math.max(+P.rDe||0,jR),we?0:Math.max(0,+P.rDe||0)),0),holes:slF.map(h=>h.map(q=>[q[0],q[1]-(D-bA)])),pl:{O:W3(fr,M.u0,D-bA,Hb),U:T3(fr),V:N3(fr),N:Z}});
-      const zTq=sOn?Math.max(jt,zA,zF):jt;const lid=add({id:'FA'+m,ref:'FA',name:'Abattant de coffre',cat:'plateau',mat:DM,t:eF,out:rectN(L-4,D-bf-bA-6),holes:P.aer?aerT(us,D-bf-bA-6,2,0):[],pl:{O:W3(fr,M.u0+2,bf+3,Hb),U:T3(fr),V:N3(fr),N:Z}});
+      const zTq=sOn?Math.max(jt,zA,zF):jt;const lid=add({id:'FA'+m,ref:'FA',name:'Abattant de coffre',cat:'plateau',mat:DM,t:eF,out:rectN(L-2*Math.max(2,rL),D-bf-bA-6),holes:P.aer?aerT(us,D-bf-bA-6,Math.max(2,rL),0):[],pl:{O:W3(fr,M.u0+Math.max(2,rL),bf+3,Hb),U:T3(fr),V:N3(fr),N:Z}});
       const hp=W3(fr,0,bf);lid.lift=M.br==='B'?{ax:'x',c:hp[1],z:Hb+eF,sg:1}:M.br==='L'?{ax:'y',c:hp[0],z:Hb+eF,sg:-1}:{ax:'y',c:hp[0],z:Hb+eF,sg:1};nLid++;
       for(let i=0;i<nI-1;i++){const a0=us[i]+e/2+2+(isV(i)?e:0),a1=us[i+1]-e/2-2-(isV(i+1)?e:0),bw=a1-a0;if(bw<60)continue;nBay++;
         add({id:'FC'+m+'-'+(i+1),ref:'FC',name:'Fond de coffre',cat:'fond',mat:'SOM',t:e,out:rectN(bw,D-2*e-4),pl:{O:W3(fr,M.u0+a0,e+2,zTq+40),U:T3(fr),V:N3(fr),N:Z}});
@@ -622,7 +624,7 @@ function build0b(P){
    const notchE=(q,u0,u1,vT,vb,dry)=>{const o=q.out;for(let i=0;i<o.length;i++){const P0=o[i],P1=o[(i+1)%o.length];if(Math.abs(P0[1]-vT)>0.6||Math.abs(P1[1]-vT)>0.6)continue;const lo=Math.min(P0[0],P1[0]),hi=Math.max(P0[0],P1[0]);if(u0<lo+3||u1>hi-3)continue;
        if((q.holes||[]).some(h=>h.some(([hu,hv])=>hu>u0-3&&hu<u1+3&&hv>vb-3)))return false;if(!dry)o.splice(i+1,0,...(P1[0]>P0[0]?[[u0,vT],[u0,vb],[u1,vb],[u1,vT]]:[[u1,vT],[u1,vb],[u0,vb],[u0,vT]]));return true;}return false;};
    const cir=(cx,cy,r)=>[...Array(16)].map((_,i)=>[cx+r*Math.cos(i*Math.PI/8),cy+r*Math.sin(i*Math.PI/8)]);
-   const dI=110,zN=Hb-e,aI=2*e+(dI-2*e)/2;
+   const tE=Math.max(0,+P.rLi||0)+Math.max(e,+P.dTb||e)+e,dI=110+Math.max(0,tE-2*e),zN=Hb-e,aI=tE+(dI-tE)/2;
    for(let k=0;k<mods.length-1;k++){const A=mods[k],B=mods[k+1];if(A.br!==B.br)continue;nJ++;const fr=BR[A.br];const uj=A.br==='L'?A.u0:A.u1;
      const T3f=T3(fr),N3f=N3(fr),pw=(a,v,z)=>{const q=W3(fr,uj+a,v);return [q[0],q[1],z];};
      const obs=parts.filter(q=>q.pl&&q.out&&!q.only3d&&q.ref!=='F'&&q.ref!=='FB'&&q.ref!=='FV'&&q.ref!=='FA').map(q=>({q,b:bb3(q)}));
@@ -801,9 +803,9 @@ function build0b(P){
   const acc={};const same=!!P.acSame;
   {const h=e/2,z0=Hb+eF;
     for(const sd of ['G','D']){if(!P['acc'+sd])continue;
-      const fr=sd==='G'?(hasL?BR.L:BR.B):(hasR?BR.R:BR.B),uE=sd==='G'?(hasL?L1:0):(hasR?L3:L2),dir=(sd==='G'&&!hasL)?1:-1,free=sd==='G'?!!P.endG:!!P.endD,asS=sd==='G'?asG:asD,tPa=P._tP||0,ins=asS?0:(free?ef:-tPa),tPb=tPa&&(fr===BR.B?(P._plAll||!P.dosB):fr===BR.L?(P._plAll||!P.dosL):(P._plAll||!P.dosR))?tPa:0;
+      const fr=sd==='G'?(hasL?BR.L:BR.B):(hasR?BR.R:BR.B),uE=sd==='G'?(hasL?L1:0):(hasR?L3:L2),dir=(sd==='G'&&!hasL)?1:-1,free=sd==='G'?!!P.endG:!!P.endD,asS=sd==='G'?asG:asD,tPa=P._tP||0,ins=asS?0:(free?ef:-tPa)+Math.max(0,+(sd==='G'?P.acDc:P.acDcD)||0),tPb=tPa&&(fr===BR.B?(P._plAll||!P.dosB):fr===BR.L?(P._plAll||!P.dosL):(P._plAll||!P.dosR))?tPa:0;
       const L_=sd==='G'||same,acT=Math.round(+(L_?P.acT:P.acTD)||0),wI=L_?P.acW:P.acWD,hI=L_?P.acH:P.acHD;
-      const Wd=wI>0?wI:[400,300,80][acT],H0=hI>0?hI:[P.em+60,P.em+180,P.em+380][acT],H=asS?H0+z0:H0,Da=(asS?Pd:D)+tPb;
+      const Wd=wI>0?wI:[400,300,80,100][acT],H0=hI>0?hI:[P.em+60,P.em+180,P.em+380,550][acT],H=asS?H0+z0:H0,Da=(asS?Pd:D)+tPb;
       if(Wd<2*e+20){W.push(`Accoudoir ${sd} : largeur ${Wd} mm trop faible (mini ${2*e+20}).`);continue;}
       const A=[fr.t[0]*dir,fr.t[1]*dir,0],Vv=[fr.n[0],fr.n[1],0],O0=W3(fr,uE+dir*ins,-tPb,asS?0:z0);
       const pw=(a,v,z)=>[O0[0]+A[0]*a+Vv[0]*v,O0[1]+A[1]*a+Vv[1]*v,O0[2]+z];
@@ -823,19 +825,47 @@ function build0b(P){
         for(const [a,b,d] of (F.l||[]).slice().sort((x,y)=>y[0]-x[0]))p.push([0,b],[-d,b],[-d,a],[0,a]);return clean(p);};
       const T_=(l,d)=>l.map(([a,b])=>[a,b,d]),N_=(l,d)=>l.map(([a,b])=>[a-j/2,b+j/2,-d]);
       const pT=(id,name,out,O,U,V,N)=>add({id:tag+'-'+id,ref:'AC',name:`${name} — accoudoir ${sd==='G'?'gauche':'droit'} (${ACN[acT]}) · tenons CNC`,cat:'acc',mat:'SOM',t:e,out,pl:{O,U,V,N}});
+      let pJD=null;
+      if(acT===3){// DISQUE : joues en segment de cercle (Ø acDi, coupé à plat en bas à la hauteur H), fond + cloisons à tenons traversants, peau CP 3 cintrée collée sur le pourtour
+        const pK=Math.max(1,+P.p||3),Di=Math.max(200,+(L_?P.acDi:P.acDiD)||600),Ro=Di/2,Ri=Ro-pK,Lin=Wd-2*e,uc=Da/2;
+        let zc=H-Ro;if(zc>Ri-40){W.push(`Accoudoir ${sd} : disque Ø${fmt(Di)} trop petit pour la hauteur ${fmt(H)} — centre abaissé.`);zc=Ri-40;}
+        if(zc<-Ri+60)zc=-Ri+60;
+        if(Di>Da+1)W.push(`Accoudoir ${sd} : disque Ø${fmt(Di)} plus large que la profondeur de la banquette (${fmt(Da)}).`);
+        const hc=Math.sqrt(Ri*Ri-zc*zc),uF0=uc-hc+e,LF=2*hc-2*e,tFl=tnP(LF,0);
+        // joue : corde du bas avec les entailles du fond, puis l'arc (rayon sous la peau)
+        const jo=[[uc-hc,0]];for(const [a,b] of tFl)jo.push([uF0+a-j/2,0],[uF0+a-j/2,e],[uF0+b+j/2,e],[uF0+b+j/2,0]);jo.push([uc+hc,0]);
+        const t0=Math.atan2(-zc,hc),t1=Math.PI-t0,nS=Math.max(36,Math.round((t1-t0)*Ri/10));
+        for(let q=1;q<nS;q++){const t=t0+(t1-t0)*q/nS;jo.push([uc+Ri*Math.cos(t),zc+Ri*Math.sin(t)]);}
+        const hJ=[];
+        // cloisons (même panneau) entre les joues, tenons traversants dans des mortaises des joues
+        let nC=0;
+        for(const f of [-0.6,0,0.6]){const uk=uc+f*Ri,dm=Math.abs(f*Ri)+e/2;if(dm>=Ri-20)continue;const sk=Math.sqrt(Ri*Ri-dm*dm)-2;
+          let zb=Math.max(0,zc-sk)+2;const zt=zc+sk;if(uk+e/2>uF0-2&&uk-e/2<uF0+LF+2)zb=Math.max(zb,e);const hk=zt-zb;if(hk<60)continue;
+          const tS=tnP(hk,0);nC++;
+          pT('C'+nC,'Cloison (tenons traversants dans les joues)',fR(Lin,hk,{l:T_(tS,e),r:T_(tS,e)}),pw(e,uk-e/2,zb),A,Z3,Vv);
+          for(const [a,b] of tS)hJ.push(holeR(uk-e/2-j/2,zb+a-j/2,uk+e/2+j/2,zb+b+j/2));}
+        const pJG=pT('JG','Joue (disque)',jo,pw(0,0,0),Vv,Z3,A);pJG.holes=hJ.map(h=>orient(h,false));
+        pJD=pT('JD','Joue (disque)',jo,pw(Wd-e,0,0),Vv,Z3,A);pJD.holes=hJ.map(h=>orient(h,false));
+        pT('FD','Fond',fR(Lin,LF,{l:T_(tFl,e),r:T_(tFl,e)}),pw(e,uF0,0),A,Vv,Z3);
+        const Ls=(Ri+pK/2)*(t1-t0);
+        add({id:tag+'-PE',ref:'AC',name:`Peau CP ${pK} cintrable — accoudoir ${sd==='G'?'gauche':'droit'} (Disque, développé ${fmt(Ls)} mm, collée sur le pourtour des joues)`,cat:'peau',mat:'PEAU',t:pK,out:rectN(Wd,Ls),holes:[],nestOnly:true});
+        acc[sd]={...(acc[sd]||{}),disc:[Di,fmt(Ls)]};
+        if(asS)W.push(`Accoudoir ${sd} : modèle Disque prévu sur carcasse (pose au sol non prévue).`);
+      }else{
       const Hw=H-e,Lin=Wd-2*e,LvF=fp?Da-2*e:Da-e;
       const tJ=tnP(Da,0),tW=tnP(Lin,e),tWl=tnP(Lin,0),tS=tnP(Hw,0),tF=tnP(LvF,e),tFl=tnP(LvF,0);
       // plateau : mortaises ouvertes (entailles) sur les 4 rives pour les tenons des joues, de la face avant et du dos
       pT('PL','Plateau',fR(Wd,Da,{l:N_(tJ,e),r:N_(tJ,e),b:N_(tW,e),t:fp?N_(tW,e):[]}),pw(0,0,H-e),A,Vv,Z3);
       // joues : tenons en tête dans le plateau ; entailles avant (face), arrière (dos) et en pied (fond)
       const oJ=fR(Da,Hw,{t:T_(tJ,e),l:N_(tS,e),r:fp?N_(tS,e):[],b:N_(tF,e)});
-      pT('JG','Joue',oJ,pw(0,0,0),Vv,Z3,A);const pJD=pT('JD','Joue',oJ,pw(Wd-e,0,0),Vv,Z3,A);
+      pT('JG','Joue',oJ,pw(0,0,0),Vv,Z3,A);pJD=pT('JD','Joue',oJ,pw(Wd-e,0,0),Vv,Z3,A);
       // face avant / dos : tenons latéraux dans les joues, en tête dans le plateau ; entailles en pied pour le fond
       const oW=fR(Lin,Hw,{l:T_(tS,e),r:T_(tS,e),t:T_(tWl,e),b:N_(tWl,e)});
       if(fp)pT('AV',acT===2?'Chant avant':'Face avant',oW,pw(e,Da-e,0),A,Z3,Vv);
       pT('AR','Dos',oW,pw(e,0,0),A,Z3,Vv);
       // fond : tenons sur les rives dans les joues, le dos (et la face avant)
       pT('FD','Fond',fR(Lin,LvF,{l:T_(tFl,e),r:T_(tFl,e),b:T_(tWl,e),t:fp?T_(tWl,e):[]}),pw(e,e,0),A,Vv,Z3);
+      }
       if(!fp){// tiroir : glissières Tandem sous caisson (jeu 5 mm par côté), façade encastrée jeu 3 mm
           const Wi=Wd-2*e,Hi=H-2*e,Di=Da-e;const jT=5,jF=3,Ws=Wi-2*jT,NL=Math.min(500,Math.floor((Di-e-3)/50)*50),Dd=NL,hd=Hi-3-15;
           if(NL<250||Ws<2*e+60||hd<60)W.push(`Accoudoir ${sd} : box trop petit pour un tiroir Tandem (NL mini 250, largeur ou hauteur).`);
@@ -2040,7 +2070,7 @@ const projCode=Q=>san(Q.cncC)||san(Q.cli).split('_').filter(Boolean).map(w=>w[0]
 function lotBuild(list,O){O=O||{};const P0=P,warn=[],parts=[],codes=[];
   try{for(const q of list){const Q={...DEF,...q};P=Q;const r=buildS(Q);let c=projCode(Q);while(codes.includes(c))c+='2';codes.push(c);
       if(['eS','p','hT','mDe','eDe'].some(k=>+Q[k]!==+P0[k])){warn.push(c+' : épaisseurs de panneau différentes du projet affiché — ignoré');continue;}
-      for(const p of r.parts)parts.push({...p,id:c+'-'+p.id,proj:c,projCli:((Q.cli||'')+' '+(Q.refC||'')).trim()});}}
+      UINF=r.info;try{for(const p of r.parts)parts.push({...p,id:c+'-'+p.id,proj:c,projCli:((Q.cli||'')+' '+(Q.refC||'')).trim(),uNm:unitName(unitOf(p))});}finally{UINF=null;}}}
   finally{P=P0;}
   const Q={...P0,useCh:O.useCh?1:0,_stock:O.stock||undefined};
   const nst=nest(parts,{...Q,_full:1},O.nIt==null?Math.max(3000,+P0.nIt||400):O.nIt);
@@ -2194,7 +2224,7 @@ function montSteps0(){if(R.info.mono)return montMono();const i=R.info,H=hwAll(),
   ...(i.tP?[`Plinthe du mur ${i.tP} × ${P.hPl} mm : les caisses sont décollées des murs de ${i.tP} mm ; le dessus déborde de ${i.tP} mm derrière (et aux bouts contre un mur) pour venir au mur et couvrir la plinthe. Les matelas et les coussins de dos suivent jusqu’au mur.`]:[]),
   `Traverses ${fmt(i.Hb)} mm + dessus ${i.eF} = ${fmt(i.Hb+i.eF)} mm : le dessus entre dans la rainure des faces, la face dépasse de ${fmt(i.lip)} mm au-dessus (jeu tapis ${P.jt} mm conservé).`,
   i.pSol?`Pose sur sol pas plan : traverses du milieu posées au sol. Traverses de bout : ${i.sem?'semelle encochée sous le patin, vissée par-dessous (sans colle, avant-trou de l’insert percé CNC, vide de course dans la traverse)':'sabots collés de chaque côté des patins'} + insert M8 et vérin réglable (${i.nVer} vérins, ${fmt(i.hV)} mm sous la traverse au réglage) . Parois toujours au-dessus du sol.`:`Traverses profilées : au sol côté mur, relevées de ${P.jt} mm côté face (raccord en pente au bas des parois avant et arrière). Aucun pied.`,
-  `Dessus raccourci de ${fmt(P.rDe)} mm au bout de chaque face (bouts libres et angles) : on peut reprendre le bord des faces au montage. Ouvertures du dessus uniquement entre les traverses (${fmt(P.mAe)} mm mini) : chaque traverse reste sous une zone pleine.`,
+  `Jeu d’ajustage à la pose (murs pas alignés) : dessus raccourci de ${fmt(P.rDe)} mm et parois avant / arrière de ${fmt(P.rLi)} mm à chaque bout, traverses de bout à ${fmt(P.dTb)} mm du bout des parois — on peut recouper un bout si besoin. Ouvertures du dessus uniquement entre les traverses (${fmt(P.mAe)} mm mini) : chaque traverse reste sous une zone pleine.`,
   i.rg?`Coffre : parois pleine hauteur, fonds sur tasseaux, bande arrière fixe ${P.bf} mm + abattant sur charnières et compas.`:`Parois avant et arrière réduites à ${i.HpE} mm en haut (économie de matière), tenons traversants collés de ${i.ten} mm (mini ${P.tmin}). Dessus ajouré collé et vissé.`,
   `Contrôle solidité : tenon traverse/paroi le plus court = ${i.tMinAll} mm (mini ${P.tmin} mm) — ${i.tMinAll>=P.tmin?'OK':'insuffisant'}${i.tTop?' — chaque traverse a 2 tenons qui traversent le dessus : les pièces ne peuvent pas être décalées au montage':''}.`,
   ...(i.corners?[`Angle incliné : caisse triangulaire (côté ${P.c} mm) — joues, traverse centrale et paroi avant à tenons emboîtés dans le dessus triangulaire (mortaises CNC), colle + vis, sans équerre.`]:[])]],
@@ -2311,8 +2341,9 @@ const unitOf=p=>p.unit||'?';
 const isMod=p=>/^M\d/.test(unitOf(p));
 const kindT=p=>'autre';
 const KS={rg:p=>/^(FC|TQ|FA)\d/.test(pid(p)),trav:p=>/^C\d+-T\d+$/.test(pid(p)),wall:p=>/^C\d+-(AR|AV)$/.test(pid(p)),top:p=>/^(F|FV)\d/.test(pid(p)),ang:p=>/^AN\d/.test(pid(p)),pj:p=>/^PJ-/.test(pid(p)),face:p=>/^FA-/.test(pid(p)),acc:p=>/^AC[GD]-/.test(pid(p)),dos:p=>/^DO[FGD]\d*-/.test(pid(p))};
-const unitName=u=>{if(/^MB\d/.test(u)){const b=((R.info.mono||{}).blocks||[]).find(x=>x.id==='B'+u.slice(2));return 'Bloc '+u.slice(2)+(b?' — '+b.nm.replace(/^Bloc /,'')+' ('+fmt(b.front)+')':'');}if(/^TB[GD]$/.test(u))return 'Table de bout '+(u==='TBG'?'gauche':'droite');if(/^M\d/.test(u)){const m=R.info.mods.find(x=>x.id===u);return 'Banquette '+u.slice(1)+(m?' ('+fmt(m.len)+')':'');}
-  return /^DO[FGD]\d*$/.test(u)?'Dossier '+({F:'fond',G:'retour gauche',D:'retour droit'})[u[2]]+(u.length>3?' — module '+u.slice(3):''):/^AC[GD]$/.test(u)?'Accoudoir '+(u==='ACG'?'gauche':'droit')+' — '+ACN[(R.info.acc[u.slice(2)]||{}).tp||0]:u==='AN1'?'Angle incliné gauche':u==='AN2'?'Angle incliné droit':u==='FA'?(FMP()?'Faces en panneau':'Faces bois massif'):'Éclisses de liaison et quincaillerie';};
+let UINF=null;/* v22 : infos du projet de la pièce pendant la construction d'un lot */
+const unitName=u=>{const RI=UINF||R.info;if(/^MB\d/.test(u)){const b=((RI.mono||{}).blocks||[]).find(x=>x.id==='B'+u.slice(2));return 'Bloc '+u.slice(2)+(b?' — '+b.nm.replace(/^Bloc /,'')+' ('+fmt(b.front)+')':'');}if(/^TB[GD]$/.test(u))return 'Table de bout '+(u==='TBG'?'gauche':'droite');if(/^M\d/.test(u)){const m=RI.mods.find(x=>x.id===u);return 'Banquette '+u.slice(1)+(m?' ('+fmt(m.len)+')':'');}
+  return /^DO[FGD]\d*$/.test(u)?'Dossier '+({F:'fond',G:'retour gauche',D:'retour droit'})[u[2]]+(u.length>3?' — module '+u.slice(3):''):/^AC[GD]$/.test(u)?'Accoudoir '+(u==='ACG'?'gauche':'droit')+' — '+ACN[((RI.acc||{})[u.slice(2)]||{}).tp||0]:u==='AN1'?'Angle incliné gauche':u==='AN2'?'Angle incliné droit':u==='FA'?(FMP()?'Faces en panneau':'Faces bois massif'):'Éclisses de liaison et quincaillerie';};
 const UNITS=()=>{const o=[];for(const p of R.parts){const u=unitOf(p);if(!o.includes(u))o.push(u);}const r=x=>/^M/.test(x)?0:/^AN/.test(x)?1:x==='FA'?2:3;return o.sort((a,b)=>r(a)-r(b)||(+a.replace(/\D/g,'')-+b.replace(/\D/g,'')));};
 function nGeo(){if(NR&&NR.R===R)return NR;
   if(NR)NR.G.forEach(o=>{o.geo.dispose();o.edge.dispose();});
@@ -2451,7 +2482,7 @@ function noticeSteps(){if(R.info.mono)return noticeMono();const i=R.info,H=hwAll
     S.push({title:'Dossiers en fût : peaux CP',sec:AT,ghost:p=>KS.dos(p)&&p.cat==='tete',show:p=>KS.dos(p)&&p.cat!=='tete',ex:p=>p.ref==='DOC'?[0,0,200]:null,hw:[hw('colle'),hw('ins')],
     note:`Coller et agrafer les peaux CP ${P.p} des 2 côtés, la bande de dessus et les bandes de bout. À l’atelier : poser 2 inserts M6 sur la face haute de chaque nez de la lisse de liaison (perçages CNC). Chez le client : pousser le dossier contre les banquettes, ses nez passent dans les entailles de la paroi arrière et glissent sous le dessus ; visser 2 vis M6 × 30 tête fraisée par nez à travers le dessus (trous Ø 7 fraisés) dans les inserts. Rien ne dépasse du dessus : le matelas pose à plat. Démontable. Modules de dossier reliés par 2 boulons M8 dans les nervures d’extrémité.`});}
   if(Object.keys(i.acc||{}).length)S.push({title:'Accoudoirs',sec:PO,ghost:p=>isMod(p)||KS.ang(p)||KS.face(p),show:KS.acc,ex:p=>/-(PL|CH)$/.test(pid(p))?[0,0,260]:/-(JD|JI|TC2)$/.test(pid(p))?(p.exv||[0,0,0]).map(v=>-v*0.6):/-(TF|TV|TB|TC1|TD)$/.test(pid(p))?[0,0,0]:null,hw:[hw('colle'),hw('v40',Object.keys(i.acc).length*6)],
-    note:`${Object.entries(i.acc).map(([k,a])=>(k==='G'?'Gauche':'Droit')+' : '+ACN[a.tp].toLowerCase()).join(' · ')}. Tenons : monter à blanc fond + dos + face avant entre les 2 joues, coiffer avec le plateau (tenons dans les entailles), coller, serrer, poncer à fleur ; replaquer en placage naturel. Aucune vis visible. ${Object.values(i.acc).some(a=>a.tp===1)?'Tiroir : visser les glissières Tandem NL '+Object.values(i.acc).filter(a=>a.coul).map(a=>a.coul).join(' / ')+' sur le fond du box, monter le caisson tout en tenons CNC, sans rainure (tenons du fond dans les mortaises des côtés à 13 mm du bas, dos et devant posés sur le fond, leurs tenons dans les entailles des bouts des côtés ; coller), clipser le caisson puis régler la façade encastrée à 3 mm de jeu tout autour. ':''}${Object.values(i.acc).some(a=>!a.sol)?'Accoudoir sur la carcasse : poser sur le socle contre la face de bout ou le mur, visser par le fond dans le dessus. ':''}${Object.values(i.acc).some(a=>a.fixT)?'Accoudoir tiroir au sol : à l’atelier, coller la fourrure (repère …-FO) sur la face extérieure de la traverse d’extrémité, entre les parois, et y poser 2 inserts M6. Chez le client : retirer le tiroir, pousser l’accoudoir contre la carcasse (jeu 3 mm), visser 2 vis M6 × 40 tête fraisée par l’intérieur à travers la joue intérieure (trous Ø 7 fraisés) dans les inserts, remettre le tiroir. ':''}${Object.values(i.acc).some(a=>a.sol&&!a.fixT)?'Accoudoir au sol : à l’atelier, coller les 2 nez de liaison dans les mortaises de la joue intérieure (en butée sur la joue extérieure) et poser 2 inserts M6 sur chaque nez. Chez le client : pousser l’accoudoir contre la carcasse (jeu 3 mm), les nez passent dans les entailles de la traverse d’extrémité et glissent sous le dessus ; visser 2 vis M6 × 30 tête fraisée par nez à travers le dessus (trous Ø 7 fraisés). Rien ne dépasse : le matelas pose à plat.':''}`});
+    note:`${Object.entries(i.acc).map(([k,a])=>(k==='G'?'Gauche':'Droit')+' : '+ACN[a.tp].toLowerCase()).join(' · ')}. ${Object.values(i.acc).some(a=>a.tp===3)?'Disque : monter à blanc le fond et les cloisons entre les 2 joues (tenons traversants), coller, poncer à fleur, puis coller la peau CP 3 cintrable sur tout le pourtour (serre-joints sangle) ; placage noyer. ':''}Tenons : monter à blanc fond + dos + face avant entre les 2 joues, coiffer avec le plateau (tenons dans les entailles), coller, serrer, poncer à fleur ; replaquer en placage naturel. Aucune vis visible. ${Object.values(i.acc).some(a=>a.tp===1)?'Tiroir : visser les glissières Tandem NL '+Object.values(i.acc).filter(a=>a.coul).map(a=>a.coul).join(' / ')+' sur le fond du box, monter le caisson tout en tenons CNC, sans rainure (tenons du fond dans les mortaises des côtés à 13 mm du bas, dos et devant posés sur le fond, leurs tenons dans les entailles des bouts des côtés ; coller), clipser le caisson puis régler la façade encastrée à 3 mm de jeu tout autour. ':''}${Object.values(i.acc).some(a=>!a.sol)?'Accoudoir sur la carcasse : poser sur le socle contre la face de bout ou le mur, visser par le fond dans le dessus. ':''}${Object.values(i.acc).some(a=>a.fixT)?'Accoudoir tiroir au sol : à l’atelier, coller la fourrure (repère …-FO) sur la face extérieure de la traverse d’extrémité, entre les parois, et y poser 2 inserts M6. Chez le client : retirer le tiroir, pousser l’accoudoir contre la carcasse (jeu 3 mm), visser 2 vis M6 × 40 tête fraisée par l’intérieur à travers la joue intérieure (trous Ø 7 fraisés) dans les inserts, remettre le tiroir. ':''}${Object.values(i.acc).some(a=>a.sol&&!a.fixT)?'Accoudoir au sol : à l’atelier, coller les 2 nez de liaison dans les mortaises de la joue intérieure (en butée sur la joue extérieure) et poser 2 inserts M6 sur chaque nez. Chez le client : pousser l’accoudoir contre la carcasse (jeu 3 mm), les nez passent dans les entailles de la traverse d’extrémité et glissent sous le dessus ; visser 2 vis M6 × 30 tête fraisée par nez à travers le dessus (trous Ø 7 fraisés). Rien ne dépasse : le matelas pose à plat.':''}`});
   S.push({title:'Terminé',sec:PO,show:()=>true,hw:[],note:'Poser les matelas d’assise et les coussins de dos. Retirer les cales sous les faces.'});
   return S;}
 function cardStep(st,num){const {c,g}=cardBase(num,st.title,st.sec);const hw=(st.hw||[]).filter(h=>h.n>0);
@@ -2549,7 +2580,7 @@ function drawPieceLabel(doc,x0,y0,W,H,e){const s=Math.min(W/60,H/40),pt=v=>v*s;d
   fitT(e.g+'/'+e.N,x0+W-2*s,y0+5.6*s,pt(7),'normal',W*0.35,'right');doc.setTextColor(0);
   const lw=W*0.63-3*s;fitT(p.id,x0+2*s,y0+15.5*s,pt(16),'bold',lw);
   doc.setFont('helvetica','normal');doc.setFontSize(pt(6));const nl=doc.splitTextToSize(tSan(p.name),lw).slice(0,2);nl.forEach((t,i)=>doc.text(t,x0+2*s,y0+(19.6+i*2.5)*s));
-  fitT(dim,x0+2*s,y0+28.4*s,pt(8.5),'bold',lw);fitT(unitName(unitOf(p)),x0+2*s,y0+32.2*s,pt(6),'normal',lw);
+  fitT(dim,x0+2*s,y0+28.4*s,pt(8.5),'bold',lw);fitT(p.uNm||unitName(unitOf(p)),x0+2*s,y0+32.2*s,pt(6),'normal',lw);
   fitT(cli,x0+2*s,y0+H-2*s,pt(5.5),'normal',lw);map(x0+W*0.64,y0+9.5*s,W*0.36-2*s,H-11*s,e.it);}
 function labelsPiecesPdf(){const {jsPDF}=window.jspdf;const W=Math.max(30,+P.etW||60),H=Math.max(20,+P.etH||40),L=pieceLabelData();let doc;
   if(P.etA4){doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});const cols=Math.max(1,Math.floor(200/W)),rows=Math.max(1,Math.floor(287/H)),ox=(210-cols*W)/2,oy=(297-rows*H)/2,per=cols*rows;
@@ -2591,7 +2622,7 @@ function planBase(title,sec,note,box){const {c,g}=cardBase(null,title,sec);const
   g.lineWidth=1;g.strokeStyle='#999';for(const [a,b] of wl){const A=T0(...a),B=T0(...b),L=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L,uy=(B[1]-A[1])/L,nx=uy,ny=-ux;for(let t=0;t<L;t+=14){g.beginPath();g.moveTo(A[0]+ux*t,A[1]+uy*t);g.lineTo(A[0]+ux*t+nx*10+ux*6,A[1]+uy*t+ny*10+uy*6);g.stroke();}}
   g.restore();g.fillStyle='#666';g.font='17px Arial, Helvetica, sans-serif';g.fillText(note,44,CH-36);g.fillText('MUR',T(P.L2/2,0)[0]-18,T(0,0)[1]+22);return {c,g,T,T0,i};}
 function cardPlanBois(){const {c,g,T,T0,i}=planBase('Plan coté — montage bois','Avant de commencer',`Cotes en mm. Vue de dessus, murs en haut. Faces ${FNM()} ${P.F} × ${EF()}, posées à ${P.jt} mm du sol. Hauteur caisse + dessus ${fmt(R.info.Hb+P.eS)} mm.`);
-  i.seats.forEach((q,k)=>{polyF(g,T,[[q.x0,q.y0],[q.x1,q.y0],[q.x1,q.y1],[q.x0,q.y1]],'#f1dcc0','#a8703f',2);const p=T((q.x0+q.x1)/2,(q.y0+q.y1)/2);g.fillStyle='#7a4b2a';g.font='bold 19px Arial, Helvetica, sans-serif';g.textAlign='center';g.fillText('B'+(k+1),p[0],p[1]-4);g.font='16px Arial, Helvetica, sans-serif';g.fillText(fmt(q.u1-q.u0)+' × '+fmt(i.D),p[0],p[1]+16);g.textAlign='left';});
+  i.seats.forEach((q,k)=>{polyF(g,T,[[q.x0,q.y0],[q.x1,q.y0],[q.x1,q.y1],[q.x0,q.y1]],'#f1dcc0','#a8703f',2);const p=T((q.x0+q.x1)/2,(q.y0+q.y1)/2);g.fillStyle='#7a4b2a';g.font='bold 19px Arial, Helvetica, sans-serif';g.textAlign='center';g.fillText('B'+(k+1),p[0],p[1]-4);g.font='16px Arial, Helvetica, sans-serif';g.fillText(fmt(q.u1-q.u0-2*Math.max(0,+P.rLi||0))+' × '+fmt(i.D),p[0],p[1]+16);g.textAlign='left';});
   for(const p of R.parts.filter(p=>/^AN\d-DE$/.test(pid(p))))polyF(g,T,wPoly(p),'#e9d2a8','#a8703f',2);
   for(const p of R.parts.filter(p=>KS.dos(p)&&/-PD$/.test(pid(p)))){polyF(g,T,wPoly(p),'#d9b98a','#7a4f2e',2);const w=wPoly(p);let cx=0,cy=0;w.forEach(q=>{cx+=q[0];cy+=q[1];});const c2=T(cx/w.length,cy/w.length);g.fillStyle='#5a3a1e';g.font='bold 13px Arial, Helvetica, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('DOSSIER '+fmt((R.info.dos.find(d=>!d.ap)||R.info.dos[0]).H)+' h',c2[0],c2[1]);g.textAlign='left';g.textBaseline='alphabetic';}
   for(const p of R.parts.filter(p=>p.ref==='FA'&&p.only3d))polyF(g,T,wPoly(p),'#7a4f2e','#4b2e18',1);

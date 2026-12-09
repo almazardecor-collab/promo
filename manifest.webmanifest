@@ -1,7 +1,7 @@
 {
-  "name": "Promo Salon Bois",
-  "short_name": "Promo Salon",
-  "description": "Commandes, production et livraison de la promo salon",
+  "name": "AlmazarDecor",
+  "short_name": "AlmazarDecor",
+  "description": "Commandes, chantiers, production et livraison",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
