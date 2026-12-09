@@ -145,7 +145,7 @@ a.btn{text-decoration:none}
 .plz{cursor:zoom-in}.plz .sv{overflow:auto;-webkit-overflow-scrolling:touch}.plz.zoom{cursor:zoom-out}.plz.zoom .sv svg{width:320%}
 .card .tabs{background:#fff;top:0}.card #fiche .fh .code{font-size:2rem}
 nav.bot.n9{gap:1px;padding-left:2px;padding-right:2px}nav.bot.n9 button{font-size:.56rem;letter-spacing:-.03em;padding:8px 0;min-width:0}
-body::before{content:'VERSION DE TEST · v41';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
+body::before{content:'VERSION DE TEST · v42';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
 </style>
 </head><body><div id="root"></div>
 <script>window.PSB_CFG={"url": "https://ostzcjudfunysqiwsvit.supabase.co", "key": "sb_publishable_l4gWGxqQdT4V8s_IiRPxQQ_wE3BoLeU"};</script>
@@ -13022,9 +13022,9 @@ const profKo=v=>v!=null&&!(v>=PROFR[0]&&v<=PROFR[1])?'Profondeur de la carcasse 
 const profIn=(id,v,auto)=>`<div style="max-width:320px"><label class="f" for="${id}">Profondeur de la carcasse (cm)</label><input type="number" class="num" id="${id}" inputmode="numeric" min="${PROFR[0]}" max="${PROFR[1]}" placeholder="auto : ${auto}" value="${v==null?'':v}"><p class="muted" style="font-size:.8rem;margin:4px 0 0">Vide = automatique : 75 cm en bois seul, 70 cm avec matelas (le matelas déborde de 5 cm).</p></div>`;
 const profV=id=>{const e=$(id);if(!e)return undefined;const v=e.value.trim();return v===''?null:Math.round(+v);};
 const optTxt=o=>(profX(o)!=null?' · carcasse '+profX(o)+' cm':'')+(dosNom(o)?' · dossier '+dosNom(o)+' ('+fmt(dosMl(o),2)+' m)':'')+(gueOf(o)?' · '+gueOf(o)+' guéridon'+(gueOf(o)>1?'s':'')+' en plus':'')+(matOf(o)?' · matelas':'')+(tisOf(o)?' · tissu et coussins'+(tisNom(o)?' ('+tisNom(o)+')':''):'');
-const ACH={t:[40,70],r:[20,50],d:[45,80]},ACD={t:50,r:24,d:50},ACZ=11.75;   // d = disque : dessus depuis le sol, Ø 40 à 80 (60 proposé), épaisseur 10 cm
+const ACH={t:[40,70],r:[20,50],d:[30,70]},ACD={t:50,r:24,d:50},ACZ=11.75;   // d = disque : dessus depuis le sol, Ø 40 à 80 (60 proposé), épaisseur 10 cm
    // tablette : hauteur du dessus depuis le sol, 40 à 70 cm (50 proposés) ; tiroir : hauteur du box seul, au-dessus de la banquette (12 cm du sol), 20 à 50 cm (38 proposés = dessus à 50 cm du sol) ; mince = 50 du sol, compris
-const accTop=x=>x.t==='r'?x.h+ACZ:x.h;   // dessus de l'accoudoir depuis le sol (cm)
+const accTop=x=>x.t==='r'||x.t==='d'?x.h+ACZ:x.h;   // dessus de l'accoudoir depuis le sol (cm)
 const accN=a=>{const f=x=>{const t=x&&(x.t==='t'||x.t==='r'||x.t==='d')?x.t:'m';return {t,w:t==='m'?8:t==='r'?30:t==='d'?10:Math.min(30,Math.max(12,Math.round(+x.w)||25)),h:t==='m'?50:Math.min(ACH[t][1],Math.max(ACH[t][0],Math.round(+x.h)||ACD[t])),...(t==='d'?{di:Math.min(80,Math.max(40,Math.round(+x.di)||60))}:{})};};a=a||{};return {g:f(a.g),d:f(a.d)};};
 const accOf=o=>accN((o.releve&&o.releve.acc)||o.acc||(o.prod&&o.prod.fab&&o.prod.fab.ac));
 const accNom=x=>x.t==='m'?'mince':x.t==='d'?'disque Ø '+x.di+' cm'+(x.h&&x.h!==ACD.d?', hauteur '+x.h+' cm':''):x.t==='t'?'tablette '+x.w+' cm'+(x.h&&x.h!==ACD.t?', hauteur '+x.h+' cm':''):'à tiroir '+x.w+' cm'+(x.h&&x.h!==ACD.r?', box de '+x.h+' cm de haut':'');
@@ -16425,7 +16425,7 @@ function salonForm(a,c,ed,part){part=part||'saisie';const s=a.salon,dis=ed?'':'d
    ${H(2,'Banquette (modèle de face)')}${compCards(a,'ban','ban',null,dis)}
    ${H(3,'Accoudoirs')}${compCards(a,'acc','acc','Aucun',dis)}
    <details${accDiff?' open':''}><summary class="muted" style="min-height:36px">Gauche et droit différents</summary><div class="row"><label class="f" style="flex:1 1 150px">Gauche${sel('accG','acc','Aucun')}</label><label class="f" style="flex:1 1 150px">Droit${sel('accD','acc','Aucun')}</label></div></details>
-   ${['accG','accD'].some(k=>GENA[s[k]]==='t'||GENA[s[k]]==='r'||GENA[s[k]]==='d')?`<div class="row">${['accG','accD'].map(k=>GENA[s[k]]==='d'?num(k+'di','Diamètre disque '+(k==='accG'?'G':'D')+' (cm, 40-80)','placeholder="60"')+num(k+'h','Hauteur disque '+(k==='accG'?'G':'D')+' (cm, 45-80)','placeholder="50"'):GENA[s[k]]==='t'?num(k+'w','Largeur tablette '+(k==='accG'?'G':'D')+' (cm, 12-30)','placeholder="25"')+num(k+'h','Hauteur tablette '+(k==='accG'?'G':'D')+' (cm, 40-70)','placeholder="50"'):GENA[s[k]]==='r'?num(k+'h','Hauteur box tiroir '+(k==='accG'?'G':'D')+' (cm, 20-50)','placeholder="24"'):'').join('')}</div>`:''}
+   ${['accG','accD'].some(k=>GENA[s[k]]==='t'||GENA[s[k]]==='r'||GENA[s[k]]==='d')?`<div class="row">${['accG','accD'].map(k=>GENA[s[k]]==='d'?num(k+'di','Diamètre disque '+(k==='accG'?'G':'D')+' (cm, 40-80)','placeholder="60"')+num(k+'h','Hauteur disque '+(k==='accG'?'G':'D')+' au-dessus de la banquette (cm, 30-70)','placeholder="50"'):GENA[s[k]]==='t'?num(k+'w','Largeur tablette '+(k==='accG'?'G':'D')+' (cm, 12-30)','placeholder="25"')+num(k+'h','Hauteur tablette '+(k==='accG'?'G':'D')+' (cm, 40-70)','placeholder="50"'):GENA[s[k]]==='r'?num(k+'h','Hauteur box tiroir '+(k==='accG'?'G':'D')+' (cm, 20-50)','placeholder="24"'):'').join('')}</div>`:''}
    <label class="f">Remarque accoudoirs<input type="text" data-sk="accDim" data-a="${a.id}" value="${esc(s.accDim||'')}" ${dis}></label>
    ${H(4,'Grande table',nb('tabN'))}${compCards(a,'tab','tab','Aucune',dis)}${s.tab?`<div class="row">${num('tabD','Diamètre du plateau (cm, '+DLIM.tab[0]+' à '+DLIM.tab[1]+')','placeholder="'+dNom(s.tab,110)+'" step="1"')}</div>`:''}
    ${H(5,'Guéridons',nb('gueN'))}${compCards(a,'gue','gue','Aucun',dis)}${s.gue?`<div class="row">${num('gueD','Diamètre du plateau (cm, '+DLIM.gue[0]+' à '+DLIM.gue[1]+')','placeholder="'+dNom(s.gue,50)+'" step="1"')}</div>`:''}
