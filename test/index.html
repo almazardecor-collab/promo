@@ -145,7 +145,7 @@ a.btn{text-decoration:none}
 .plz{cursor:zoom-in}.plz .sv{overflow:auto;-webkit-overflow-scrolling:touch}.plz.zoom{cursor:zoom-out}.plz.zoom .sv svg{width:320%}
 .card .tabs{background:#fff;top:0}.card #fiche .fh .code{font-size:2rem}
 nav.bot.n9{gap:1px;padding-left:2px;padding-right:2px}nav.bot.n9 button{font-size:.56rem;letter-spacing:-.03em;padding:8px 0;min-width:0}
-body::before{content:'VERSION DE TEST · v33';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
+body::before{content:'VERSION DE TEST · v34';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
 </style>
 </head><body><div id="root"></div>
 <script>window.PSB_CFG={"url": "https://ostzcjudfunysqiwsvit.supabase.co", "key": "sb_publishable_l4gWGxqQdT4V8s_IiRPxQQ_wE3BoLeU"};</script>
@@ -15772,6 +15772,285 @@ return {DEF,build,nest,dxf,p3d,plan,montagePdf,achats,cm,def,params,sig,check,pr
 })();
 if(typeof module!=='undefined')module.exports=CN;
 
+/* AlmazarDecor · Générateur Séparation (claustra) ALMAZAR — déc. 2026
+   Méthode fût : chaque élément (socle, traverse, montants, lames, étagères) = noyau CP 15 (2 rails + nervures à mi-bois, nervure 40 % / rail 60 %)
+   fermé par 2 peaux CP 3 → épaisseur uniforme. Vissé à l'atelier depuis la traverse (haut) et le socle (bas), plaqué, verni, livré monté.
+   Pose : basculé sur le chant de 20 cm (hauteur = HSP mini − 2 cm), 2 vérins M10 + 2 vis plafond accessibles par la rainure LED. */
+const SP=(()=>{
+const n0=v=>{const x=Number(String(v==null?'':v).replace(',','.'));return Number.isFinite(x)?x:0;};
+const cm=v=>{const r=Math.round(v)/10;return String(Number.isInteger(r)?r:r.toFixed(1)).replace('.',',');};
+const esc1=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const IMG='gen/img/sep1.jpg';
+// cotes en cm dans le formulaire, tarifs en DH
+const DEF={h1:'',h2:'',h3:'',jh:2,L:120,D:20,ep:8.1,nl:2,cote:'D',col:35,nn:6,led:1,pas:40,
+  pCP:330,pCP3:100,pDec:50,pPlac:75,moPlac:500,vern:300,colle:150,ledR:20,ledP:15,alim:120,quinc:100,pose:2000,transp:600,coef:1.5};
+const KEYS=Object.keys(DEF);
+function def(){return {...DEF};}
+const hsp=m=>{const h=[m.h1,m.h2,m.h3].map(n0).filter(v=>v>0);return h.length?Math.min(...h):0;};
+function params(m){m={...DEF,...m};const H0=hsp(m);
+  return {H:Math.round(((H0||272)-n0(m.jh))*10),HSP:Math.round((H0||272)*10),hOk:hsp(m)>0,L:Math.round(n0(m.L)*10),D:Math.round(n0(m.D)*10),ep:Math.round(n0(m.ep)*10),
+    nl:Math.max(0,Math.round(n0(m.nl))),cote:m.cote==='G'?'G':'D',col:Math.round(n0(m.col)*10),nn:Math.max(1,Math.round(n0(m.nn))),led:m.led?1:0,pas:Math.round(n0(m.pas)*10)||400,
+    e:15,cp:3,j:1.4,SL:2440,SW:1220,SL2:3000,SW2:1220,mg:10,sp:10,sp2:25,
+    pr:Object.fromEntries(['pCP','pCP3','pDec','pPlac','moPlac','vern','colle','ledR','ledP','alim','quinc','pose','transp','coef'].map(k=>[k,n0(m[k])]))};}
+const sig=m=>JSON.stringify(KEYS.map(k=>m[k]));
+function check(m){const E=[],P=params(m);
+  if(!hsp(m))E.push('Saisis au moins une hauteur sous plafond (3 mesures conseillées).');
+  else if(P.H<1800||P.H>3100)E.push('Hauteur de la séparation hors limites (180 à 310 cm).');
+  if(P.D<150||P.D>400)E.push('Profondeur entre 15 et 40 cm.');
+  if(P.ep<60||P.ep>120)E.push('Épaisseur entre 6 et 12 cm.');
+  if(P.L<500||P.L>2900)E.push('Largeur entre 50 et 290 cm.');
+  if(P.col<200)E.push('Colonne des niches : 20 cm minimum.');
+  if(P.pas<200||P.pas>600)E.push('Écart des nervures entre 20 et 60 cm.');
+  if(!E.length){const Y=lay(P);if(Y.g<50)E.push('Pas assez de place pour '+P.nl+' lame'+(P.nl>1?'s':'')+' : jour de '+cm(Y.g)+' cm.');if(Y.hn<150)E.push('Niches trop basses ('+cm(Y.hn)+' cm) : moins de niches.');}
+  return E;}
+// ---------- implantation (mm) : X = largeur, Y = profondeur (0 devant), Z = hauteur ----------
+function lay(P){const T=P.ep,{L,H,col,nl,nn}=P,Hv=H-2*T,cD=P.cote==='D';
+  const V=[{k:'M1',nom:'Montant gauche',x0:0}];
+  const xn=cD?L-2*T-col:T+col,z0=cD?T:2*T+col,z1=cD?L-2*T-col:L-T,W=z1-z0,g=(W-nl*T)/(nl+1);
+  for(let i=0;i<nl;i++)V.push({k:'L'+(i+1),nom:'Lame '+(i+1),x0:z0+g*(i+1)+T*i,lame:1});
+  V.push({k:'MN',nom:'Montant des niches',x0:xn});V.push({k:'M2',nom:'Montant droit',x0:L-T});V.sort((a,b)=>a.x0-b.x0);
+  const hn=(Hv-(nn-1)*T)/nn,nx0=cD?L-T-col:T,E=[];for(let k=1;k<nn;k++)E.push({k:'E'+k,nom:'Étagère '+k,x0:nx0,z0:T+k*hn+(k-1)*T});
+  const grvM=cD?'M2':'M1';// montant éclairé (face côté niches)
+  return {T,Hv,V,E,g,hn,z0,z1,W,nx0,xn,grvM,cD};}
+// ---------- construction ----------
+function build(p0){const P=p0.H?p0:params(p0),Y=lay(P),{T,Hv}=Y,{e,cp,j,D,L,H}=P,C=T-2*cp,Lmax=P.SL-2*P.mg,parts=[],els=[],W=[],hw={vis110:0,vis80:0,verin:0,insert:0,chev:0};
+  const NV=0.4,nd=Math.round(C*NV),rd=C-nd+2;// encoche nervure 40 %, rail 60 % (+2 mm de dégagement fraise)
+  const put=(el,o,pc)=>{const p={mat:'CP',t:e,h:[],c:[],...pc,o,mod:el.k,unit:el.nom};p.id=el.k+'-'+pc.code;parts.push(p);el.parts.push(p);return p;};
+  // élément générique : u = longueur, v = profondeur, w = épaisseur (peau A en w = 0)
+  function elem(el){el.parts=[];const Lx=el.Lx,box=(u0,u1,v0,v1,w0,w1)=>el.map(u0,u1,v0,v1,w0,w1);
+    const SL0=slots(Lx,el.dbl||[],P.pas,Lmax),S=SL0.S,joints=SL0.joints;el.S=S;
+    const G=el.grv,cab=el.cab;// rainure LED (peau, fond de rainure, encoches des nervures), passage de câble
+    // rails
+    const cuts=[0,...joints,Lx];
+    for(const [rv,rk] of [[0,'RA'],[D-e,'RR']])for(let i=0;i<cuts.length-1;i++){const a=cuts[i],b=cuts[i+1],len=b-a;
+      const N=S.map(s=>({a:s.c-s.t/2-j/2-a,b:s.c+s.t/2+j/2-a})).filter(n=>n.b>0.01&&n.a<len-0.01).sort((x,y)=>x.a-y.a);
+      const pts=[];for(const n of N){const x0=Math.max(0,n.a),x1=Math.min(len,n.b);if(x0<=1e-6)pts.push([0,rd]);else{if(!pts.length)pts.push([0,0]);pts.push([x0,0],[x0,rd]);}if(x1>=len-1e-6)pts.push([len,rd]);else pts.push([x1,rd],[x1,0]);}
+      if(!pts.length)pts.push([0,0]);if(pts.at(-1)[0]<len-1e-6)pts.push([len,0]);pts.push([len,C],[0,C]);
+      put(el,pts,{code:rk+(cuts.length>2?i+1:''),name:'Rail '+(rv?'arrière':'avant')+(cuts.length>2?' '+(i+1)+'/'+(cuts.length-1):''),kind:'rail',L:len,box:box(a,b,rv,rv+e,cp,T-cp)});}
+    // nervures (mi-bois sur les rails), doubles aux abouts, aux appuis et aux aboutages
+    let nn=0;for(const s of S){const layers=s.t>e+1?[s.c-e/2,s.c+e/2]:[s.c],inG=G&&s.c>G.u0-e&&s.c<G.u1+e;
+      for(const c of layers){const a1=e+j/2,a2=D-e-j/2,pts=[[0,0]];
+        if(inG&&G.side==='A')pts.push([D/2-31,0],[D/2-31,27],[D/2+31,27],[D/2+31,0]);
+        pts.push([D,0],[D,nd],[a2,nd],[a2,C]);if(inG&&G.side==='B')pts.push([D/2+31,C],[D/2+31,C-27],[D/2-31,C-27],[D/2-31,C]);pts.push([a1,C],[a1,nd],[0,nd]);
+        const ci=[];if(cab&&!(s.end&&!cab.end))ci.push({u:D/2,v:cab.b,r:10});
+        put(el,pts,{code:'N'+String(++nn).padStart(2,'0'),name:s.end?'Bloc d about (double)':s.t>e+1?'Nervure double':'Nervure',kind:'nerv',c:ci,box:box(c-e/2,c+e/2,0,D,cp,T-cp)});}}
+    // peaux CP 3
+    for(const side of ['A','B']){const h=[],c=[];if(G&&G.side===side)h.push([[G.u0,D/2-10],[G.u1,D/2-10],[G.u1,D/2+10],[G.u0,D/2+10]]);
+      for(const [u,v,d] of (el.holes&&el.holes[side])||[])c.push({u,v,r:d/2});
+      put(el,[[0,0],[Lx,0],[Lx,D],[0,D]],{code:'P'+side,name:'Peau '+(el.faceN?el.faceN[side]:side),mat:'PEAU',t:cp,kind:'peau',h,c,box:side==='A'?box(0,Lx,0,D,0,cp):box(0,Lx,0,D,T-cp,T)});}
+    // fond de rainure LED (CP 15, logé dans les encoches des nervures)
+    if(G){const pts=[G.u0,...joints.filter(x=>x>G.u0&&x<G.u1),G.u1];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],c=[];
+        for(const [u,d] of G.holes||[])if(u>a+15&&u<b-15)c.push({u:u-a,v:30,r:d/2});
+        const w0=G.side==='A'?cp+12:T-cp-27;put(el,[[0,0],[b-a,0],[b-a,60],[0,60]],{code:'FR'+(pts.length>2?i+1:''),name:'Fond de rainure LED',kind:'fond',c,box:box(a,b,D/2-30,D/2+30,w0,w0+15)});}}
+    // blocs de vérin (traverse) : 2 épaisseurs sous la peau du dessus
+    (el.verins||[]).forEach((u,i)=>{for(const l of [0,1])put(el,[[0,0],[100,0],[100,60],[0,60]],{code:'BV'+(i+1)+'abc'[l],name:'Bloc verin M10',kind:'bloc',c:[{u:25,v:30,r:7},{u:75,v:30,r:3.5}],box:box(u-50,u+50,D/2-30,D/2+30,T-cp-30+15*l,T-cp-15+15*l)});});
+    els.push(el);return el;}
+  const mapH=(x0,z0)=>(u0,u1,v0,v1,w0,w1)=>[x0+u0,v0,z0+w0,x0+u1,v1,z0+w1];
+  const mapV=x0=>(u0,u1,v0,v1,w0,w1)=>[x0+w0,v0,T+u0,x0+w1,v1,T+u1];
+  const xs=Y.V.map(v=>v.k==='M1'?e:v.k==='M2'?L-e:v.x0+T/2);// axe des vis verticaux / socle-traverse
+  const scr=xs.flatMap(x=>[[x,50,6],[x,D-50,6]]);hw.vis110+=scr.length*2;
+  // socle
+  elem({k:'S',nom:'Socle',Lx:L,map:mapH(0,0),dbl:xs,holes:{A:scr},faceN:{A:'dessous',B:'dessus'}});
+  // traverse : rainure LED dessous sur la zone des lames, 2 vérins + 2 vis plafond, passage de câble vers le montant éclairé
+  const gM=Y.V.find(v=>v.k===Y.grvM),cabB=Y.cD?37.5:C-37.5,cabX=gM.x0+cp+cabB;
+  const tr={k:'T',nom:'Traverse',Lx:L,map:mapH(0,H-T),dbl:xs,faceN:{A:'dessous',B:'dessus'},cab:{b:50}};
+  let ver=[];
+  if(P.led){tr.grv={side:'A',u0:Y.z0,u1:Y.z1,holes:[]};
+    // positions des vérins : dans les vides entre nervures de la zone éclairée
+    const pre=slots(L,xs,P.pas,Lmax).S;const free=[];for(let i=0;i<pre.length-1;i++){const a=pre[i].c+pre[i].t/2,b=pre[i+1].c-pre[i+1].t/2;const a2=Math.max(a,Y.z0),b2=Math.min(b,Y.z1);if(b2-a2>=120)free.push([a2,b2]);}
+    const pick=t=>{let bi=-1,bd=1e9;free.forEach((f,i)=>{const d=Math.abs((f[0]+f[1])/2-t);if(d<bd&&!ver.some(v=>v.i===i)){bd=d;bi=i;}});if(bi>=0)ver.push({i:bi,u:(free[bi][0]+free[bi][1])/2});};
+    pick(Y.z0+0.2*Y.W);pick(Y.z1-0.2*Y.W);ver=ver.map(v=>v.u).sort((a,b)=>a-b);
+    if(ver.length<2)W.push('Vérins : pas assez de place entre les nervures de la traverse.');
+    tr.verins=ver;tr.grv.holes=[...ver.flatMap(u=>[[u-25,25],[u+25,25]]),[Y.cD?Y.z1-20:Y.z0+20,10]];
+    hw.verin=ver.length;hw.insert=ver.length;hw.vis80=ver.length;hw.chev=ver.length;}
+  else W.push('Sans éclairage : vérins et vis plafond à poser par le dessus avant la pose (pas de rainure d accès).');
+  tr.holes={B:[...scr,...ver.flatMap(u=>[[u-25,D/2,12],[u+25,D/2,7]])],A:P.led?[[cabX,D/2,20]]:[]};
+  elem(tr);
+  // montants et lames
+  const eZ=Y.E.map(s=>s.z0+T/2-T);// axe des étagères dans le repère du montant (u = z − T)
+  for(const v of Y.V){const el={k:v.k,nom:v.nom,Lx:Hv,map:mapV(v.x0),faceN:{A:'gauche',B:'droite'},holes:{}};
+    const nich=v.k==='MN'||v.k===Y.grvM;if(nich){el.dbl=eZ;const out=v.k==='MN'?(Y.cD?'A':'B'):(Y.cD?'B':'A');el.holes[out]=eZ.flatMap(u=>[[u,50,6],[u,D-50,6]]);hw.vis110+=eZ.length*2;}
+    if(v.k===Y.grvM&&P.led){el.grv={side:Y.cD?'A':'B',u0:10,u1:Hv-10};el.cab={b:cabB,end:1};}
+    elem(el);}
+  // étagères
+  for(const s of Y.E)elem({k:s.k,nom:s.nom,Lx:P.col,map:mapH(s.x0,s.z0),faceN:{A:'dessous',B:'dessus'}});
+  // contrôles : rigidité (nervure garde 60 %), aboutage, pièces trop longues
+  for(const p of parts)if(p.kind==='rail'&&p.L>Lmax+0.5)W.push(p.id+' : rail plus long que le panneau.');
+  const led=P.led?{h:(Y.z1-Y.z0)/1000,v:(Hv-20)/1000}:{h:0,v:0};
+  const surf=els.reduce((s,el)=>s+2*el.Lx*(D+T),0)/1e6;// placage : 2 faces + 2 chants de chaque élément
+  const kg=parts.reduce((s,p)=>{const b=p.box;const vol=(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2])/1e9;return s+vol*(p.mat==='PEAU'?650:600);},0);
+  return {P,Y,parts,els,W,hw,led,surf,kg,ver,cabX,xs};}
+// nervures d'un élément : blocs doubles aux abouts, nervures doubles aux appuis (dbl), aboutage des rails sur une nervure double, nervures simples (écart ≤ pas)
+function slots(Lx,dbl,pas,Lmax){const e=15;let S=[{c:e,t:2*e,end:1},{c:Lx-e,t:2*e,end:1}];
+  for(const c of dbl)if(!S.some(s=>Math.abs(s.c-c)<s.t/2+e+5))S.push({c,t:2*e});
+  const joints=[];if(Lx>Lmax){let best=S.filter(s=>!s.end&&s.c>Lx-Lmax+e&&s.c<Lmax-e).sort((a,b)=>Math.abs(a.c-Lx/2)-Math.abs(b.c-Lx/2))[0];
+    if(!best){let c=Lx/2;for(let k=0;k<40&&S.some(s=>Math.abs(s.c-c)<s.t/2+e+5);k++)c+=(k%2?-1:1)*(k+1)*10;best={c,t:2*e,jt:1};S.push(best);}joints.push(best.c);}
+  S.sort((a,b)=>a.c-b.c);const S2=[];for(let i=0;i<S.length;i++){S2.push(S[i]);if(i<S.length-1){const g=S[i+1].c-S[i].c,n=Math.ceil(g/pas-1e-9)-1;for(let k=1;k<=n;k++)S2.push({c:S[i].c+g*k/(n+1),t:e});}}
+  return {S:S2,joints};}
+// ---------- calepinage (MaxRects, rotation 90°) ----------
+const bboxOf=o=>{let a=1e18,b=1e18,c=-1e18,d=-1e18;for(const q of o){a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1]);}return [a,b,c,d];};
+function nest(parts,P){const out={};for(const mat of ['CP','PEAU']){const SL=mat==='CP'?P.SL:P.SL2,SW=mat==='CP'?P.SW:P.SW2,g=mat==='CP'?P.sp:P.sp2,BW=SL-2*P.mg+g,BH=SW-2*P.mg+g;
+    const all=parts.filter(x=>x.mat===mat).map(x=>{const b=bboxOf(x.o);return {pa:x,w:b[2]-b[0]+g,h:b[3]-b[1]+g,b};}),big=[];
+    const items0=all.filter(it=>{if((it.w<=BW&&it.h<=BH)||(it.h<=BW&&it.w<=BH))return true;big.push(it.pa.id);return false;});
+    const ORD=[(a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h,(a,b)=>b.w*b.h-a.w*a.h,(a,b)=>Math.min(b.w,b.h)-Math.min(a.w,a.h)||b.w*b.h-a.w*a.h,(a,b)=>(b.w+b.h)-(a.w+a.h)];
+    const SC=[(f,w,h)=>Math.min(f.w-w,f.h-h),(f,w,h)=>f.w*f.h-w*h,(f,w,h)=>f.y*1e4+f.x,(f,w,h)=>Math.max(f.w-w,f.h-h)];
+    const run=(ord,sc)=>{const items=items0.slice().sort(ord),sheets=[];
+      for(const it of items){let best=null;sheets.forEach((sh,si)=>{if(best&&best.si<si)return;for(const f of sh.free)for(const rot of [0,1]){const w=rot?it.h:it.w,h=rot?it.w:it.h;if(w>f.w+1e-6||h>f.h+1e-6)continue;const v=sc(f,w,h);if(!best||si<best.si||(si===best.si&&v<best.sc))best={si,f,w,h,rot,sc:v,x:f.x,y:f.y};}});
+        if(!best){sheets.push({free:[{x:0,y:0,w:BW,h:BH}],items:[]});const f=sheets.at(-1).free[0];for(const rot of [0,1]){const w=rot?it.h:it.w,h=rot?it.w:it.h;if(w<=f.w&&h<=f.h){best={si:sheets.length-1,f,w,h,rot,x:0,y:0};break;}}}
+        const sh=sheets[best.si];sh.items.push({pa:it.pa,x:best.x,y:best.y,rot:best.rot,b:it.b,w:best.w,h:best.h});
+        const r={x:best.x,y:best.y,w:best.w,h:best.h},nf=[];for(const f of sh.free){if(r.x>=f.x+f.w||r.x+r.w<=f.x||r.y>=f.y+f.h||r.y+r.h<=f.y){nf.push(f);continue;}
+          if(r.x>f.x)nf.push({x:f.x,y:f.y,w:r.x-f.x,h:f.h});if(r.x+r.w<f.x+f.w)nf.push({x:r.x+r.w,y:f.y,w:f.x+f.w-r.x-r.w,h:f.h});if(r.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});if(r.y+r.h<f.y+f.h)nf.push({x:f.x,y:r.y+r.h,w:f.w,h:f.y+f.h-r.y-r.h});}
+        sh.free=nf.filter((a,i)=>!nf.some((b,k)=>k!==i&&a.x>=b.x&&a.y>=b.y&&a.x+a.w<=b.x+b.w&&a.y+a.h<=b.y+b.h&&(k<i||a.x!==b.x||a.y!==b.y||a.w!==b.w||a.h!==b.h)));}
+      const last=sheets.length?sheets.at(-1).items.reduce((t,x)=>t+x.w*x.h,0):0;return {sheets,k:sheets.length*1e9+last};};
+    let best=null;for(const o of ORD)for(const c of SC){const r=run(o,c);if(!best||r.k<best.k)best=r;}
+    let sd=12345;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let t=0;t<60&&best;t++){const key=new Map(items0.map(it=>[it,Math.max(it.w,it.h)*(0.75+0.5*rnd())]));const r=run((a,b)=>key.get(b)-key.get(a),SC[t%SC.length]);if(r.k<best.k)best=r;}
+    out[mat]={SL,SW,sheets:best?best.sheets.map(s=>s.items):[],big};}
+  return out;}
+function toSheet(it,P,pts){const b=it.b,m=P.mg;return pts.map(([u,v])=>{const x=u-b[0],y=v-b[1];return it.rot?[m+it.x+(b[3]-b[1])-y,m+it.y+x]:[m+it.x+x,m+it.y+y];});}
+const circ=(cx,cy,r)=>Array.from({length:36},(_,k)=>[cx+r*Math.cos(k*Math.PI/18),cy+r*Math.sin(k*Math.PI/18)]);
+function dxf(N,P){const L=[],e=(...a)=>a.forEach(v=>L.push(String(v))),poly=(pts,lay)=>{e(0,'POLYLINE',8,lay,66,1,70,1,10,'0.0',20,'0.0',30,'0.0');for(const [x,y] of pts)e(0,'VERTEX',8,lay,10,x.toFixed(3),20,y.toFixed(3),30,'0.0');e(0,'SEQEND',8,lay);};
+  const sheets=[],pieces=[];let k=0,X0=0;e(0,'SECTION',2,'ENTITIES');
+  for(const mat of ['CP','PEAU']){const n=N[mat];if(!n)continue;n.sheets.forEach(items=>{const ox=X0;X0+=n.SL+200;poly([[ox,0],[ox+n.SL,0],[ox+n.SL,n.SW],[ox,n.SW]],'STOCK_NO_CUT');
+      for(const it of items){const pa=it.pa,S=q=>toSheet(it,P,q).map(([x,y])=>[ox+x,y]),o=S(pa.o);poly(o,'CUT_OUTER');
+        for(const h of pa.h)poly(S(h),'CUT_INNER_THROUGH');for(const c of pa.c)poly(S(circ(c.u,c.v,c.r)),'TROU_D'+Math.round(2*c.r));
+        const bb=bboxOf(o);pieces.push({s:k,x:bb[0]-ox,y:bb[1],ref:pa.id,name:pa.name,w:bb[2]-bb[0],h:bb[3]-bb[1],t:pa.t,unit:pa.unit});}
+      sheets.push({t:mat==='CP'?P.e:P.cp,name:mat==='CP'?'CP '+P.e:'CP '+P.cp+' peaux',pre:mat==='CP'?'D':'C'});k++;});}
+  e(0,'ENDSEC',0,'EOF');return {dxf:L.join('\r\n')+'\r\n',sheets,pieces};}
+// ---------- coût et prix ----------
+const CACHE=new Map();
+function calc(m){const k=sig(m);if(CACHE.has(k))return CACHE.get(k);const R=build(params(m)),N=nest(R.parts,R.P);const r={R,N,cost:cost(R,N)};CACHE.set(k,r);if(CACHE.size>20)CACHE.delete(CACHE.keys().next().value);return r;}
+function cost(R,N){const p=R.P.pr,nC=N.CP.sheets.length,nP=N.PEAU.sheets.length,k=R.surf/9.5,ml=R.led.h+R.led.v;
+  const rows=[['CP 15 ('+nC+' pl.)',nC*p.pCP],['CP 3 ('+nP+' pl.)',nP*p.pCP3],['Découpe CNC ('+(nC+nP)+' panneaux)',(nC+nP)*p.pDec],['Placage ('+String(Math.round(R.surf*10)/10).replace('.',',')+' m²)',R.surf*p.pPlac],
+    ['Main d’œuvre placage',p.moPlac*k],['Vernis',p.vern*k],['Colles',p.colle],...(R.P.led?[['Éclairage LED ('+String(Math.round(ml*10)/10).replace('.',',')+' m)',ml*(p.ledR+p.ledP)+p.alim]]:[]),['Quincaillerie (vis, vérins, inserts)',p.quinc]];
+  const atelier=rows.reduce((s,r)=>s+r[1],0),pose=p.pose+p.transp,rev=atelier+pose,vente=Math.round(rev*p.coef/50)*50;
+  return {rows,atelier,pose,rev,vente};}
+const prix=m=>check(m).length?0:calc(m).cost.vente;
+// ---------- croquis (primitives → SVG ou PDF), cotes en cm ----------
+function prims(P,R,opt){const Y=R?R.Y:lay(P),{T,Hv}=Y,{L,H,D}=P,G=[],o=opt||{};
+  const rect=(x,y,w,h,f,s,lw,dash)=>G.push({t:'r',x,y,w,h,f,s:s||'#222',lw:lw||0.6,dash});
+  const line=(x1,y1,x2,y2,s,lw,dash)=>G.push({t:'l',x1,y1,x2,y2,s:s||'#222',lw:lw||0.5,dash});
+  const text=(x,y,s,sz,al,b,c,rot)=>G.push({t:'tx',x,y,s,sz:sz||60,al:al||'middle',b,c:c||'#111',rot});
+  const dim=(x1,y1,x2,y2,off,txt,sz)=>{const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l,a=[x1+nx*off,y1+ny*off],b=[x2+nx*off,y2+ny*off];
+    line(x1,y1,a[0]+nx*20*Math.sign(off),a[1]+ny*20*Math.sign(off),'#1f5f8b',0.3);line(x2,y2,b[0]+nx*20*Math.sign(off),b[1]+ny*20*Math.sign(off),'#1f5f8b',0.3);line(a[0],a[1],b[0],b[1],'#1f5f8b',0.4);
+    const tk=14;for(const q of [a,b])line(q[0]-tk,q[1]-tk,q[0]+tk,q[1]+tk,'#1f5f8b',0.6);
+    const vert=Math.abs(dy)>Math.abs(dx),m=[(a[0]+b[0])/2+nx*Math.sign(off)*(vert?18:22),(a[1]+b[1])/2+ny*Math.sign(off)*(vert?18:22)];text(m[0],m[1],txt==null?cm(l):txt,sz||(o.sz||70),'middle',1,'#1f5f8b',vert?-90:0);};
+  const WOOD='#e9d3b0',E=Y.E;
+  return {G,rect,line,text,dim,WOOD,Y,T,Hv};}
+function front(P,R,opt){const K=prims(P,R,opt),{G,rect,line,text,dim,WOOD,Y,T,Hv}=K,{L,H,D}=P,o=opt||{};
+  line(-150,0,L+150,0,'#555',0.8);line(-150,P.HSP,L+150,P.HSP,'#555',0.8,1);// sol, plafond
+  rect(0,0,L,T,WOOD);rect(0,H-T,L,T,WOOD);for(const v of Y.V)rect(v.x0,T,T,Hv,WOOD);for(const s of Y.E)rect(s.x0,s.z0,P.col,T,WOOD);
+  if(P.led){line(Y.z0,H-T+4,Y.z1,H-T+4,'#e0a800',2.4);const m=Y.V.find(v=>v.k===Y.grvM),x=Y.cD?m.x0+4:m.x0+T-4;line(x,T+10,x,H-T-10,'#e0a800',2.4);}
+  if(o.rep!==false){const sz=Math.max(45,Math.min(70,T*0.7));text(L/2,T/2-sz*0.35,'S',sz,'middle',1);text(L/2,H-T/2-sz*0.35,'T',sz,'middle',1);for(const v of Y.V)text(v.x0+T/2,T+Hv/2,v.k,sz,'middle',1,'#111',-90);for(const s of Y.E)text(s.x0+P.col/2,s.z0+T/2-sz*0.35,s.k,sz,'middle',1);}
+  // cotes
+  dim(0,0,L,0,-170);dim(0,0,0,H,170);dim(L,H,L,P.HSP,-170,null,55);
+  const xs=[0];for(const v of Y.V){xs.push(v.x0,v.x0+T);}xs.push(L);const ux=[...new Set(xs.map(x=>Math.round(x*10)/10))].sort((a,b)=>a-b);
+  for(let i=0;i<ux.length-1;i++)if(ux[i+1]-ux[i]>1)dim(ux[i],H,ux[i+1],H,110,null,52);
+  const nx=Y.cD?L:0,zs=[0,T];for(const s of Y.E)zs.push(s.z0,s.z0+T);zs.push(H-T,H);for(let i=0;i<zs.length-1;i++)dim(nx,zs[i],nx,zs[i+1],Y.cD?-110:110,null,52);
+  return G;}
+function svgOf(G,W0,H0){let b=[1e9,1e9,-1e9,-1e9];for(const p of G){const pts=p.t==='r'?[[p.x,p.y],[p.x+p.w,p.y+p.h]]:p.t==='l'?[[p.x1,p.y1],[p.x2,p.y2]]:[[p.x-80,p.y-40],[p.x+80,p.y+80]];for(const [x,y] of pts){b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y);}}
+  const pad=40,vw=b[2]-b[0]+2*pad,vh=b[3]-b[1]+2*pad,X=x=>x-b[0]+pad,Yf=y=>b[3]-y+pad;
+  const s=[`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw.toFixed(0)} ${vh.toFixed(0)}"${W0?` width="${W0}" height="${H0}"`:''} style="background:#fff;font-family:Barlow Semi Condensed,Arial,sans-serif">`];
+  for(const p of G){if(p.t==='r')s.push(`<rect x="${X(p.x).toFixed(1)}" y="${Yf(p.y+p.h).toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" fill="${p.f||'none'}" stroke="${p.s}" stroke-width="${p.lw*4}"${p.dash?' stroke-dasharray="30 18"':''}/>`);
+    else if(p.t==='l')s.push(`<line x1="${X(p.x1).toFixed(1)}" y1="${Yf(p.y1).toFixed(1)}" x2="${X(p.x2).toFixed(1)}" y2="${Yf(p.y2).toFixed(1)}" stroke="${p.s}" stroke-width="${p.lw*4}"${p.dash?' stroke-dasharray="30 18"':''}/>`);
+    else{const x=X(p.x),y=Yf(p.y);s.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${p.sz}" text-anchor="${p.al}" fill="${p.c}"${p.b?' font-weight="700"':''}${p.rot?` transform="rotate(${p.rot} ${x.toFixed(1)} ${y.toFixed(1)})"`:''}>${esc1(p.s)}</text>`);}}
+  return s.join('')+'</svg>';}
+const svg=m=>svgOf(front(params(m),check(m).length?null:calc(m).R));
+// rendu PDF des primitives dans un cadre (mm)
+function pdfDraw(doc,G,fx,fy,fw,fh){let b=[1e9,1e9,-1e9,-1e9];for(const p of G){const pts=p.t==='r'?[[p.x,p.y],[p.x+p.w,p.y+p.h]]:p.t==='l'?[[p.x1,p.y1],[p.x2,p.y2]]:[[p.x-60,p.y-30],[p.x+60,p.y+60]];for(const [x,y] of pts){b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y);}}
+  const sc=Math.min(fw/(b[2]-b[0]),fh/(b[3]-b[1])),ox=fx+(fw-(b[2]-b[0])*sc)/2,oy=fy+(fh-(b[3]-b[1])*sc)/2,X=x=>ox+(x-b[0])*sc,Yf=y=>oy+(b[3]-y)*sc;
+  const col=h=>{const v=parseInt(h.slice(1),16);return h.length===4?[...h.slice(1)].map(c=>parseInt(c+c,16)):[v>>16&255,v>>8&255,v&255];};
+  for(const p of G){doc.setLineDashPattern(p.dash?[2,1.2]:[],0);
+    if(p.t==='r'){doc.setDrawColor(...col(p.s));doc.setLineWidth(p.lw*0.35);if(p.f){doc.setFillColor(...col(p.f));doc.rect(X(p.x),Yf(p.y+p.h),p.w*sc,p.h*sc,'FD');}else doc.rect(X(p.x),Yf(p.y+p.h),p.w*sc,p.h*sc);}
+    else if(p.t==='l'){doc.setDrawColor(...col(p.s));doc.setLineWidth(p.lw*0.35);doc.line(X(p.x1),Yf(p.y1),X(p.x2),Yf(p.y2));}
+    else{doc.setTextColor(...col(p.c));doc.setFont('helvetica',p.b?'bold':'normal');doc.setFontSize(Math.max(5,Math.min(14,p.sz*sc*2.6)));const op={align:p.al==='middle'?'center':p.al==='end'?'right':'left'};if(p.rot)op.angle=-p.rot;doc.text(String(p.s).normalize('NFD').replace(/[̀-ͯ]/g,''),X(p.x),Yf(p.y),op);}}
+  doc.setLineDashPattern([],0);doc.setTextColor(0);}
+// constitution d'un élément : bande à l'échelle + positions des nervures (cotes cumulées en cm) + coupe
+function stripG(el,P){const K=prims(P,null,{sz:44}),{G,rect,line,text,dim}=K,D=P.D,Lx=el.Lx,e=P.e;
+  const K2=Lx;rect(0,0,Lx,D,'#f6efe2','#222',0.5);rect(0,0,Lx,e,'#e2c79a');rect(0,D-e,Lx,e,'#e2c79a');
+  for(const s of el.S)rect(s.c-s.t/2,e,s.t,D-2*e,s.t>e+1?'#b98d4f':'#d8b682','#222',0.3);
+  if(el.grv){line(el.grv.u0,D/2,el.grv.u1,D/2,'#e0a800',1.6);}
+  for(const p of el.parts.filter(p=>p.kind==='bloc'))rect(p.box[0]-(el.k==='T'?0:0),D/2-30,100,60,'#8a6a3a');
+  for(const s of el.S)G.push({t:'tx',x:s.c+9,y:D+30,s:cm(s.c),sz:34,al:'start',b:0,c:'#1f5f8b',rot:-90});line(0,D,0,D+150,'#1f5f8b',0.4);
+  dim(0,0,Lx,0,-50,null,40);dim(Lx,0,Lx,D,-50,null,36);return G;}
+function sectionG(P){const K=prims(P,null,{sz:30}),{G,rect,dim}=K,{D,e,cp,ep:T}=P,C=T-2*cp;
+  rect(0,0,D,cp,'#f2e6cf');rect(0,T-cp,D,cp,'#f2e6cf');rect(0,cp,e,C,'#e2c79a');rect(D-e,cp,e,C,'#e2c79a');rect(e,cp,D-2*e,C,'#fbf7ef','#bbb',0.3,1);
+  dim(0,0,D,0,-28,null,26);dim(0,T,e,T,22,null,20);dim(D,0,D,T,-30,null,24);dim(0,cp,0,T-cp,30,null,22);dim(D+60,T-cp,D+60,T,-1,null,18);return G;}
+function poseG(P,R){const K=prims(P,R,{sz:70}),{G,rect,line,text,dim,WOOD}=K,{H,D,HSP}=P,dg=Math.hypot(H,D);
+  line(-1400,0,500,0,'#555',0.8);line(-1400,HSP,500,HSP,'#555',0.8,1);
+  const rot=(x,y,t)=>[x*Math.cos(t)-y*Math.sin(t),x*Math.sin(t)+y*Math.cos(t)];
+  for(const t of [1.2,0.55]){const c=[[0,0],[D,0],[D,H],[0,H]].map(q=>rot(q[0],q[1],t));for(let i=0;i<4;i++)line(c[i][0],c[i][1],c[(i+1)%4][0],c[(i+1)%4][1],'#999',0.6,1);}
+  const a0=Math.atan2(H,D),pts=[];for(let k=0;k<=24;k++){const t=a0+(Math.PI/2+0.25-a0)*k/24;pts.push([dg*Math.cos(t),dg*Math.sin(t)]);}for(let k=0;k<pts.length-1;k++)line(pts[k][0],pts[k][1],pts[k+1][0],pts[k+1][1],'#c0392b',0.6,1);
+  rect(0,0,D,H,WOOD);line(0,0,D,H,'#c0392b',0.6);dim(0,0,D,H,-70,cm(dg),50);dim(380,0,380,HSP,-60,null,55);dim(0,0,D,0,-80,null,50);
+  text(-700,HSP+60,'1',90,'middle',1,'#1f5f8b');return G;}
+function verinG(P,R){const K=prims(P,R,{sz:30}),{G,rect,line,text,dim,WOOD}=K,{D,cp,ep:T,HSP,H}=P,j=HSP-H;
+  // coupe de la traverse au droit d'un vérin (profondeur en X, hauteur en Y)
+  line(-80,T+j,D+80,T+j,'#555',1);rect(0,0,D,T,WOOD);rect(D/2-30,T-cp-30,60,30,'#8a6a3a');rect(D/2-10,-2,20,cp+12,'#fff8d8','#e0a800',0.8);
+  rect(D/2-5,T-cp-40,10,T-cp+40-(T-cp-40)+j-6,'#9aa');rect(D/2-22,T+j-8,44,8,'#555');line(D/2,-120,D/2,-12,'#1f5f8b',1.2);line(D/2-12,-30,D/2,-12,'#1f5f8b',1.2);line(D/2+12,-30,D/2,-12,'#1f5f8b',1.2);
+  dim(D+10,T,D+10,T+j,-40,null,30);dim(0,0,D,0,-60,null,30);text(-60,T/2,'T',40,'end',1);text(D/2,-170,'2',60,'middle',1,'#1f5f8b');return G;}
+// ---------- notice PDF (croquis cotés en cm, sans texte) ----------
+function noticePdf(R,meta){const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),P=R.P,san=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7e]/g,' ');
+  const head=(t,n)=>{doc.setFillColor(31,95,139);doc.rect(0,0,297,11,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(san(t),8,7.6);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(san(meta)+'   '+n,289,7.6,{align:'right'});doc.setTextColor(0);};
+  // 1 vue de face
+  const groups=[];for(const el of R.els){const k=el.Lx.toFixed(1)+'|'+el.S.map(s=>s.c.toFixed(1)+':'+s.t).join(',')+'|'+(el.grv?1:0)+'|'+(el.verins||[]).join(',');const g=groups.find(x=>x.k===k);if(g)g.l.push(el);else groups.push({k,l:[el]});}
+  const NP=3+Math.ceil(groups.length/6);head('SEPARATION - VUE DE FACE (cm)','1/'+NP);pdfDraw(doc,front(P,R),10,15,200,188);
+  doc.setFontSize(9);doc.setFont('helvetica','bold');let y=24;const kv=(k,v)=>{doc.setFont('helvetica','bold');doc.text(san(k),218,y);doc.setFont('helvetica','normal');doc.text(san(v),252,y);y+=6;};
+  kv('H','  '+cm(P.H));kv('HSP',cm(P.HSP));kv('L',cm(P.L));kv('P',cm(P.D));kv('Ep.',cm(P.ep));kv('',' ');kv('CP 15',P.e+' mm');kv('CP 3',P.cp+' mm');kv('kg','~ '+Math.round(R.kg));
+  pdfDraw(doc,sectionG(P),222,90,60,40);
+  // 2 constitution des éléments (positions des nervures, cumulées depuis la gauche / le bas)
+  const per=6,np=3+Math.ceil(groups.length/per);let pg=2,row=0;doc.addPage();head('NOYAUX : RAILS + NERVURES (cm)',pg+'/'+np);
+  groups.forEach((g,i)=>{if(row===per){doc.addPage();row=0;pg++;head('NOYAUX : RAILS + NERVURES (cm)',pg+'/'+np);}
+    const el=g.l[0],yy=14+row*32;pdfDraw(doc,stripG(el,P),24,yy,262,30);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(san(g.l.map(x=>x.k).join(' ')),6,yy+22);if(g.l.length>1){doc.setFontSize(9);doc.text('x '+g.l.length,6,yy+27);}row++;});
+  // 3 assemblage atelier : vissage depuis la traverse et le socle, étagères au travers des montants
+  doc.addPage();head('ASSEMBLAGE ATELIER',(NP-1)+'/'+NP);
+  {const G=front(P,R,{rep:true}),add=(x1,y1,x2,y2)=>{G.push({t:'l',x1,y1,x2,y2,s:'#c0392b',lw:1.2});const a=Math.atan2(y2-y1,x2-x1),l=40;for(const d of [2.6,-2.6])G.push({t:'l',x1:x2,y1:y2,x2:x2-l*Math.cos(a+d/6),y2:y2-l*Math.sin(a+d/6),s:'#c0392b',lw:1.2});};
+    const T=P.ep,{H}=P;for(const x of R.xs){add(x,H+130,x,H-T/2);add(x,-130,x,T/2);}
+    for(const s of R.Y.E){const zc=s.z0+T/2,mn=R.Y.V.find(v=>v.k==='MN'),mg=R.Y.V.find(v=>v.k===R.Y.grvM);const a=R.Y.cD?[mn.x0-120,mn.x0+T/2]:[mn.x0+T+120,mn.x0+T/2],b=R.Y.cD?[mg.x0+T+120,mg.x0+T/2]:[mg.x0-120,mg.x0+T/2];add(a[0],zc,a[1],zc);add(b[0],zc,b[1],zc);}
+    G.push({t:'tx',x:-260,y:H,s:'6 x 110',sz:50,al:'middle',b:1,c:'#c0392b'});pdfDraw(doc,G,10,15,190,188);
+    // ordre : 1 noyaux + peaux  2 socle + montants + lames  3 étagères  4 traverse  5 placage + vernis
+    const steps=[['1','S T M L E'],['2','S + M + L'],['3','E'],['4','T'],['5','PLACAGE + VERNIS']];doc.setFontSize(13);steps.forEach(([n,t],i)=>{doc.setFillColor(31,95,139);doc.circle(214,30+i*16,5,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.text(n,214,32.2+i*16,{align:'center'});doc.setTextColor(0);doc.setFontSize(11);doc.text(san(t),223,32+i*16);doc.setFontSize(13);});
+    doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(san('Vis 6 x 110 : '+R.hw.vis110),210,118);}
+  // 4 pose
+  doc.addPage();head('POSE',NP+'/'+NP);pdfDraw(doc,poseG(P,R),8,18,140,180);pdfDraw(doc,verinG(P,R),160,18,128,110);
+  if(P.led){doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text(san('2 x verin M10 + 2 x vis 6 x 80'),224,140,{align:'center'});}
+  {const G=[];const j=P.HSP-P.H;G.push({t:'r',x:0,y:0,w:600,h:P.ep,f:'#e9d3b0',s:'#222',lw:0.6},{t:'l',x1:-60,y1:P.ep+j,x2:660,y2:P.ep+j,s:'#555',lw:1},{t:'r',x:0,y:P.ep,w:600,h:j,f:'#cfd8dc',s:'#90a4ae',lw:0.3});
+    pdfDraw(doc,G,180,150,90,30);doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text(san('3   joint '+cm(j)+' cm'),225,192,{align:'center'});}
+  return (window.__apaMark&&window.__apaMark(doc),doc.output('blob'));}
+// ---------- liste d'achats ----------
+function achats(R,N){const p=R.P.pr,nC=N.CP.sheets.length,nP=N.PEAU.sheets.length,hw=R.hw,ml=R.led.h+R.led.v,k=R.surf/9.5,r1=v=>Math.round(v*10)/10;
+  const out=[['Panneaux',[{l:'Contreplaqué CP 15',d:'2440 x 1220',q:nC,u:'pl.',p:p.pCP},{l:'Contreplaqué CP 3 (peaux)',d:'3000 x 1220',q:nP,u:'pl.',p:p.pCP3},{l:'Découpe CNC',d:'',q:nC+nP,u:'pan.',p:p.pDec}]],
+    ['Placage et finition',[{l:'Placage bois (+10 % chutes)',d:'',q:r1(R.surf*1.1),u:'m²',p:p.pPlac/1.1},{l:'Main d’œuvre placage',d:'',q:1,u:'forfait',p:Math.round(p.moPlac*k)},{l:'Vernis',d:'',q:1,u:'forfait',p:Math.round(p.vern*k)},{l:'Colles (vinylique, contact)',d:'',q:1,u:'lot',p:p.colle}]],
+    ...(R.P.led?[['Éclairage',[{l:'Ruban LED',d:'',q:r1(ml),u:'m',p:p.ledR},{l:'Profilé aluminium encastré + diffuseur',d:'largeur 17 à 20',q:r1(ml),u:'m',p:p.ledP},{l:'Alimentation LED + câble',d:'',q:1,u:'pce',p:p.alim}]]]:[]),
+    ['Quincaillerie',[{l:'Vis tête fraisée 6 x 110',d:'',q:hw.vis110,u:'pce',p:0},...(hw.verin?[{l:'Vérin M10 à patin feutre pivotant',d:'',q:hw.verin,u:'pce',p:0},{l:'Insert à visser M10',d:'',q:hw.insert,u:'pce',p:0},{l:'Vis 6 x 80 + cheville Ø 8 (plafond)',d:'',q:hw.vis80,u:'pce',p:0}]:[]),{l:'Mastic / joint plafond',d:'',q:1,u:'cart.',p:0},{l:'Forfait quincaillerie',d:'',q:1,u:'',p:p.quinc}]]];
+  return out;}
+// ---------- formulaire ----------
+function render(root,m,o){const ed=o.ed,dis=ed?'':' disabled',errs=check(m),P=params(m),ok=!errs.length,C=ok?calc(m):null;
+  const seg=(k,val,opts)=>`<div class="df-seg">${opts.map(([v,l])=>`<button type="button" data-ss="${k}" data-v="${v}" class="${String(val)===String(v)?'on':''}"${dis}>${l}</button>`).join('')}</div>`;
+  const num=(k,lab,st)=>`<label class="df-n cn-n"><span>${lab}</span><span class="cn-st">${ed&&st?`<button type="button" data-ssd="${k}" data-d="${-st}" aria-label="moins">−</button>`:''}<input type="text" inputmode="decimal" enterkeyhint="done" data-sn="${k}" value="${esc1(m[k]==null?'':m[k])}"${dis}>${ed&&st?`<button type="button" data-ssd="${k}" data-d="${st}" aria-label="plus">+</button>`:''}</span></label>`;
+  const H0=hsp(m),dh=v=>Math.round(v).toLocaleString('fr-FR')+' DH';
+  root.innerHTML=`<div class="df cn">
+   <div class="cn-sum"><span><b>${ok?dh(C.cost.vente):'Prix : cotes à compléter'}</b><small>Séparation ${cm(P.L)} × ${cm(P.D)} × H ${H0?cm(P.H):'?'} · ${P.nl} lame${P.nl>1?'s':''} · ${P.nn} niches ${P.cote==='D'?'à droite':'à gauche'}${P.led?' · LED':''}</small></span>${o.action?`<button type="button" class="cn-act" data-sact="1"${o.action.disabled||!ok?' disabled':''}>${esc1(o.action.label)}</button>`:''}</div>
+   ${errs.length?`<p class="df-msg ko cn-err">${errs.map(esc1).join('<br>')}</p>`:''}
+   <section class="df-wide"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img src="${IMG}" alt="" style="width:120px;aspect-ratio:3/4;object-fit:cover;border-radius:8px"><span style="flex:1;min-width:160px"><b style="font-size:16px">Séparation 1 · lames + niches</b><br><small class="muted">Noyaux CP 15 + peaux CP 3, épaisseur uniforme ${cm(P.ep)} cm, plaqué et verni à l’atelier, livrée montée. Pose sans fixation au sol : vérins + 2 vis au plafond par la rainure LED.</small></span></div></section>
+   <section><h4>1 · Hauteur sous plafond <small>3 mesures, cm</small></h4><div class="df-inline cn-g">${num('h1','Gauche')}${num('h2','Milieu')}${num('h3','Droite')}</div>
+     <p class="muted" style="margin:6px 0 0">${H0?`Mini ${cm(H0*10)} cm → séparation ${cm(P.H)} cm (joint ${cm(n0(m.jh)*10)} cm). Basculée sur chant : diagonale ${cm(Math.hypot(P.H,P.D))} cm.`:'La plus petite mesure moins le joint donne la hauteur.'}</p></section>
+   <section><h4>2 · Cotes <small>cm</small></h4><div class="df-inline cn-g">${num('L','Largeur',5)}${num('D','Profondeur',1)}${num('ep','Épaisseur',0.5)}${num('jh','Joint plafond',0.5)}</div></section>
+   <section><h4>3 · Composition</h4><div class="cn-lab">Niches</div>${seg('cote',P.cote,[['G','À gauche'],['D','À droite']])}
+     <div class="df-inline cn-g" style="margin-top:6px">${num('nl','Lames',1)}${num('nn','Niches',1)}${num('col','Largeur niches',1)}${num('pas','Écart nervures maxi',5)}</div>
+     <div class="cn-lab">Éclairage LED (rainure sous la traverse + côté niches)</div>${seg('led',P.led,[[1,'Oui'],[0,'Non']])}
+     ${ok?`<p class="muted" style="margin:6px 0 0">Jour entre lames ${cm(C.R.Y.g)} cm · niches ${cm(C.R.Y.hn)} cm · ${C.R.parts.length} pièces · ${C.N.CP.sheets.length} pl. CP 15 + ${C.N.PEAU.sheets.length} pl. CP 3 · ~${Math.round(C.R.kg)} kg</p>`:''}</section>
+   <section class="df-wide"><h4>4 · Croquis <small>cm</small></h4><div class="cn-plan">${svg(m)}</div></section>
+   <section class="df-wide"><h4>5 · Prix</h4>${ok?`<table class="df-tab" style="width:100%;border-collapse:collapse">${C.cost.rows.map(r=>`<tr><td>${esc1(r[0])}</td><td style="text-align:right">${dh(r[1])}</td></tr>`).join('')}
+     <tr><td><b>Revient atelier</b></td><td style="text-align:right"><b>${dh(C.cost.atelier)}</b></td></tr><tr><td>Pose + transport</td><td style="text-align:right">${dh(C.cost.pose)}</td></tr><tr><td><b>Revient posé</b></td><td style="text-align:right"><b>${dh(C.cost.rev)}</b></td></tr><tr><td><b>Prix de vente (× ${String(P.pr.coef).replace('.',',')})</b></td><td style="text-align:right"><b>${dh(C.cost.vente)}</b></td></tr></table>`:'<p class="muted">Complète les cotes.</p>'}
+     <details style="margin-top:8px"><summary class="muted">Tarifs (DH)</summary><div class="df-inline cn-g" style="margin-top:6px">${num('pCP','CP 15 / plaque')}${num('pCP3','CP 3 / plaque')}${num('pDec','Découpe / panneau')}${num('pPlac','Placage / m²')}${num('moPlac','MO placage')}${num('vern','Vernis')}${num('colle','Colles')}${num('ledR','Ruban LED / m')}${num('ledP','Profilé / m')}${num('alim','Alimentation')}${num('quinc','Quincaillerie')}${num('pose','Pose')}${num('transp','Transport')}${num('coef','Coefficient')}</div></details></section></div>`;
+  const act=root.querySelector('[data-sact]');if(act&&o.action)act.onclick=()=>o.action.fn();
+  if(!ed)return;
+  root.querySelectorAll('[data-ss]').forEach(b=>b.onclick=()=>{const k=b.dataset.ss;m[k]=k==='cote'?b.dataset.v:+b.dataset.v;o.onChange(k);});
+  root.querySelectorAll('[data-ssd]').forEach(b=>b.onclick=()=>{const k=b.dataset.ssd,v=Math.round((n0(m[k])+Number(b.dataset.d))*10)/10;if(v>=0){m[k]=v;o.onChange(k);}});
+  root.querySelectorAll('[data-sn]').forEach(e=>e.onchange=()=>{const k=e.dataset.sn,s=String(e.value).trim(),v=Number(s.replace(',','.'));if(/^h[123]$/.test(k)&&s===''){m[k]='';}else if(Number.isFinite(v)&&v>=0)m[k]=Math.round(v*100)/100;setTimeout(()=>o.onChange(k),0);});}
+return {DEF,def,params,sig,check,lay,build,nest,dxf,calc,cost,prix,svg,noticePdf,achats,render,front,svgOf,hsp};
+})();
+
+
 /* AlmazarDecor · Lit CP 15 (coffre relevable / sommier sans rangement) + modèles de tête — formulaire vendeur ; calcul et fichiers par le Générateur Lit ALMAZAR v3.27 (gen/lit.html) */
 const LT=(()=>{
 const n0=v=>Number(v)||0,esc1=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),cm=v=>String(Math.round(v*10)/10).replace('.',',');
@@ -16594,6 +16873,49 @@ async function cnGen(a,c){if(SGEN)return;
     SGEN=null;flash('Canapé : '+cn.files.length+' programmes CNC + étiquettes, schéma de montage, socle et liste d’achats déposés dans les étapes · prix '+dh(a2.prix)+'.');}
   catch(err){SGEN=null;flash('Génération impossible : '+(err.message||err),'err');}
   render();}
+/* --- Séparation (claustra) ALMAZAR — générateur intégré dsep.js --- */
+let SPTM=null;
+function spForm(a,c,ed){const busy=SGEN&&SGEN.id===a.id,m=a.sp,errs=SP.check(m),ok=!errs.length,stale=a.gen&&a.gen.sig!==SP.sig(m);
+  return `<div id="sp${a.id}" class="dfw${ed?'':' ro'}" style="margin-top:8px"></div>
+   ${a.prixAuto===false&&ed?`<p class="muted" style="margin:4px 0 0">Prix saisi à la main : ${dh(+a.prix||0)}. <button class="btn sm" data-sppa="${a.id}">Reprendre ${dh(SP.prix(m))}</button></p>`:''}
+   ${ed?`<div class="msg ok" style="margin-top:8px"><b>Dossier de fabrication et programmes CNC</b><br>${a.gen?(stale?'<b class="neg">Modifié depuis la génération du '+fdt(a.gen.at)+' : regénère.</b>':'Généré le '+fdt(a.gen.at)+' — '+a.gen.nf+' fichiers dans les étapes · '+esc(a.gen.info||'')+(a.gen.cnc?'<br>Programmes CNC : '+esc(a.gen.cnc):'')):'Programmes CNC CP 15 (D…) et peaux CP 3 (C…) + étiquettes, croquis cotés en cm (face, noyaux, assemblage atelier, pose), liste d’achats et prix.'}
+     ${a.gen&&a.gen.al&&a.gen.al.length?'<br><span class="neg">'+a.gen.al.map(esc).join(' · ')+'</span>':''}
+     <div class="row" style="margin-top:6px"><button class="btn sm pri" data-spgen="${a.id}" ${SGEN||!ok?'disabled':''}>${a.gen?'Regénérer':'Générer'} le dossier de fabrication</button><span id="sg${a.id}" class="muted">${busy?esc(SGEN.t):(!ok?'Corrige d’abord les cotes.':'')}</span></div></div>`:''}`;}
+function spMount(c,ed){(c.articles||[]).forEach(a=>{if(!a.sp||!$('sp'+a.id))return;
+  const draw=()=>{const el=$('sp'+a.id);if(el)SP.render(el,a.sp,{ed,onChange:ch,action:ed?{label:a.gen?'Regénérer le dossier':'Générer le dossier',disabled:!!SGEN,fn:()=>spGen(a,c)}:null});};
+  const sv=d=>{clearTimeout(SPTM);SPTM=setTimeout(async()=>{const y=window.scrollY;await chSave(c);const f=document.activeElement;if(f&&f.tagName==='INPUT'&&f.closest('#sp'+a.id))return;render();window.scrollTo(0,y);},d);};
+  const ch=()=>{if(a.prixAuto!==false)a.prix=SP.prix(a.sp);draw();if(ed)sv(1000);};draw();});}
+async function spGen(a,c){if(SGEN)return;
+  const m=a.sp,say=t=>{SGEN={id:a.id,t};const el=$('sg'+a.id);if(el)el.textContent=t;},code=c.code.replace(/-/g,'')+'-SP';
+  try{const errs=SP.check(m);if(errs.length)throw new Error(errs.join(' '));clearTimeout(SPTM);await chSave(c);say('Calcul des pièces et calepinage…');await new Promise(r=>setTimeout(r,30));
+    const {R,N}=SP.calc(m),P=R.P,big=[...N.CP.big,...N.PEAU.big];if(big.length)throw new Error('pièce plus grande que le panneau : '+big.join(', '));
+    say('Programmes CNC et étiquettes…');const X=SP.dxf(N,P),info={title:(c.client.nom||'')+' '+c.code+' · '+(a.nom||'Séparation'),client:((c.client.nom||'')+' '+c.code).trim().toUpperCase(),sheets:X.sheets,pieces:X.pieces};
+    const cn=DCNC.build(X.dxf,info),al=[...cn.alerts,...R.W];
+    const lab=cn.labels.length?DCNC.labelsPdf(cn.labels):null,head=c.code+'  '+(c.client.nom||''),not=SP.noticePdf(R,head+' · '+(a.nom||'Séparation'));
+    const note=cn.note+'\r\nSEPARATION — ASSEMBLAGE\r\n1. Noyaux : rails + nervures à mi-bois collés (nervures doubles = blocs de vissage), fonds de rainure LED et blocs de vérin collés, puis peaux CP 3 collées des 2 côtés.\r\n2. Socle + montants + lames : vis 6 x 110 depuis le dessous du socle (trous Ø6 dans la peau).\r\n3. Étagères : vis 6 x 110 au travers des montants (trous Ø6 dans la peau extérieure).\r\n4. Traverse : vis 6 x 110 depuis le dessus. 5. Placage + vernis. Livrée montée.\r\nPOSE : hauteur = plafond mini − joint ; basculer sur le chant ; vérins M10 + 2 vis 6 x 80 au plafond par la rainure LED, puis profilé LED.\r\nVis 6 x 110 : '+R.hw.vis110+(R.hw.verin?' · vérins M10 : '+R.hw.verin+' · vis plafond : '+R.hw.vis80:'')+'\r\n';
+    const files=[...cn.files.map(f=>({nom:code+'/'+f.nom,data:f.data})),{nom:code+'/LISEZMOI.txt',data:note},{nom:code+'/decoupe-calepinage.dxf',data:X.dxf}];if(lab)files.push({nom:code+'/etiquettes-pieces-60x40.pdf',data:new Uint8Array(await lab.arrayBuffer())});
+    files.push({nom:code+'/croquis-separation.pdf',data:new Uint8Array(await not.arrayBuffer())});
+    {const nC=N.CP.sheets.length;for(const [k,pre,SL,SW] of [['CP','D',P.SL,P.SW],['PEAU','C',P.SL2,P.SW2]]){const S=N[k].sheets;if(S.length>1){const L=S.at(-1),f=L.reduce((t,x)=>t+x.w*x.h,0)/(SL*SW);if(f<0.12)al.push('Panneau '+pre+S.length+' presque vide ('+L.length+' pièce'+(L.length>1?'s':'')+') : à découper dans une chute si possible.');}}}
+    const ach=SP.achats(R,N);al.push('Prix à saisir dans la liste d’achats : vis, vérins, inserts.');
+    const achCsv='﻿'+[['Rubrique','Article','Dimensions','Quantité','Unité','Prix unitaire DH','Total DH'],...ach.flatMap(([sec,rows])=>rows.map(r=>[sec,r.l,r.d||'',r.q,r.u||'',r.p?Math.round(r.p*100)/100:'',r.p?Math.round(r.p*r.q):'']))].map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+    const achPdf=DMON.achatsPdf(ach,head+' · '+(a.nom||'Séparation'));
+    const pieces='﻿'+['Pièce;Nom;Élément;Matière;Épaisseur (mm)',...R.parts.map(x=>[x.id,x.name,x.unit,x.mat==='PEAU'?'CP 3':'CP 15',x.t].join(';'))].join('\r\n');
+    say('Envoi des fichiers dans les étapes…');
+    for(const e of a.etapes)for(const x of (e.fichiers||[]).filter(x=>/^GEN-/.test(x.nom)))await Net.call('adt_file_del',{p_id:x.id});
+    await chLoad(true);const c2=CH.cmds.find(x=>x.id===c.id)||c,a2=(c2.articles||[]).find(x=>x.id===a.id)||a,st2=k=>(a2.etapes||[]).find(e=>e.poste===k);
+    let nf=0;const put=async(k,data,nom,t)=>{const e=st2(k);if(e&&data){await putBlob(c2,a2,e,data instanceof Blob?data:new Blob([data],{type:t}),'GEN-'+code+'-'+nom,t);nf++;}};
+    await put('etude',not,'croquis-separation.pdf','application/pdf');await put('etude',SP.svg(m),'vue-de-face.svg','image/svg+xml');await put('etude',JSON.stringify({params:m,P,pieces:R.parts.map(p=>({id:p.id,name:p.name,unit:p.unit,mat:p.mat,t:p.t,box:p.box}))}),'projet-separation.json','application/json');
+    await put('achat',achPdf,'liste-achats.pdf','application/pdf');await put('achat',achCsv,'liste-achats.csv','text/csv');
+    if(cn.files.length)await put('cnc',DCNC.zip(files),'programmes-CNC.zip','application/zip');if(lab)await put('cnc',lab,'etiquettes-pieces-60x40.pdf','application/pdf');
+    await put('carc',not,'croquis-separation.pdf','application/pdf');await put('carc',pieces,'liste-pieces.csv','text/csv');
+    await put('plac',not,'croquis-separation.pdf','application/pdf');await put('pose',not,'croquis-separation.pdf','application/pdf');
+    const nCP=N.CP.sheets.length,nPe=N.PEAU.sheets.length;
+    a2.gen={at:new Date().toISOString(),nf,sig:SP.sig(m),info:R.els.length+' éléments · '+R.parts.length+' pièces · '+nCP+' panneaux CP '+P.e+' · '+nPe+' panneaux CP '+P.cp+' · ~'+Math.round(R.kg)+' kg · H '+String(P.H/10).replace('.',',')+' cm',cnc:cn.sheets.map(x=>x.prg+' ('+x.n+')').join(' · '),al};
+    if(a2.prixAuto!==false)a2.prix=SP.prix(m);const dd=await chSave(c2);const et=st2('etude');
+    if(dd&&et&&!et.fait){const c3=CH.cmds.find(x=>x.id===c.id),a3=c3.articles.find(x=>x.id===a.id),e3=a3.etapes.find(x=>x.id===et.id);await chStep(c3,a3,e3,'fait');}
+    SGEN=null;flash('Séparation : '+cn.files.length+' programmes CNC + étiquettes, croquis et liste d’achats déposés dans les étapes · prix '+dh(a2.prix)+'.');}
+  catch(err){SGEN=null;flash('Génération impossible : '+(err.message||err),'err');}
+  render();}
 /* --- Lit CP 15 (Générateur Lit ALMAZAR v3.20, chargé dans un cadre caché : gen/lit.html) --- */
 GENS.lit={url:'gen/lit.html',ok:'!!(window.__LIT&&window.__LIT.ready())'};
 let LTTM=null;
@@ -16651,6 +16973,7 @@ function vCh(){if(isOp()||isLiv())return go('cht',ARG);const [cid,aid]=String(AR
     else if(m.type==='gen'&&m.gen==='marq'){if(!a.mq){a.mq=MQ.def(m.mode);if(a.prixAuto==null)a.prixAuto=true;}body=mqForm(a,c,ed);}
     else if(m.type==='gen'&&m.gen==='lit'){if(!a.lt)a.lt=LT.def();body=ltForm(a,c,ed);}
     else if(m.type==='gen'&&m.gen==='canape'){if(!a.cn){a.cn=CN.def();if(a.prixAuto==null)a.prixAuto=true;}body=cnForm(a,c,ed);}
+    else if(m.type==='gen'&&m.gen==='separation'){if(!a.sp){a.sp=SP.def();if(a.prixAuto==null)a.prixAuto=true;}body=spForm(a,c,ed);}
     else if(m.type==='gen'&&m.gen==='compo'){if(!a.cp){a.cp=CP.def();if(a.prixAuto==null)a.prixAuto=true;}body=cpForm(a,c,ed);}
     else if(m.type==='gen'&&m.gen==='murtv'){if(!a.tv){a.tv=TV.def();if(a.prixAuto==null)a.prixAuto=true;}body=tvForm(a,c,ed);}
     else if(m.type==='gen'&&m.gen==='dressing'){if(!a.dr){a.dr=DF.def();if(a.prixAuto==null)a.prixAuto=true;}body=dressForm(a,c,ed);}
@@ -16714,7 +17037,7 @@ function vCh(){if(isOp()||isLiv())return go('cht',ARG);const [cid,aid]=String(AR
   const art=id=>(c.articles||[]).find(a=>a.id===id),stp=v=>{const [ai,ei]=v.split('|'),a=art(ai);return {a,e:a&&(a.etapes||[]).find(e=>e.id===ei)};};
   const save=async m=>{const d=await chSave(c,m);render();return d;};
   document.querySelectorAll('[data-ck]').forEach(i=>i.onchange=()=>{const k=i.dataset.ck.split('.');if(k.length===2)c[k[0]][k[1]]=i.value.trim();else c[k[0]]=i.value.trim();save();});
-  document.querySelectorAll('[data-ak]').forEach(i=>i.onchange=()=>{const a=art(i.dataset.a);if(!a)return;a[i.dataset.ak]=i.type==='number'?+i.value:i.value.trim();if(i.dataset.ak==='prix'&&(a.salon||a.dr||a.mq||a.tv||a.cp||a.cn))a.prixAuto=false;save();});
+  document.querySelectorAll('[data-ak]').forEach(i=>i.onchange=()=>{const a=art(i.dataset.a);if(!a)return;a[i.dataset.ak]=i.type==='number'?+i.value:i.value.trim();if(i.dataset.ak==='prix'&&(a.salon||a.dr||a.mq||a.tv||a.cp||a.cn||a.sp))a.prixAuto=false;save();});
   const salonCh=a=>{const ch=syncSteps(a,c);if(a.prixAuto!==false)a.prix=salonPrix(a.salon);save(ch?null:null);};
   document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.a);a.salon.forme=b.dataset.sf;if(a.salon.forme==='Droit'){a.salon.rg='';a.salon.rd='';}if(a.salon.forme==='L')a.salon.rd='';salonCh(a);});
   document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.a),k=b.dataset.sc;if(k==='acc'){a.salon.accG=a.salon.accD=b.dataset.v;return salonCh(a);}if((a.salon[k]||'')===b.dataset.v)return;a.salon[k]=b.dataset.v;if(b.dataset.v&&k==='frm'&&!(+a.salon.frmN>0))a.salon.frmN=1;salonCh(a);});
@@ -16722,7 +17045,7 @@ function vCh(){if(isOp()||isLiv())return go('cht',ARG);const [cid,aid]=String(AR
   document.querySelectorAll('[data-fpre]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.fpre),m=modOf(a.modele);a.fut=a.fut||{};if(a.fut.preset===b.dataset.v)return;a.fut.preset=b.dataset.v;a.fut.D='';a.fut.H='';const pr=futPreset(m,a);if(pr){a.nom=pr.nom;if(a.prixAuto!==false)a.prix=+pr.prix||0;}save();});
   document.querySelectorAll('[data-fk]').forEach(i=>i.onchange=()=>{const a=art(i.dataset.a),m=modOf(a.modele);a.fut=a.fut||{};a.fut[i.dataset.fk]=i.type==='number'?(i.value===''?'':+i.value):i.value;if(i.dataset.fk==='preset'){a.fut.D='';a.fut.H='';const pr=futPreset(m,a);if(pr){a.nom=pr.nom;if(a.prixAuto!==false)a.prix=+pr.prix||0;}}save();});
   document.querySelectorAll('[data-fgen]').forEach(b=>b.onclick=()=>{b.disabled=true;const a=art(b.dataset.fgen);futGen(a,c,modOf(a.modele));});
-  document.querySelectorAll('[data-dgen]').forEach(b=>b.onclick=()=>{b.disabled=true;dressGen(art(b.dataset.dgen),c);});dressMount(c,ed);mqMount(c,ed);tvMount(c,ed);cpMount(c,ed);cnMount(c,ed);ltMount(c,ed);document.querySelectorAll('[data-ltgen]').forEach(b=>b.onclick=()=>{b.disabled=true;ltGen(art(b.dataset.ltgen),c);});document.querySelectorAll('[data-cngen]').forEach(b=>b.onclick=()=>{b.disabled=true;cnGen(art(b.dataset.cngen),c);});document.querySelectorAll('[data-cnpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.cnpa);a.prixAuto=true;a.prix=CN.prix(a.cn);save();});document.querySelectorAll('[data-mpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.mpa);a.prixAuto=true;a.prix=MQ.prix(a.mq);save();});document.querySelectorAll('[data-cgen]').forEach(b=>b.onclick=()=>{b.disabled=true;cpGen(art(b.dataset.cgen),c);});document.querySelectorAll('[data-cpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.cpa);a.prixAuto=true;a.prix=CP.prix(a.cp);save();});document.querySelectorAll('[data-tgen]').forEach(b=>b.onclick=()=>{b.disabled=true;tvGen(art(b.dataset.tgen),c);});document.querySelectorAll('[data-qgen]').forEach(b=>b.onclick=()=>{b.disabled=true;mqGen(art(b.dataset.qgen),c);});
+  document.querySelectorAll('[data-dgen]').forEach(b=>b.onclick=()=>{b.disabled=true;dressGen(art(b.dataset.dgen),c);});dressMount(c,ed);mqMount(c,ed);tvMount(c,ed);cpMount(c,ed);cnMount(c,ed);spMount(c,ed);ltMount(c,ed);document.querySelectorAll('[data-ltgen]').forEach(b=>b.onclick=()=>{b.disabled=true;ltGen(art(b.dataset.ltgen),c);});document.querySelectorAll('[data-spgen]').forEach(b=>b.onclick=()=>{b.disabled=true;spGen(art(b.dataset.spgen),c);});document.querySelectorAll('[data-sppa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.sppa);if(!a)return;a.prixAuto=true;a.prix=SP.prix(a.sp);save();});document.querySelectorAll('[data-cngen]').forEach(b=>b.onclick=()=>{b.disabled=true;cnGen(art(b.dataset.cngen),c);});document.querySelectorAll('[data-cnpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.cnpa);a.prixAuto=true;a.prix=CN.prix(a.cn);save();});document.querySelectorAll('[data-mpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.mpa);a.prixAuto=true;a.prix=MQ.prix(a.mq);save();});document.querySelectorAll('[data-cgen]').forEach(b=>b.onclick=()=>{b.disabled=true;cpGen(art(b.dataset.cgen),c);});document.querySelectorAll('[data-cpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.cpa);a.prixAuto=true;a.prix=CP.prix(a.cp);save();});document.querySelectorAll('[data-tgen]').forEach(b=>b.onclick=()=>{b.disabled=true;tvGen(art(b.dataset.tgen),c);});document.querySelectorAll('[data-qgen]').forEach(b=>b.onclick=()=>{b.disabled=true;mqGen(art(b.dataset.qgen),c);});
   document.querySelectorAll('[data-sgen]').forEach(b=>b.onclick=()=>{b.disabled=true;salonGen(art(b.dataset.sgen),c);});
   document.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.pa);a.prixAuto=true;a.prix=salonPrix(a.salon);save();});document.querySelectorAll('[data-tpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.tpa);a.prixAuto=true;a.prix=a.gen&&a.gen.sig===TV.sig(a.tv)?a.gen.prix:TV.prix(a.tv);save();});
   document.querySelectorAll('[data-ea]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.ea),k=$('np'+a.id).value;(a.etapes=a.etapes||[]).push({id:'e'+uid(),poste:k,lab:pstLab(k),resp:respDef(k,c),lim:null,fichiers:[]});save();});
@@ -16733,7 +17056,7 @@ function vCh(){if(isOp()||isLiv())return go('cht',ARG);const [cid,aid]=String(AR
   if(A0&&ATAB==='fichiers')wireFiles(findFile(c));
   document.querySelectorAll('[data-cht]').forEach(b=>b.onclick=()=>go('cht',b.dataset.cht));
   if($('chWa'))$('chWa').onclick=()=>waOpen(telWa(c.client.tel),'');
-  if($('chAdd'))$('chAdd').onclick=()=>{const m=modOf($('chMod').value);if(m.type==='gen'&&m.gen==='lit'){const d=LT.def();(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Lit',qte:1,prix:0,lt:d,etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Lit ajouté : choisis coffre ou sommier, les cotes du matelas et le prix, puis génère le dossier.');}if(m.type==='gen'&&m.gen==='canape'){const d=CN.def();(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Canapé',qte:1,prix:CN.prix(d),prixAuto:true,cn:d,etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Canapé ajouté : choisis la forme et saisis les cotes, puis génère le dossier.');}if(m.type==='gen'&&m.gen==='marq'){const d=MQ.def(m.mode);(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:m.mode==='lisse'?'Habillage lisse + rainuré':'Habillage marqueterie + bardage',qte:1,prix:MQ.prix(d),prixAuto:true,mq:d,etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Habillage ajouté : saisis le mur et les zones, puis choisis un dessin.');}if(m.type==='gen'&&m.gen==='compo'){const d=CP.def();(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Habillage composite',qte:1,prix:CP.prix(d),prixAuto:true,cp:d,etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Habillage composite ajouté : saisis le mur, puis choisis une composition.');}if(m.type==='gen'&&m.gen==='murtv'){(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Mur TV',qte:1,prix:0,prixAuto:true,tv:TV.def(),etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Mur TV ajouté : choisis un modèle de départ, puis saisis le mur.');}if(m.type==='gen'&&m.gen==='dressing'){(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Dressing',qte:1,prix:0,prixAuto:true,dr:DF.def(),etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Dressing ajouté : saisis la forme, les murs puis chaque colonne.');}if(m.type==='gen'&&m.gen==='futs'){const pr=(m.presets||[])[0];(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:pr?pr.nom:m.nom,qte:1,prix:pr?+pr.prix||0:0,fut:{preset:pr?pr.id:''},etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab,resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Article ajouté : '+m.nom+'.');}if(m.type==='salon'){const a={id:'a'+uid(),modele:m.id,nom:'Salon marocain',qte:1,prix:0,prixAuto:true,salon:salonDef(),etapes:[]};syncSteps(a,c);a.prix=salonPrix(a.salon);(c.articles=c.articles||[]).push(a);return save('Salon ajouté : saisis les murs et choisis chaque élément.');}
+  if($('chAdd'))$('chAdd').onclick=()=>{const m=modOf($('chMod').value);if(m.type==='gen'&&m.gen==='lit'){const d=LT.def();(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Lit',qte:1,prix:0,lt:d,etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Lit ajouté : choisis coffre ou sommier, les cotes du matelas et le prix, puis génère le dossier.');}if(m.type==='gen'&&m.gen==='separation'){const d=SP.def();(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Séparation',qte:1,prix:0,prixAuto:true,sp:d,etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Séparation ajoutée : saisis les 3 hauteurs sous plafond et les cotes, puis génère le dossier.');}if(m.type==='gen'&&m.gen==='canape'){const d=CN.def();(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Canapé',qte:1,prix:CN.prix(d),prixAuto:true,cn:d,etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Canapé ajouté : choisis la forme et saisis les cotes, puis génère le dossier.');}if(m.type==='gen'&&m.gen==='marq'){const d=MQ.def(m.mode);(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:m.mode==='lisse'?'Habillage lisse + rainuré':'Habillage marqueterie + bardage',qte:1,prix:MQ.prix(d),prixAuto:true,mq:d,etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Habillage ajouté : saisis le mur et les zones, puis choisis un dessin.');}if(m.type==='gen'&&m.gen==='compo'){const d=CP.def();(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Habillage composite',qte:1,prix:CP.prix(d),prixAuto:true,cp:d,etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Habillage composite ajouté : saisis le mur, puis choisis une composition.');}if(m.type==='gen'&&m.gen==='murtv'){(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Mur TV',qte:1,prix:0,prixAuto:true,tv:TV.def(),etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Mur TV ajouté : choisis un modèle de départ, puis saisis le mur.');}if(m.type==='gen'&&m.gen==='dressing'){(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:'Dressing',qte:1,prix:0,prixAuto:true,dr:DF.def(),etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Dressing ajouté : saisis la forme, les murs puis chaque colonne.');}if(m.type==='gen'&&m.gen==='futs'){const pr=(m.presets||[])[0];(c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:pr?pr.nom:m.nom,qte:1,prix:pr?+pr.prix||0:0,fut:{preset:pr?pr.id:''},etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab,resp:respDef(g.poste,c),lim:null,fichiers:[]}))});return save('Article ajouté : '+m.nom+'.');}if(m.type==='salon'){const a={id:'a'+uid(),modele:m.id,nom:'Salon marocain',qte:1,prix:0,prixAuto:true,salon:salonDef(),etapes:[]};syncSteps(a,c);a.prix=salonPrix(a.salon);(c.articles=c.articles||[]).push(a);return save('Salon ajouté : saisis les murs et choisis chaque élément.');}
     (c.articles=c.articles||[]).push({id:'a'+uid(),modele:m.id,nom:m.nom,qte:1,prix:0,
       etapes:(m.gamme||[]).map(g=>({id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:g.poste,lab:g.lab||pstLab(g.poste),resp:respDef(g.poste,c),lim:null,fichiers:[]}))});save('Article ajouté : '+m.nom+'.');};
   if($('pAdd'))$('pAdd').onclick=()=>{const m=+$('pM').value;if(!(m>0)){flash('Montant à saisir.','err');return render();}(c.pays=c.pays||[]).push({id:'p'+uid(),date:$('pD').value,montant:m,mode:$('pMo').value.trim(),par:ME.id});save('Règlement ajouté.');};
