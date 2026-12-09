@@ -15782,13 +15782,13 @@ const cm=v=>{const r=Math.round(v)/10;return String(Number.isInteger(r)?r:r.toFi
 const esc1=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const IMG='gen/img/sep1.jpg';
 // cotes en cm dans le formulaire, tarifs en DH
-const DEF={h1:'',h2:'',h3:'',jh:2,L:120,D:20,ep:8.1,nl:2,cote:'D',col:35,nn:6,led:1,pas:40,
+const DEF={h1:'',h2:'',h3:'',jh:2,L:120,D:20,ep:8.1,epL:5,nl:2,cote:'D',col:35,nn:6,led:1,pas:40,
   pCP:330,pCP3:100,pDec:50,pPlac:75,moPlac:500,vern:300,colle:150,ledR:20,ledP:15,alim:120,quinc:100,pose:2000,transp:600,coef:1.5};
 const KEYS=Object.keys(DEF);
 function def(){return {...DEF};}
 const hsp=m=>{const h=[m.h1,m.h2,m.h3].map(n0).filter(v=>v>0);return h.length?Math.min(...h):0;};
 function params(m){m={...DEF,...m};const H0=hsp(m);
-  return {H:Math.round(((H0||272)-n0(m.jh))*10),HSP:Math.round((H0||272)*10),hOk:hsp(m)>0,L:Math.round(n0(m.L)*10),D:Math.round(n0(m.D)*10),ep:Math.round(n0(m.ep)*10),
+  return {H:Math.round(((H0||272)-n0(m.jh))*10),HSP:Math.round((H0||272)*10),hOk:hsp(m)>0,L:Math.round(n0(m.L)*10),D:Math.round(n0(m.D)*10),ep:Math.round(n0(m.ep)*10),tL:Math.round((n0(m.epL)||5)*10),
     nl:Math.max(0,Math.round(n0(m.nl))),cote:m.cote==='G'?'G':'D',col:Math.round(n0(m.col)*10),nn:Math.max(1,Math.round(n0(m.nn))),led:m.led?1:0,pas:Math.round(n0(m.pas)*10)||400,
     e:15,cp:3,j:1.4,SL:2440,SW:1220,SL2:3000,SW2:1220,mg:10,sp:10,sp2:25,
     pr:Object.fromEntries(['pCP','pCP3','pDec','pPlac','moPlac','vern','colle','ledR','ledP','alim','quinc','pose','transp','coef'].map(k=>[k,n0(m[k])]))};}
@@ -15798,6 +15798,7 @@ function check(m){const E=[],P=params(m);
   else if(P.H<1800||P.H>3100)E.push('Hauteur de la séparation hors limites (180 à 310 cm).');
   if(P.D<150||P.D>400)E.push('Profondeur entre 15 et 40 cm.');
   if(P.ep<60||P.ep>120)E.push('Épaisseur entre 6 et 12 cm.');
+  if(P.tL<40||P.tL>P.ep)E.push('Épaisseur des lames entre 4 cm et l’épaisseur des montants.');
   if(P.L<500||P.L>2900)E.push('Largeur entre 50 et 290 cm.');
   if(P.col<200)E.push('Colonne des niches : 20 cm minimum.');
   if(P.pas<200||P.pas>600)E.push('Écart des nervures entre 20 et 60 cm.');
@@ -15805,19 +15806,19 @@ function check(m){const E=[],P=params(m);
   return E;}
 // ---------- implantation (mm) : X = largeur, Y = profondeur (0 devant), Z = hauteur ----------
 function lay(P){const T=P.ep,{L,H,col,nl,nn}=P,Hv=H-2*T,cD=P.cote==='D';
-  const V=[{k:'M1',nom:'Montant gauche',x0:0}];
-  const xn=cD?L-2*T-col:T+col,z0=cD?T:2*T+col,z1=cD?L-2*T-col:L-T,W=z1-z0,g=(W-nl*T)/(nl+1);
-  for(let i=0;i<nl;i++)V.push({k:'L'+(i+1),nom:'Lame '+(i+1),x0:z0+g*(i+1)+T*i,lame:1});
-  V.push({k:'MN',nom:'Montant des niches',x0:xn});V.push({k:'M2',nom:'Montant droit',x0:L-T});V.sort((a,b)=>a.x0-b.x0);
+  const V=[{k:'M1',nom:'Montant gauche',x0:0,t:T}];
+  const TL=Math.min(T,P.tL||T),xn=cD?L-2*T-col:T+col,z0=cD?T:2*T+col,z1=cD?L-2*T-col:L-T,W=z1-z0,g=(W-nl*TL)/(nl+1);
+  for(let i=0;i<nl;i++)V.push({k:'L'+(i+1),nom:'Lame '+(i+1),x0:z0+g*(i+1)+TL*i,t:TL,lame:1});
+  V.push({k:'MN',nom:'Montant des niches',x0:xn,t:T});V.push({k:'M2',nom:'Montant droit',x0:L-T,t:T});V.sort((a,b)=>a.x0-b.x0);
   const hn=(Hv-(nn-1)*T)/nn,nx0=cD?L-T-col:T,E=[];for(let k=1;k<nn;k++)E.push({k:'E'+k,nom:'Étagère '+k,x0:nx0,z0:T+k*hn+(k-1)*T});
   const grvM=cD?'M2':'M1';// montant éclairé (face côté niches)
-  return {T,Hv,V,E,g,hn,z0,z1,W,nx0,xn,grvM,cD};}
+  return {T,TL,Hv,V,E,g,hn,z0,z1,W,nx0,xn,grvM,cD};}
 // ---------- construction ----------
 function build(p0){const P=p0.H?p0:params(p0),Y=lay(P),{T,Hv}=Y,{e,cp,j,D,L,H}=P,C=T-2*cp,Lmax=P.SL-2*P.mg,parts=[],els=[],W=[],hw={vis110:0,vis80:0,verin:0,insert:0,chev:0};
   const NV=0.4,nd=Math.round(C*NV),rd=C-nd+2;// encoche nervure 40 %, rail 60 % (+2 mm de dégagement fraise)
   const put=(el,o,pc)=>{const p={mat:'CP',t:e,h:[],c:[],...pc,o,mod:el.k,unit:el.nom};p.id=el.k+'-'+pc.code;parts.push(p);el.parts.push(p);return p;};
   // élément générique : u = longueur, v = profondeur, w = épaisseur (peau A en w = 0)
-  function elem(el){el.parts=[];const Lx=el.Lx,box=(u0,u1,v0,v1,w0,w1)=>el.map(u0,u1,v0,v1,w0,w1);
+  function elem(el){el.parts=[];const T=el.T||Y.T,C=T-2*cp,nd=Math.round(C*NV),rd=C-nd+2,Lx=el.Lx,box=(u0,u1,v0,v1,w0,w1)=>el.map(u0,u1,v0,v1,w0,w1);
     const SL0=slots(Lx,el.dbl||[],P.pas,Lmax),S=SL0.S,joints=SL0.joints;el.S=S;
     const G=el.grv,cab=el.cab;// rainure LED (peau, fond de rainure, encoches des nervures), passage de câble
     // rails
@@ -15847,7 +15848,7 @@ function build(p0){const P=p0.H?p0:params(p0),Y=lay(P),{T,Hv}=Y,{e,cp,j,D,L,H}=P
     els.push(el);return el;}
   const mapH=(x0,z0)=>(u0,u1,v0,v1,w0,w1)=>[x0+u0,v0,z0+w0,x0+u1,v1,z0+w1];
   const mapV=x0=>(u0,u1,v0,v1,w0,w1)=>[x0+w0,v0,T+u0,x0+w1,v1,T+u1];
-  const xs=Y.V.map(v=>v.k==='M1'?e:v.k==='M2'?L-e:v.x0+T/2);// axe des vis verticaux / socle-traverse
+  const xs=Y.V.map(v=>v.k==='M1'?e:v.k==='M2'?L-e:v.x0+(v.t||T)/2);// axe des vis verticaux / socle-traverse
   const scr=xs.flatMap(x=>[[x,50,6],[x,D-50,6]]);hw.vis110+=scr.length*2;
   // socle
   elem({k:'S',nom:'Socle',Lx:L,map:mapH(0,0),dbl:xs,holes:{A:scr},faceN:{A:'dessous',B:'dessus'}});
@@ -15868,7 +15869,7 @@ function build(p0){const P=p0.H?p0:params(p0),Y=lay(P),{T,Hv}=Y,{e,cp,j,D,L,H}=P
   elem(tr);
   // montants et lames
   const eZ=Y.E.map(s=>s.z0+T/2-T);// axe des étagères dans le repère du montant (u = z − T)
-  for(const v of Y.V){const el={k:v.k,nom:v.nom,Lx:Hv,map:mapV(v.x0),faceN:{A:'gauche',B:'droite'},holes:{}};
+  for(const v of Y.V){const el={k:v.k,nom:v.nom,Lx:Hv,T:v.t||T,map:mapV(v.x0),faceN:{A:'gauche',B:'droite'},holes:{}};
     const nich=v.k==='MN'||v.k===Y.grvM;if(nich){el.dbl=eZ;const out=v.k==='MN'?(Y.cD?'A':'B'):(Y.cD?'B':'A');el.holes[out]=eZ.flatMap(u=>[[u,50,6],[u,D-50,6]]);hw.vis110+=eZ.length*2;}
     if(v.k===Y.grvM&&P.led){el.grv={side:Y.cD?'A':'B',u0:10,u1:Hv-10};el.cab={b:cabB,end:1};}
     elem(el);}
@@ -15877,7 +15878,7 @@ function build(p0){const P=p0.H?p0:params(p0),Y=lay(P),{T,Hv}=Y,{e,cp,j,D,L,H}=P
   // contrôles : rigidité (nervure garde 60 %), aboutage, pièces trop longues
   for(const p of parts)if(p.kind==='rail'&&p.L>Lmax+0.5)W.push(p.id+' : rail plus long que le panneau.');
   const led=P.led?{h:(Y.z1-Y.z0)/1000,v:(Hv-20)/1000}:{h:0,v:0};
-  const surf=els.reduce((s,el)=>s+2*el.Lx*(D+T),0)/1e6;// placage : 2 faces + 2 chants de chaque élément
+  const surf=els.reduce((s,el)=>s+2*el.Lx*(D+(el.T||T)),0)/1e6;// placage : 2 faces + 2 chants de chaque élément
   const kg=parts.reduce((s,p)=>{const b=p.box;const vol=(b[3]-b[0])*(b[4]-b[1])*(b[5]-b[2])/1e9;return s+vol*(p.mat==='PEAU'?650:600);},0);
   return {P,Y,parts,els,W,hw,led,surf,kg,ver,cabX,xs};}
 // nervures d'un élément : blocs doubles aux abouts, nervures doubles aux appuis (dbl), aboutage des rails sur une nervure double, nervures simples (écart ≤ pas)
@@ -15938,12 +15939,12 @@ function prims(P,R,opt){const Y=R?R.Y:lay(P),{T,Hv}=Y,{L,H,D}=P,G=[],o=opt||{};
   return {G,rect,line,text,dim,WOOD,Y,T,Hv};}
 function front(P,R,opt){const K=prims(P,R,opt),{G,rect,line,text,dim,WOOD,Y,T,Hv}=K,{L,H,D}=P,o=opt||{};
   line(-150,0,L+150,0,'#555',0.8);line(-150,P.HSP,L+150,P.HSP,'#555',0.8,1);// sol, plafond
-  rect(0,0,L,T,WOOD);rect(0,H-T,L,T,WOOD);for(const v of Y.V)rect(v.x0,T,T,Hv,WOOD);for(const s of Y.E)rect(s.x0,s.z0,P.col,T,WOOD);
+  rect(0,0,L,T,WOOD);rect(0,H-T,L,T,WOOD);for(const v of Y.V)rect(v.x0,T,v.t||T,Hv,WOOD);for(const s of Y.E)rect(s.x0,s.z0,P.col,T,WOOD);
   if(P.led){line(Y.z0,H-T+4,Y.z1,H-T+4,'#e0a800',2.4);const m=Y.V.find(v=>v.k===Y.grvM),x=Y.cD?m.x0+4:m.x0+T-4;line(x,T+10,x,H-T-10,'#e0a800',2.4);}
-  if(o.rep!==false){const sz=Math.max(45,Math.min(70,T*0.7));text(L/2,T/2-sz*0.35,'S',sz,'middle',1);text(L/2,H-T/2-sz*0.35,'T',sz,'middle',1);for(const v of Y.V)text(v.x0+T/2,T+Hv/2,v.k,sz,'middle',1,'#111',-90);for(const s of Y.E)text(s.x0+P.col/2,s.z0+T/2-sz*0.35,s.k,sz,'middle',1);}
+  if(o.rep!==false){const sz=Math.max(45,Math.min(70,T*0.7));text(L/2,T/2-sz*0.35,'S',sz,'middle',1);text(L/2,H-T/2-sz*0.35,'T',sz,'middle',1);for(const v of Y.V)text(v.x0+(v.t||T)/2,T+Hv/2,v.k,sz,'middle',1,'#111',-90);for(const s of Y.E)text(s.x0+P.col/2,s.z0+T/2-sz*0.35,s.k,sz,'middle',1);}
   // cotes
   dim(0,0,L,0,-170);dim(0,0,0,H,170);dim(L,H,L,P.HSP,-170,null,55);
-  const xs=[0];for(const v of Y.V){xs.push(v.x0,v.x0+T);}xs.push(L);const ux=[...new Set(xs.map(x=>Math.round(x*10)/10))].sort((a,b)=>a-b);
+  const xs=[0];for(const v of Y.V){xs.push(v.x0,v.x0+(v.t||T));}xs.push(L);const ux=[...new Set(xs.map(x=>Math.round(x*10)/10))].sort((a,b)=>a-b);
   for(let i=0;i<ux.length-1;i++)if(ux[i+1]-ux[i]>1)dim(ux[i],H,ux[i+1],H,110,null,52);
   const nx=Y.cD?L:0,zs=[0,T];for(const s of Y.E)zs.push(s.z0,s.z0+T);zs.push(H-T,H);for(let i=0;i<zs.length-1;i++)dim(nx,zs[i],nx,zs[i+1],Y.cD?-110:110,null,52);
   return G;}
@@ -15994,7 +15995,7 @@ function noticePdf(R,meta){const {jsPDF}=window.jspdf,doc=new jsPDF({orientation
   const groups=[];for(const el of R.els){const k=el.Lx.toFixed(1)+'|'+el.S.map(s=>s.c.toFixed(1)+':'+s.t).join(',')+'|'+(el.grv?1:0)+'|'+(el.verins||[]).join(',');const g=groups.find(x=>x.k===k);if(g)g.l.push(el);else groups.push({k,l:[el]});}
   const NP=3+Math.ceil(groups.length/6);head('SEPARATION - VUE DE FACE (cm)','1/'+NP);pdfDraw(doc,front(P,R),10,15,200,188);
   doc.setFontSize(9);doc.setFont('helvetica','bold');let y=24;const kv=(k,v)=>{doc.setFont('helvetica','bold');doc.text(san(k),218,y);doc.setFont('helvetica','normal');doc.text(san(v),252,y);y+=6;};
-  kv('H','  '+cm(P.H));kv('HSP',cm(P.HSP));kv('L',cm(P.L));kv('P',cm(P.D));kv('Ep.',cm(P.ep));kv('',' ');kv('CP 15',P.e+' mm');kv('CP 3',P.cp+' mm');kv('kg','~ '+Math.round(R.kg));
+  kv('H','  '+cm(P.H));kv('HSP',cm(P.HSP));kv('L',cm(P.L));kv('P',cm(P.D));kv('Ep.',cm(P.ep));kv('Lames',cm(P.tL));kv('',' ');kv('CP 15',P.e+' mm');kv('CP 3',P.cp+' mm');kv('kg','~ '+Math.round(R.kg));
   pdfDraw(doc,sectionG(P),222,90,60,40);
   // 2 constitution des éléments (positions des nervures, cumulées depuis la gauche / le bas)
   const per=6,np=3+Math.ceil(groups.length/per);let pg=2,row=0;doc.addPage();head('NOYAUX : RAILS + NERVURES (cm)',pg+'/'+np);
@@ -16030,10 +16031,10 @@ function render(root,m,o){const ed=o.ed,dis=ed?'':' disabled',errs=check(m),P=pa
   root.innerHTML=`<div class="df cn">
    <div class="cn-sum"><span><b>${ok?dh(C.cost.vente):'Prix : cotes à compléter'}</b><small>Séparation ${cm(P.L)} × ${cm(P.D)} × H ${H0?cm(P.H):'?'} · ${P.nl} lame${P.nl>1?'s':''} · ${P.nn} niches ${P.cote==='D'?'à droite':'à gauche'}${P.led?' · LED':''}</small></span>${o.action?`<button type="button" class="cn-act" data-sact="1"${o.action.disabled||!ok?' disabled':''}>${esc1(o.action.label)}</button>`:''}</div>
    ${errs.length?`<p class="df-msg ko cn-err">${errs.map(esc1).join('<br>')}</p>`:''}
-   <section class="df-wide"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img src="${IMG}" alt="" style="width:120px;aspect-ratio:3/4;object-fit:cover;border-radius:8px"><span style="flex:1;min-width:160px"><b style="font-size:16px">Séparation 1 · lames + niches</b><br><small class="muted">Noyaux CP 15 + peaux CP 3, épaisseur uniforme ${cm(P.ep)} cm, plaqué et verni à l’atelier, livrée montée. Pose sans fixation au sol : vérins + 2 vis au plafond par la rainure LED.</small></span></div></section>
+   <section class="df-wide"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img src="${IMG}" alt="" style="width:120px;aspect-ratio:3/4;object-fit:cover;border-radius:8px"><span style="flex:1;min-width:160px"><b style="font-size:16px">Séparation 1 · lames + niches</b><br><small class="muted">Noyaux CP 15 + peaux CP 3, montants ${cm(P.ep)} cm, lames ${cm(P.tL)} cm, plaqué et verni à l’atelier, livrée montée. Pose sans fixation au sol : vérins + 2 vis au plafond par la rainure LED.</small></span></div></section>
    <section><h4>1 · Hauteur sous plafond <small>3 mesures, cm</small></h4><div class="df-inline cn-g">${num('h1','Gauche')}${num('h2','Milieu')}${num('h3','Droite')}</div>
      <p class="muted" style="margin:6px 0 0">${H0?`Mini ${cm(H0*10)} cm → séparation ${cm(P.H)} cm (joint ${cm(n0(m.jh)*10)} cm). Basculée sur chant : diagonale ${cm(Math.hypot(P.H,P.D))} cm.`:'La plus petite mesure moins le joint donne la hauteur.'}</p></section>
-   <section><h4>2 · Cotes <small>cm</small></h4><div class="df-inline cn-g">${num('L','Largeur',5)}${num('D','Profondeur',1)}${num('ep','Épaisseur',0.5)}${num('jh','Joint plafond',0.5)}</div></section>
+   <section><h4>2 · Cotes <small>cm</small></h4><div class="df-inline cn-g">${num('L','Largeur',5)}${num('D','Profondeur',1)}${num('ep','Épaisseur montants',0.5)}${num('epL','Épaisseur lames',0.5)}${num('jh','Joint plafond',0.5)}</div></section>
    <section><h4>3 · Composition</h4><div class="cn-lab">Niches</div>${seg('cote',P.cote,[['G','À gauche'],['D','À droite']])}
      <div class="df-inline cn-g" style="margin-top:6px">${num('nl','Lames',1)}${num('nn','Niches',1)}${num('col','Largeur niches',1)}${num('pas','Écart nervures maxi',5)}</div>
      <div class="cn-lab">Éclairage LED (rainure sous la traverse + côté niches)</div>${seg('led',P.led,[[1,'Oui'],[0,'Non']])}
