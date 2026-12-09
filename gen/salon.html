@@ -900,6 +900,31 @@ function build0b(P){
       // et glissent sous le dessus de la carcasse ; 2 inserts M6 par nez, vis M6 × 30 tête fraisée par le dessus (comme le dossier)
       // accoudoir tiroir au sol : pas de nez (le tiroir garde toute sa hauteur) → fourrure collée sur la traverse d’extrémité avec 2 inserts M6,
       // vis M6 × 40 tête fraisée par l’intérieur de l’accoudoir (tiroir retiré) à travers la joue intérieure
+      // accoudoir mince / disque posé sur la carcasse (fermé : pas d'accès par l'intérieur) : inserts M6 dans le fond, vissé par-dessous à travers le dessus de la banquette
+      if(!asS&&acT===3){const pF=parts.find(q=>q.id===tag+'-FD'),n=(acc[sd]||{}).fixD||0;if(pF&&n)pF.name=pF.name.replace(' · tenons CNC',' · tenons CNC · '+n+' inserts M6 (vissé par-dessous)');}
+      if(!asS&&acT===2){const pF=parts.find(q=>q.id===tag+'-FD');
+        if(pF){const {O:Of,U:Uf,V:Vf}=pF.pl,xs=pF.out.map(r=>r[0]),ys=pF.out.map(r=>r[1]),u0=Math.min(...xs),u1=Math.max(...xs),v0f=Math.min(...ys),v1f=Math.max(...ys),uI=(u0+u1)/2;
+          const loc=(X,O2,U2,V2)=>{const d=[X[0]-O2[0],X[1]-O2[1],X[2]-O2[2]];return [d[0]*U2[0]+d[1]*U2[1]+d[2]*U2[2],d[0]*V2[0]+d[1]*V2[1]+d[2]*V2[2]];};
+          const glob=(lu,lv)=>[Of[0]+Uf[0]*lu+Vf[0]*lv,Of[1]+Uf[1]*lu+Vf[1]*lv,Of[2]+Uf[2]*lu+Vf[2]*lv];
+          // bandes occupées par les cloisons du disque (posées sur le fond)
+          const occ=parts.filter(q=>q.id&&q.id.startsWith(tag+'-C')&&q.pl).map(q=>{const w=loc(q.pl.O,Of,Uf,Vf)[1],nV=q.pl.N[0]*Vf[0]+q.pl.N[1]*Vf[1];return nV>=0?[w,w+e]:[w-e,w];});
+          const inPg=(x,y,poly)=>{let c=false;for(let i=0,k=poly.length-1;i<poly.length;k=i++){const [xi,yi]=poly[i],[xk,yk]=poly[k];if(((yi>y)!==(yk>y))&&(x<(xk-xi)*(y-yi)/(yk-yi)+xi))c=!c;}return c;};
+          const bb3=q=>{const {O,U,V,N}=q.pl;let b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const r of q.out)for(const w2 of [0,q.t])for(let k=0;k<3;k++){const x=O[k]+U[k]*r[0]+V[k]*r[1]+N[k]*w2;b[k]=Math.min(b[k],x);b[k+3]=Math.max(b[k+3],x);}return b;};
+          const trs=parts.filter(q=>/^(TR|TJ)$/.test(q.ref)&&q.pl&&q.out).map(bb3).filter(b=>b[5]>Hb-0.6);
+          const dsus=X=>{for(const q of parts){if(!/^(F|FB|FV)$/.test(q.ref)||!q.pl||q.only3d)continue;const [lu,lv]=loc([X[0],X[1],q.pl.O[2]],q.pl.O,q.pl.U,q.pl.V);
+            if(inPg(lu,lv,q.out)&&!q.out.some(([x,y])=>Math.hypot(x-lu,y-lv)<14)&&!(q.holes||[]).some(h=>h.some(([x,y])=>Math.hypot(x-lu,y-lv)<12)||inPg(lu,lv,h)))return {q,lu,lv};}return null;};
+          // position en largeur : au milieu si possible, sinon décalée pour éviter la traverse d'extrémité placée dessous (12 mm de la rive du fond au mini)
+          const us=[uI];for(let k=2;uI-k>=u0+12||uI+k<=u1-12;k+=2){if(uI+k<=u1-12)us.push(uI+k);if(uI-k>=u0+12)us.push(uI-k);}
+          const ok=(u,v)=>{if(v<v0f+25||v>v1f-25)return false;if(occ.some(([a,b])=>v>a-e/2-14&&v<b+e/2+14&&v>a-26&&v<b+26))return false;
+            const X=glob(u,v);if(trs.some(b=>X[0]>b[0]-12&&X[0]<b[3]+12&&X[1]>b[1]-12&&X[1]<b[4]+12))return false;return !!dsus(X);};
+          const L=v1f-v0f,cand=[];for(const f of [0.25,0.75,0.2,0.8,0.3,0.7,0.15,0.85,0.35,0.65,0.1,0.9,0.4,0.6])cand.push(v0f+L*f);
+          const vs=[];for(const v of cand){if(vs.length>=2)break;if(vs.some(w=>Math.abs(w[1]-v)<Math.max(80,L*0.3)))continue;const u=us.find(u=>ok(u,v));if(u!==undefined)vs.push([u,v]);}
+          for(const [u,v] of vs){const g=dsus(glob(u,v));
+            pF.pkL=pF.pkL||[];pF.pkL.push({pts:[...Array(16)].map((_,i)=>[u+5*Math.cos(i*Math.PI/8),v+5*Math.sin(i*Math.PI/8)]),lay:'PERCAGE_INSERT_M6_D10_P15'});
+            g.q.holes=g.q.holes||[];g.q.holes.push(orient(holeOb(g.lu,g.lv,10,7),false));nIns++;}
+          if(vs.length)pF.name=pF.name.replace(' · tenons CNC',' · tenons CNC · '+vs.length+' inserts M6 (vissé par-dessous)');
+          if(vs.length<2)W.push(`Accoudoir ${sd} (${ACN[acT]}) : ${vs.length} insert(s) de fixation seulement (traverses ou bord du dessus) — fixer à la main.`);
+          acc[sd]={...(acc[sd]||{}),fixS:vs.length};}}
       if(asS&&acT===1){const uC=Wd+jA,v0c=e+2,v1c=D-e-2,z0c=Math.max(zA,Hb-120),z1c=Hb-2,hC=z1c-z0c,zi=(z0c+z1c)/2,vs=[D*0.3,D*0.7];
         const cir5=(cx,cy,r)=>[...Array(16)].map((_,i)=>[cx+r*Math.cos(i*Math.PI/8),cy+r*Math.sin(i*Math.PI/8)]);
         add({id:tag+'-FO',ref:'AC',name:`Fourrure de liaison collée sur la traverse d’extrémité (inserts M6) — accoudoir ${sd==='G'?'gauche':'droit'}`,cat:'acc',mat:'SOM',t:e,out:rectN(v1c-v0c,hC),hside:0,
@@ -2452,7 +2477,7 @@ function hwAll(){if(R.info.mono)return hwMono();const i=R.info,pa=R.parts;const 
   const nTop=c(KS.top),fml=i.faces.reduce((s,f)=>s+f.len,0);
   return {nTop,
     plaq:{ic:'plate',n:i.nPl,lab:'Plaque de jonction métal 200 × 60'},
-    ins:{ic:'screw',n:i.nIns||0,lab:'Insert M6 à visser (Ø 10) + vis M6 × 30 tête fraisée (éclisses, nez de dossier / accoudoir)'},
+    ins:{ic:'screw',n:i.nIns||0,lab:'Insert M6 à visser (Ø 10) + vis M6 × 30 tête fraisée (éclisses, nez de dossier / accoudoir ; accoudoirs mince et disque : vis M6 × 30 + rondelle par-dessous le dessus)'},
     equ:{ic:'angle',n:i.corners*6+(i.hasL?2:0)+(i.hasR?2:0),lab:'Équerre métal (angles, jonctions d’angle)'},
     v30:{ic:'screw',n:i.nPl*4+nTop*10+i.nBay*2*4+i.nLid*(3*6+8)+(i.corners*6+(i.hasL?2:0)+(i.hasR?2:0))*4,lab:'Vis 4 × 30'},
     v40:{ic:'screw',n:Math.ceil(fml/250)*2,lab:'Vis 4 × 40 (faces, par l’intérieur)'},
