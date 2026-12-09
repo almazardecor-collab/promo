@@ -145,7 +145,7 @@ a.btn{text-decoration:none}
 .plz{cursor:zoom-in}.plz .sv{overflow:auto;-webkit-overflow-scrolling:touch}.plz.zoom{cursor:zoom-out}.plz.zoom .sv svg{width:320%}
 .card .tabs{background:#fff;top:0}.card #fiche .fh .code{font-size:2rem}
 nav.bot.n9{gap:1px;padding-left:2px;padding-right:2px}nav.bot.n9 button{font-size:.56rem;letter-spacing:-.03em;padding:8px 0;min-width:0}
-body::before{content:'VERSION DE TEST · v44';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
+body::before{content:'VERSION DE TEST · v45';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
 </style>
 </head><body><div id="root"></div>
 <script>window.PSB_CFG={"url": "https://ostzcjudfunysqiwsvit.supabase.co", "key": "sb_publishable_l4gWGxqQdT4V8s_IiRPxQQ_wE3BoLeU"};</script>
@@ -17394,17 +17394,19 @@ const FJN=(()=>{
   const rng=(c,r)=>{const a=Math.max(0,Math.floor((c-r+W/2)/DX)-1),b=Math.min(N,Math.floor((c+r+W/2)/DX)+2),L=[];for(let i=a;i<b;i++)if(Math.abs(XS[i]-c)<=r)L.push(i);return L;};
   let LINES=null;   // lignes {x,z} des 3 programmes, calculées une fois (le profil ne dépend pas de la longueur)
   function lines(){if(LINES)return LINES;
-    // ébauche (fraise plate Ø 4) : couches de 4 mm tous les 3 mm, puis lignes rapprochées ; laisse 0,5 mm
-    const A=[],cut=new Float64Array(N);
-    const zmaxP=c=>{const I=rng(c,RE);if(!I.length)return null;let m=1e9;for(const i of I)m=Math.min(m,TT[i]);return m-SUREP;};
-    const ligne=(c,z)=>{const I=rng(c,RE);let top=1e9;for(const i of I)top=Math.min(top,cut[i]);const n=Math.max(1,Math.ceil((z-top)/4-1e-9));
-      for(let k=0;k<n;k++){const zz=top+(z-top)*(k+1)/n;if(zz>top+1e-6)A.push([c,zz]);}for(const i of I)cut[i]=Math.max(cut[i],z);};
-    const c0=-W/2-RE+0.05,c1=W/2+RE-0.05;let zm=0;for(let i=0;i<N;i++)zm=Math.max(zm,TT[i]);
+    // fraise boule Ø 6 : profondeur de la pointe sans entamer la cote finie
+    const zb=c=>{const I=rng(c,RB);if(!I.length)return null;let m=1e9;for(const i of I){const u=XS[i]-c;m=Math.min(m,TT[i]+RB-Math.sqrt(Math.max(0,RB*RB-u*u)));}return m;};
+    // ébauche (même fraise boule Ø 6) : couches de 4 mm tous les 3 mm, puis lignes rapprochées ; laisse 0,5 mm
+    const A=[],cut=new Float64Array(N),sph=(i,c)=>-RB+Math.sqrt(Math.max(0,RB*RB-(XS[i]-c)**2));
+    const zmaxP=c=>{const z=zb(c);return z==null?null:z-SUREP;};
+    const ligne=(c,z)=>{const I=rng(c,RB);let top=1e9;for(const i of I)top=Math.min(top,cut[i]-sph(i,c));const n=Math.max(1,Math.ceil((z-top)/4-1e-9));
+      for(let k=0;k<n;k++){const zz=top+(z-top)*(k+1)/n;if(zz>top+1e-6)A.push([c,zz]);}for(const i of I)cut[i]=Math.max(cut[i],z+sph(i,c));};
+    const c0=-W/2-RB+0.05,c1=W/2+RB-0.05;let zm=0;for(let i=0;i<N;i++)zm=Math.max(zm,TT[i]);
     for(let L=4;L<zm-SUREP;L+=4)for(let c=c0;c<=c1+1e-9;c+=PAS_E){const z=zmaxP(c);if(z!=null&&z>=L)ligne(c,L);}
     {const cand=[];for(let c=c0;c<=c1+1e-9;c+=0.1)cand.push([c,zmaxP(c)]);let lc=null,lz=null;
       cand.forEach(([c,z],k)=>{if(z==null||z<=0.05){lc=null;return;}if(lc==null||c-lc>=1.5-1e-9||Math.abs(z-lz)>=1||k===cand.length-1){ligne(c,z);lc=c;lz=z;}});}
     // finition (fraise boule Ø 6) : pas 1,5 mm maxi, 0,5 mm maxi de profondeur entre deux lignes
-    const B=[];const zb=c=>{const I=rng(c,RB);if(!I.length)return null;let m=1e9;for(const i of I){const u=XS[i]-c;m=Math.min(m,TT[i]+RB-Math.sqrt(Math.max(0,RB*RB-u*u)));}return m;};
+    const B=[];
     {const cand=[];for(let c=-W/2-RB+0.05;c<=W/2+RB-0.05+1e-9;c+=0.05)cand.push([c,zb(c)]);let lc=null,lz=null;
       cand.forEach(([c,z],k)=>{if(z==null||z<=0.02){lc=null;return;}if(lc==null||c-lc>=PAS_F-1e-9||Math.abs(z-lz)>=DZF||k===cand.length-1){B.push([c,z]);lc=c;lz=z;}});}
     // dos : rainure du dessus 20 × 10 (15 → 35 sous le haut), fraise Ø 4, 2 passes
@@ -17434,14 +17436,14 @@ const FJN=(()=>{
   return {prog,plan,croquis,lines,prof,W,E,SB,JONC,BANDES,MRG};})();
 async function fjnZip(W,f,code,say){const P=FJN.plan(f.faces||[]),z=new W.JSZip(),L=[];let tot=0;
   for(const p of P){say('Faces jonc doré : programmes J'+p.n+p.part+' ('+(P.indexOf(p)+1)+'/'+P.length+')…');await new Promise(r=>setTimeout(r,20));
-    const k='J'+p.n+p.part,parts=[['A','A'],['B','B']].concat(p.dos?[['D','D']]:[]);let m=0;
+    const k='J'+p.n+p.part,parts=[['A','A'],['B','B']];let m=0;
     for(const [s,kind] of parts){const r=FJN.prog(p.Lb,kind,k);z.file(k+s+'-'+code+'.cnc',r.txt);m+=r.min;}tot+=m;
     L.push(k+'  barre '+Math.round(p.Lb/10)+' cm  '+p.nm+'  programmes '+parts.map(x=>k+x[0]).join(' + ')+'  ~'+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'));}
   z.file('J-croquis-'+code+'.svg',FJN.croquis(P));
   z.file('_LISEZMOI_FACES.txt',['FACES DOUBLE BOMBE + JONC DORE - '+code,'Barres bois massif 16 x 3 cm, fil en longueur, longueur brute = cote + 1 cm par bout.',
     'Barre posee a plat, longueur en Y, BAS de la face (cote sol) vers X-, origine X0 Y0 au centre de la barre, Z0 = dessus de la barre.',
-    'J..A = ebauche FRAISE D4 PLATE (laisse 0,5 mm) ; changer pour la FRAISE BOULE D6, refaire le Z0 sur le dessus, puis J..B = finition (bombes + jonc).',
-    'J..D = dos, rainure du dessus 2 x 1 cm, FRAISE D4 PLATE (pas sur les faces de bout). 4 mm maxi par passe.',
+    'Une seule fraise : FRAISE BOULE D6. J..A = ebauche (laisse 0,5 mm), puis J..B = finition (bombes + jonc), sans changer de fraise. 4 mm maxi par passe.',
+    'Rainure du dessus au dos (2 x 1 cm, 1,5 cm sous le haut) : faite par le menuisier, sauf sur les faces de bout.',
     'Couper les onglets a la main aux traits rouges du croquis. Jonc peint dore. Poncer legerement.','',...L,'','Total machine ~'+Math.floor(tot/60)+' h '+String(tot%60).padStart(2,'0')].join('\r\n')+'\r\n');
   return {blob:await z.generateAsync({type:'blob'}),n:P.length,min:tot};}
 
