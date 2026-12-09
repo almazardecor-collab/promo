@@ -145,7 +145,7 @@ a.btn{text-decoration:none}
 .plz{cursor:zoom-in}.plz .sv{overflow:auto;-webkit-overflow-scrolling:touch}.plz.zoom{cursor:zoom-out}.plz.zoom .sv svg{width:320%}
 .card .tabs{background:#fff;top:0}.card #fiche .fh .code{font-size:2rem}
 nav.bot.n9{gap:1px;padding-left:2px;padding-right:2px}nav.bot.n9 button{font-size:.56rem;letter-spacing:-.03em;padding:8px 0;min-width:0}
-body::before{content:'VERSION DE TEST · v34';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
+body::before{content:'VERSION DE TEST · v35';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
 </style>
 </head><body><div id="root"></div>
 <script>window.PSB_CFG={"url": "https://ostzcjudfunysqiwsvit.supabase.co", "key": "sb_publishable_l4gWGxqQdT4V8s_IiRPxQQ_wE3BoLeU"};</script>
@@ -13022,11 +13022,12 @@ const profKo=v=>v!=null&&!(v>=PROFR[0]&&v<=PROFR[1])?'Profondeur de la carcasse 
 const profIn=(id,v,auto)=>`<div style="max-width:320px"><label class="f" for="${id}">Profondeur de la carcasse (cm)</label><input type="number" class="num" id="${id}" inputmode="numeric" min="${PROFR[0]}" max="${PROFR[1]}" placeholder="auto : ${auto}" value="${v==null?'':v}"><p class="muted" style="font-size:.8rem;margin:4px 0 0">Vide = automatique : 75 cm en bois seul, 70 cm avec matelas (le matelas déborde de 5 cm).</p></div>`;
 const profV=id=>{const e=$(id);if(!e)return undefined;const v=e.value.trim();return v===''?null:Math.round(+v);};
 const optTxt=o=>(profX(o)!=null?' · carcasse '+profX(o)+' cm':'')+(dosNom(o)?' · dossier '+dosNom(o)+' ('+fmt(dosMl(o),2)+' m)':'')+(gueOf(o)?' · '+gueOf(o)+' guéridon'+(gueOf(o)>1?'s':'')+' en plus':'')+(matOf(o)?' · matelas':'')+(tisOf(o)?' · tissu et coussins'+(tisNom(o)?' ('+tisNom(o)+')':''):'');
-const ACH={t:[40,70],r:[20,50]},ACD={t:50,r:24},ACZ=11.75;   // tablette : hauteur du dessus depuis le sol, 40 à 70 cm (50 proposés) ; tiroir : hauteur du box seul, au-dessus de la banquette (12 cm du sol), 20 à 50 cm (38 proposés = dessus à 50 cm du sol) ; mince = 50 du sol, compris
+const ACH={t:[40,70],r:[20,50],d:[45,80]},ACD={t:50,r:24,d:65},ACZ=11.75;   // d = disque : dessus depuis le sol, Ø 40 à 80 (60 proposé), épaisseur 10 cm
+   // tablette : hauteur du dessus depuis le sol, 40 à 70 cm (50 proposés) ; tiroir : hauteur du box seul, au-dessus de la banquette (12 cm du sol), 20 à 50 cm (38 proposés = dessus à 50 cm du sol) ; mince = 50 du sol, compris
 const accTop=x=>x.t==='r'?x.h+ACZ:x.h;   // dessus de l'accoudoir depuis le sol (cm)
-const accN=a=>{const f=x=>{const t=x&&(x.t==='t'||x.t==='r')?x.t:'m';return {t,w:t==='m'?8:t==='r'?30:Math.min(30,Math.max(12,Math.round(+x.w)||25)),h:t==='m'?50:Math.min(ACH[t][1],Math.max(ACH[t][0],Math.round(+x.h)||ACD[t]))};};a=a||{};return {g:f(a.g),d:f(a.d)};};
+const accN=a=>{const f=x=>{const t=x&&(x.t==='t'||x.t==='r'||x.t==='d')?x.t:'m';return {t,w:t==='m'?8:t==='r'?30:t==='d'?10:Math.min(30,Math.max(12,Math.round(+x.w)||25)),h:t==='m'?50:Math.min(ACH[t][1],Math.max(ACH[t][0],Math.round(+x.h)||ACD[t])),...(t==='d'?{di:Math.min(80,Math.max(40,Math.round(+x.di)||60))}:{})};};a=a||{};return {g:f(a.g),d:f(a.d)};};
 const accOf=o=>accN((o.releve&&o.releve.acc)||o.acc||(o.prod&&o.prod.fab&&o.prod.fab.ac));
-const accNom=x=>x.t==='m'?'mince':x.t==='t'?'tablette '+x.w+' cm'+(x.h&&x.h!==ACD.t?', hauteur '+x.h+' cm':''):'à tiroir '+x.w+' cm'+(x.h&&x.h!==ACD.r?', box de '+x.h+' cm de haut':'');
+const accNom=x=>x.t==='m'?'mince':x.t==='d'?'disque Ø '+x.di+' cm'+(x.h&&x.h!==ACD.d?', hauteur '+x.h+' cm':''):x.t==='t'?'tablette '+x.w+' cm'+(x.h&&x.h!==ACD.t?', hauteur '+x.h+' cm':''):'à tiroir '+x.w+' cm'+(x.h&&x.h!==ACD.r?', box de '+x.h+' cm de haut':'');
 const accSup=(x,st=S.settings)=>x.t==='t'?(+st.pTab||0):x.t==='r'?(+st.pTir||0):0;
 const accTxt=o=>{const a=accOf(o);return a.g.t===a.d.t&&a.g.w===a.d.w&&a.g.h===a.d.h?'2 accoudoirs '+(a.g.t==='m'?'minces':accNom(a.g)):'accoudoir gauche '+accNom(a.g)+', droit '+accNom(a.d);};
 const accKo=a=>{for(const c of ['g','d']){const x=a&&a[c];if(!x||(x.t!=='t'&&x.t!=='r'))continue;
@@ -13162,7 +13163,7 @@ const ar3d=(c,nom)=>{const lg=c.lg||{},j={fo:c.forme||'U',f:+lg.fond||0,g:+lg.rg
 const devOrder=d=>{const t9=telN(d.tel).slice(-9);return t9.length<9?null:S.orders.find(o=>!o.interne&&telN(o.client&&o.client.tel).slice(-9)===t9)||null;};
 const devEdit=d=>isG()||d.par===ME.id||(!d.par&&!d.test);
 const devDel=d=>isG()||d.par===ME.id;
-const devOpt=c=>{const A=accOf(c),X=[];[['gauche',A.g],['droit',A.d]].forEach(([k,x])=>{if(x.t!=='m')X.push('accoudoir '+k+' '+(x.t==='t'?'tablette':'tiroir'));});
+const devOpt=c=>{const A=accOf(c),X=[];[['gauche',A.g],['droit',A.d]].forEach(([k,x])=>{if(x.t!=='m')X.push('accoudoir '+k+' '+(x.t==='t'?'tablette':x.t==='d'?'disque':'tiroir'));});
   if(dosMl(c)>0)X.push('dossier '+dosNom(c));if(gueOf(c))X.push('+ '+gueOf(c)+' guéridon'+(gueOf(c)>1?'s':''));if(matOf(c))X.push('matelas');if(tisOf(c))X.push('tissu'+(tisNom(c)?' '+tisNom(c):''));if(c.vitres)X.push('vitres');if(+c.remise>0)X.push('remise '+dh(+c.remise));return X.join(' · ');};
 const devErr=r=>r.err==='net'?'Pas de connexion : réessaie quand le réseau revient.':r.err==='auth'?'Session terminée : reconnecte-toi.':r.err==='refuse'?'Tu ne peux pas modifier ce devis.':r.err==='remise'?'La remise dépasse le total.':r.err==='calc'?'Les prix ont changé : rouvre le devis puis enregistre de nouveau.':'Devis refusé ('+(r.err||'erreur')+').';
 function devLoad(){if(DEVLOAD)return;DEVLOAD=true;Net.devis().then(r=>{DEVLOAD=false;if(r&&r.ok){DEV=r.devis;DEVLIV=r.liv||'';}else DEV={err:(r&&r.err)||'net'};if(VIEW==='devis')vDevis();});}
@@ -13679,7 +13680,7 @@ async function openScanner(cb){closeScanner();const ov=document.createElement('d
   }catch(e){msg('Caméra indisponible ici. Tape le code écrit en gros sur la fiche.');const i=ov.querySelector('#scT');if(i)i.focus();}}
 
 /* ---------- morceaux communs ---------- */
-const accTag=o=>{const a=accOf(o),k=[a.g,a.d].filter(x=>x.t!=='m');return k.length?'<span class="tag cot">Acc. '+[...new Set(k.map(x=>x.t==='t'?'tablette':'tiroir'))].join(' + ')+'</span> ':'';};
+const accTag=o=>{const a=accOf(o),k=[a.g,a.d].filter(x=>x.t!=='m');return k.length?'<span class="tag cot">Acc. '+[...new Set(k.map(x=>x.t==='t'?'tablette':x.t==='d'?'disque':'tiroir'))].join(' + ')+'</span> ':'';};
 const dosSides=o=>{const d=dosOf(o);return (d.f?1:0)+(d.g?1:0)+(d.d?1:0);};
 const optTag=o=>(matOf(o)?'<span class="tag cot">Matelas</span> ':'')+(tisOf(o)?'<span class="tag cot">Tissu</span> ':'')+(dosSides(o)?'<span class="tag cot">Dossier</span> ':'')+(gueOf(o)?'<span class="tag cot">+'+gueOf(o)+' guéridon'+(gueOf(o)>1?'s':'')+'</span> ':'');
 const tagsP=o=>`${formOf(o)===1?'<span class="tag cot">F1 sans table</span> ':tableOf(o)===120?'<span class="tag cot">Table 120</span> ':''}${accTag(o)}${optTag(o)}${o.prod&&o.prod.prio?'<span class="tag prio">Prioritaire</span> ':''}${bloque(o)?'<span class="tag exp">Bloqué</span> ':''}${attVisa(o)?'<span class="tag prio">'+(isG()?'Accord à donner':'Attend l’accord du gérant')+'</span> ':''}${enRetard(o)?'<span class="tag exp">En retard</span> ':''}${livree(o)?'<span class="tag liv">Livré</span>':pret(o)?'<span class="tag conf">'+(enTour(o)?'En tournée':'Prêt à livrer'+(n=>n>=1?' depuis '+n+' j':'')(Math.floor((Date.now()-new Date(o.prod.steps.emb.at).getTime())/864e5)))+'</span>':''}`;
@@ -13707,7 +13708,7 @@ function facesOf(o){const l=lgOf(o),F=(+l.fond||0)*10,G=(+l.rg||0)*10,D=(+l.rd||
 function barresDe(o,L){const P=[];facesOf(o).forEach(l=>{const n=Math.max(1,Math.ceil((l+10)/L));for(let i=0;i<n;i++)P.push(Math.round(l/n));});P.sort((a,b)=>b-a);const B=[];
   for(const q of P){let b=B.find(x=>x.reduce((t,y)=>t+y+10,0)+q<=L);if(!b){b=[];B.push(b);}b.push(q);}return B.length;}
 function achats(O,lot){const st=S.settings,n=O.length,L=(+(lot&&lot.barre)||+st.barre||250),nb=O.reduce((t,o)=>t+barresDe(o,L*10),0),k=1+(+st.plCh||0)/100,
-   mf=O.reduce((t,o)=>t+facesOf(o).reduce((a,x)=>a+x,0)/1000,0),pn=lot?panN(lot.pan):panSet(),est=Math.ceil(7*244*122/(pn.c15[0]*pn.c15[1])-0.05),est1=Math.ceil(5*244*122/(pn.c15[0]*pn.c15[1])-0.05),n1=O.filter(o=>formOf(o)===1).length,np=O.reduce((t,o)=>t+(Fab.calOk(o)?o.prod.fab.cal.n:(formOf(o)===1?est1:est)+(accTag(o)?1:0)+dosSides(o)+gueOf(o)),0),nX3=O.reduce((t,o)=>t+((o.prod&&o.prod.fab&&o.prod.fab.x3)||0),0),n3=Math.ceil(O.reduce((t,o)=>{const f=o.prod&&o.prod.fab,h=formOf(o)===1&&(!f||f.h3!==0)?0.5:1;return t+h*(f&&f.n3?f.n3:1+((f&&f.x3)||0));},0)-1e-9),nGx=O.reduce((t,o)=>t+gueOf(o),0),mDos=O.reduce((t,o)=>t+dosMl(o),0),nDs=O.reduce((t,o)=>t+dosSides(o),0),ne=O.filter(o=>!Fab.calOk(o)).length,n120=O.filter(o=>formOf(o)===2&&tableOf(o)===120).length,AX=O.flatMap(o=>{const a=accOf(o);return [a.g,a.d];}).filter(x=>x.t!=='m'),nTir=AX.filter(x=>x.t==='r').length,noy=(PLQ.noy*n-TABQ.noy*n1+0.19*n120+AX.reduce((t,x)=>{const ha=accTop(x)/100-0.1175;return t+x.w/100*(0.736+2*ha)+1.472*ha-0.683;},0)+0.59*mDos+0.13*nDs+0.6*nGx+PLQ.bande*mf)*k,che=(PLQ.che*n-TABQ.che*n1+0.12*nGx+PLQ.arc*mf)*k,lg=O.filter(o=>mlOf(o)>10.2).length,
+   mf=O.reduce((t,o)=>t+facesOf(o).reduce((a,x)=>a+x,0)/1000,0),pn=lot?panN(lot.pan):panSet(),est=Math.ceil(7*244*122/(pn.c15[0]*pn.c15[1])-0.05),est1=Math.ceil(5*244*122/(pn.c15[0]*pn.c15[1])-0.05),n1=O.filter(o=>formOf(o)===1).length,np=O.reduce((t,o)=>t+(Fab.calOk(o)?o.prod.fab.cal.n:(formOf(o)===1?est1:est)+(accTag(o)?1:0)+dosSides(o)+gueOf(o)),0),nX3=O.reduce((t,o)=>t+((o.prod&&o.prod.fab&&o.prod.fab.x3)||0),0),n3=Math.ceil(O.reduce((t,o)=>{const f=o.prod&&o.prod.fab,h=formOf(o)===1&&(!f||f.h3!==0)?0.5:1;return t+h*(f&&f.n3?f.n3:1+((f&&f.x3)||0));},0)-1e-9),nGx=O.reduce((t,o)=>t+gueOf(o),0),mDos=O.reduce((t,o)=>t+dosMl(o),0),nDs=O.reduce((t,o)=>t+dosSides(o),0),ne=O.filter(o=>!Fab.calOk(o)).length,n120=O.filter(o=>formOf(o)===2&&tableOf(o)===120).length,AX=O.flatMap(o=>{const a=accOf(o);return [a.g,a.d];}).filter(x=>x.t!=='m'),nTir=AX.filter(x=>x.t==='r').length,noy=(PLQ.noy*n-TABQ.noy*n1+0.19*n120+AX.reduce((t,x)=>{if(x.t==='d'){const r=x.di/200;return t+1.8*Math.PI*r*r+1.6*Math.PI*r*x.w/100;}const ha=accTop(x)/100-0.1175;return t+x.w/100*(0.736+2*ha)+1.472*ha-0.683;},0)+0.59*mDos+0.13*nDs+0.6*nGx+PLQ.bande*mf)*k,che=(PLQ.che*n-TABQ.che*n1+0.12*nGx+PLQ.arc*mf)*k,lg=O.filter(o=>mlOf(o)>10.2).length,
    kg=(v,nom)=>+v>0?`${nom} : <b>${fmt(v*n,Number.isInteger(Math.round(v*n*100)/10)?1:2)} kg</b>`:`${nom} : <span class="warn">à régler</span>`,
    Q=O.reduce((t,o)=>{const q=(o.prod&&o.prod.fab&&o.prod.fab.q)||QUI[o.forme]||QUI.U;for(const k in q)t[k]=(t[k]||0)+q[k];return t;},{}),pt=Math.max(0,+st.patinsT||0)*n+Math.ceil(Math.max(0,+st.patinsT||0)/3)*(O.reduce((t,o)=>t+gueOf(o),0)-n1);
   return `<table class="ach"><tbody><tr><td><b>Panneaux</b></td><td>CP 15 (${pn.c15[1]} × ${pn.c15[0]}) : <b>${np} plaques</b>${ne&&ONLINE?` <span class="muted">(${ne} salon${ne>1?'s':''} à ${est} — ${est1} en formule 1 — en attendant le calepinage)</span>`:''}<br>CP 3 (${pn.c3[1]} × ${pn.c3[0]}) : <b>${n3} plaque${n3>1?'s':''}</b>${n1?` <span class="muted">(une demi-plaque par salon formule 1)</span>`:''}${nX3&&n3===n+nX3?` <span class="muted">(dont ${nX3} pour les guéridons en plus)</span>`:''}${mDos>0?'<br><span class="muted">Peaux des dossiers : coupées dans les chutes de CP 3.</span>':''}</td></tr>
@@ -14014,7 +14015,7 @@ function facePlan(D,angles,col){const cxr=D.W/2,cyr=D.H*0.62;const F=D.faces.map
     return `<line x1="${f.a[0]}" y1="${f.a[1]}" x2="${f.b[0]}" y2="${f.b[1]}" stroke="${col||AC}" stroke-width="60" stroke-linecap="butt"/><circle cx="${bx}" cy="${by}" r="115" fill="${INK}"/>${txt(n,bx,by,{s:150,b:1,c:'#fff'})}${txt(cm(Math.max(f.dos,f.av)),tx,ty,{s:150,mono:1,b:1})}${Array.from({length:nParts(f,barL(D))-1},(_,i)=>{const t=(i+1)/nParts(f,barL(D)),px=f.a[0]+dx*t,py=f.a[1]+dy*t;return `<line x1="${px-nx*95}" y1="${py-ny*95}" x2="${px+nx*95}" y2="${py+ny*95}" stroke="${INK}" stroke-width="26"/>`;}).join('')}`;}).join('');
   let J='';if(angles){const seen={};D.faces.forEach(f=>[[f.a,f.c[0]],[f.b,f.c[1]]].forEach(([p,c])=>{const k=p.join(',');if(!c||seen[k])return;seen[k]=1;const vx=p[0]-cxr,vy=p[1]-cyr,l=Math.hypot(vx,vy);J+=`<circle cx="${p[0]}" cy="${p[1]}" r="38" fill="#a4501b"/>`+txt(String(c).replace('.',',')+'°',p[0]+vx/l*230,p[1]+vy/l*150,{s:125,b:1,c:'#a4501b'});}));}
   return plan(D,rects(D,'#eef1ef',LINE)+(col?D.acc.map(a=>`<rect x="${a.x0}" y="${a.y0}" width="${a.x1-a.x0}" height="${a.y1-a.y0}" fill="${NOY}"/>`).join('')+dosS(D):accs(D))+F+J,'Plan des faces vues de dessus');}
-const accTp=a=>a.tp===1?'à tiroir':a.tp===0?'tablette':'mince';
+const accTp=a=>a.tp===1?'à tiroir':a.tp===0?'tablette':a.tp===3?'disque':'mince';
 /* accoudoirs : un seul croquis si les deux sont pareils, sinon un par côté */
 const accGr=D=>D.acc.length===2&&D.acc[0].w===D.acc[1].w&&D.acc[0].h===D.acc[1].h&&accTp(D.acc[0])===accTp(D.acc[1])?[[D.acc[0],'2 accoudoirs'+(accTp(D.acc[0])==='mince'?'':' '+accTp(D.acc[0])),2]]:D.acc.map(a=>[a,'Accoudoir '+a.nm.toLowerCase()+' · '+accTp(a),1]);
 function face(D){
@@ -14082,7 +14083,7 @@ const CP3G=[{"n":1,"prog":"CP3","SL":1500,"SW":1220,"used":1201,"np":18,"nh":0,"
 const Fab=(()=>{
   const ATT_S=300,ATT_W=6,   // attaches « petites pièces » : moins de 300 cm² (réglable) ou moins de 6 cm de large
   attS=()=>{const a=+S.settings.att;return a>=50?a:ATT_S;},
-  GENV='22p1',GENF='22p1',CALV=1,CALB=480000,CFG0={pCo:1,sty:0,P:750,em:300,ang:1,c:300,eS:15,SL:2440,SW:1220,fm:2,F:120,hP:40,endG:1,endD:1,accG:1,accD:1,acT:2,acSame:1,acH:382.5,tPl:20,hPl:90,jm:0};   // jm:0 = matelas sans jeu (ne change aucune pièce en bois)
+  GENV='22p1',GENF='24p1',CALV=1,CALB=480000,CFG0={pCo:1,sty:0,P:750,em:300,ang:1,c:300,eS:15,SL:2440,SW:1220,fm:2,F:120,hP:40,endG:1,endD:1,accG:1,accD:1,acT:2,acSame:1,acH:382.5,tPl:20,hPl:90,jm:0};   // jm:0 = matelas sans jeu (ne change aucune pièce en bois)
   const TABLE={pl:1100,ep:30,rb:325,rs:206.5,rh0:176.5,rh1:120,hb:420,h:620,ds:610,hs:15,lis:60},GUER={pl:500,ep:30,rb:170,rs:110,rh0:90,rh1:60,hb:360,h:540,ds:300,hs:15,lis:50};
   let fr=null,ready=null,busy=false;
   function load(){if(ready)return ready;
@@ -14116,7 +14117,7 @@ const Fab=(()=>{
     const faces=nm.map((k,i)=>{const t0=i?turn(i-1):0,t1=i<n-1?turn(i):0,dos=dir(i)[2],av=dos-E*Math.tan(t0/2)-E*Math.tan(t1/2);
       return {k,nm:LAB[k],a:[fx(pts[i][0]),r1(pts[i][1])],b:[fx(pts[i+1][0]),r1(pts[i+1][1])],dos:r1(dos),av:r1(av),c:[r1(Math.abs(t0)*90/Math.PI),r1(Math.abs(t1)*90/Math.PI)]};})
       .sort((a,b)=>ORD.indexOf(a.k)-ORD.indexOf(b.k)).map((f,i)=>{const {k,...r}=f;return {id:'FA-'+(i+1),...r};});
-    const acc=['G','D'].filter(k=>g.acc&&g.acc[k]).map(k=>{const a=g.acc[k],b=a.bb;return {id:'AC'+k,nm:k==='G'?'Gauche':'Droit',x0:fx(b[2]),y0:r1(b[1]),x1:fx(b[0]),y1:r1(b[3]),l:Math.round(Math.max(b[2]-b[0],b[3]-b[1])),w:a.W,h:Math.round((+a.H||CFG0.acH)+500-CFG0.acH),...(a.tp===0||a.tp===1?{tp:a.tp}:{})};});
+    const acc=['G','D'].filter(k=>g.acc&&g.acc[k]).map(k=>{const a=g.acc[k],b=a.bb;return {id:'AC'+k,nm:k==='G'?'Gauche':'Droit',x0:fx(b[2]),y0:r1(b[1]),x1:fx(b[0]),y1:r1(b[3]),l:Math.round(Math.max(b[2]-b[0],b[3]-b[1])),w:a.W,h:Math.round((+a.H||CFG0.acH)+500-CFG0.acH),...(a.tp===0||a.tp===1||a.tp===3?{tp:a.tp}:{})};});
     return {v:1,gen:GENV,at:new Date().toISOString(),W:Math.round(W),H:Math.round(Math.max(g.Ly,CFG0.P+250)),P:CFG0.P,lgc:{fond:+lg.fond||0,rg:+lg.rg||0,rd:+lg.rd||0},
       banq,ang:ang.map((a,i)=>({id:'AN'+(i+1),p:a.p.map(q=>[fx(q[0]),r1(q[1])])})),acc,faces,nEtq:g.nCarc,nPcs:g.nCarc+(formOf(o)===1?48:87)+24*gueOf(o),...(formOf(o)===1?{nt:1}:{}),...(hwq(g.hw)?{q:hwq(g.hw)}:{}),...(g.x3?{x3:g.x3}:{}),...(g.n3&&g.n3!==1+(g.x3||0)?{n3:g.n3}:{}),...(formOf(o)===1&&g.h3!=null?{h3:g.h3}:{}),
       // matelas et coussins (pour le fournisseur de matelas et le tapissier) : pièces, cotes et emprise vue de dessus
@@ -14125,8 +14126,8 @@ const Fab=(()=>{
       // dossiers (option) : un module = un colis ; emprise vue de dessus pour les croquis
       ...((g.dos||[]).length?{dos:g.dos.map(d=>({id:d.tag,nm:d.nm,l:Math.round(d.L),h:Math.round(d.H),e:Math.round(d.E),nr:d.nr,nl:d.nl,pe:d.pe||[],x0:fx(d.bb[2]),y0:r1(d.bb[1]),x1:fx(d.bb[0]),y1:r1(d.bb[3])}))}:{})};}
   // accoudoirs au choix par côté (mince 8 cm compris ; tablette ou tiroir en option) : rien n'est ajouté si les deux sont minces, le salon standard reste identique
-  const AZ0=500-CFG0.acH,acKey=a=>{a=accN(a);const k=x=>x.t+x.w+(x.h!==50?'h'+x.h:'');return k(a.g)+'|'+k(a.d);};
-  const accCfg=o=>{const a=accOf(o),T={m:2,t:0,r:1};return a.g.t==='m'&&a.d.t==='m'?{}:{acSame:0,acT:T[a.g.t],acW:a.g.w*10,acTD:T[a.d.t],acWD:a.d.w*10,acH:accTop(a.g)*10-AZ0,acHD:accTop(a.d)*10-AZ0,acP:0,acPD:0};};   // acH = hauteur au-dessus de la caisse (dessus à h cm du sol)
+  const AZ0=500-CFG0.acH,acKey=a=>{a=accN(a);const k=x=>x.t+x.w+(x.h!==50?'h'+x.h:'')+(x.di?'o'+x.di:'');return k(a.g)+'|'+k(a.d);};
+  const accCfg=o=>{const a=accOf(o),T={m:2,t:0,r:1,d:3};return a.g.t==='m'&&a.d.t==='m'?{}:{acSame:0,acT:T[a.g.t],acW:a.g.w*10,acTD:T[a.d.t],acWD:a.d.w*10,acH:accTop(a.g)*10-AZ0,acHD:accTop(a.d)*10-AZ0,acP:0,acPD:0,...(a.g.t==='d'?{acDi:a.g.di*10}:{}),...(a.d.t==='d'?{acDiD:a.d.di*10}:{})};};   // acH = hauteur au-dessus de la caisse (dessus à h cm du sol)
   // dossier (option, par côté) : fût CNC de 5 cm, dessus à 65 cm du sol, posé contre le mur devant la plinthe (2 cm). Les cotes restent mur à mur :
   // le générateur place le dossier derrière sa ligne de mur, donc on recule cette ligne de 7 cm sur les côtés qui touchent un dossier.
   const pk=p=>p.c15.join('x')+'|'+p.c3.join('x'),PK0=pk(PAN0);
@@ -16230,7 +16231,7 @@ function gammeSalon(s){const G=[['releve','Prise des cotes'],['etude','Dossier d
 function syncSteps(a,c){if((a.etapes||[]).some(e=>e.fait||(e.fichiers||[]).length))return false;const old=a.etapes||[];
   a.etapes=gammeSalon(a.salon).map(([k,l])=>{const o=old.find(e=>e.poste===k);return o?{...o,lab:l}:{id:'e'+uid()+Math.random().toString(36).slice(2,5),poste:k,lab:l,resp:respDef(k,c),lim:null,fichiers:[]};});return true;}
 /* croquis vu de dessus, mur du fond en haut, cotes en cm, dossier en orange */
-const COMPIMG={'tab-lames-110':'gen/img/tab-lames.jpg','tab-lames-120':'gen/img/tab-lames.jpg','tab-conique':'gen/img/tab-conique.jpg','gue-lames-50':'gen/img/gue-lames.jpg','tab-sm1':'gen/img/tsm-table.jpg','gue-sm1':'gen/img/tsm-gueridon.jpg','tab-sm2':'gen/img/tsm2-table.jpg','gue-sm2':'gen/img/tsm2-table.jpg','tab-sm4':'gen/img/tsm3-table.jpg','gue-sm4':'gen/img/tsm3-table.jpg','ban-pyramide':'gen/img/ban-pyramide.jpg'};
+const COMPIMG={'acc-disque':'gen/img/acc-disque.jpg','tab-lames-110':'gen/img/tab-lames.jpg','tab-lames-120':'gen/img/tab-lames.jpg','tab-conique':'gen/img/tab-conique.jpg','gue-lames-50':'gen/img/gue-lames.jpg','tab-sm1':'gen/img/tsm-table.jpg','gue-sm1':'gen/img/tsm-gueridon.jpg','tab-sm2':'gen/img/tsm2-table.jpg','gue-sm2':'gen/img/tsm2-table.jpg','tab-sm4':'gen/img/tsm3-table.jpg','gue-sm4':'gen/img/tsm3-table.jpg','ban-pyramide':'gen/img/ban-pyramide.jpg'};
 const COMPSVG='<svg viewBox="0 0 100 100" style="width:100%;aspect-ratio:1;display:block;border-radius:6px;background:#efe6d8"><rect x="22" y="40" width="56" height="12" fill="#5a3a1a"/><rect x="28" y="52" width="44" height="30" fill="#a86f3a" stroke="#5a3a1a"/><text x="50" y="94" font-size="9" text-anchor="middle" fill="#5a3a1a" font-family="sans-serif">photo à venir</text></svg>';
 function compCards(a,k,cat,none,dis){const s=a.salon,L=(none==null?[]:[{id:'',nom:none}]).concat(comps(cat)),on=x=>k==='acc'?(s.accG||'')===x.id&&(s.accD||'')===x.id:(s[k]||'')===x.id;
   return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:4px 0 6px">${L.map(x=>`<button type="button" class="btn" data-sc="${k}" data-a="${a.id}" data-v="${x.id}" ${dis} style="display:block;padding:4px;text-align:left;height:auto;white-space:normal;${on(x)?'outline:3px solid #1f5f8b;background:#e8f0f6':''}" aria-pressed="${on(x)}">${x.id?(COMPIMG[x.id]?`<img src="${COMPIMG[x.id]}" alt="" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block">`:COMPSVG):'<div style="width:100%;aspect-ratio:1;border-radius:6px;background:#eef0ee;display:flex;align-items:center;justify-content:center;font-size:28px;color:#9aa">—</div>'}<span style="display:block;font-weight:700;font-size:12px;line-height:1.15;margin-top:3px">${esc(x.nom)}</span>${x.id&&+x.prix?`<span class="muted" style="font-size:11px">${dh(+x.prix)}</span>`:''}</button>`).join('')}</div>`;}
@@ -16280,7 +16281,7 @@ function salonForm(a,c,ed,part){part=part||'saisie';const s=a.salon,dis=ed?'':'d
    ${H(2,'Banquette (modèle de face)')}${compCards(a,'ban','ban',null,dis)}
    ${H(3,'Accoudoirs')}${compCards(a,'acc','acc','Aucun',dis)}
    <details${accDiff?' open':''}><summary class="muted" style="min-height:36px">Gauche et droit différents</summary><div class="row"><label class="f" style="flex:1 1 150px">Gauche${sel('accG','acc','Aucun')}</label><label class="f" style="flex:1 1 150px">Droit${sel('accD','acc','Aucun')}</label></div></details>
-   ${['accG','accD'].some(k=>GENA[s[k]]==='t'||GENA[s[k]]==='r')?`<div class="row">${['accG','accD'].map(k=>GENA[s[k]]==='t'?num(k+'w','Largeur tablette '+(k==='accG'?'G':'D')+' (cm, 12-30)','placeholder="25"')+num(k+'h','Hauteur tablette '+(k==='accG'?'G':'D')+' (cm, 40-70)','placeholder="50"'):GENA[s[k]]==='r'?num(k+'h','Hauteur box tiroir '+(k==='accG'?'G':'D')+' (cm, 20-50)','placeholder="24"'):'').join('')}</div>`:''}
+   ${['accG','accD'].some(k=>GENA[s[k]]==='t'||GENA[s[k]]==='r'||GENA[s[k]]==='d')?`<div class="row">${['accG','accD'].map(k=>GENA[s[k]]==='d'?num(k+'di','Diamètre disque '+(k==='accG'?'G':'D')+' (cm, 40-80)','placeholder="60"')+num(k+'h','Hauteur disque '+(k==='accG'?'G':'D')+' (cm, 45-80)','placeholder="65"'):GENA[s[k]]==='t'?num(k+'w','Largeur tablette '+(k==='accG'?'G':'D')+' (cm, 12-30)','placeholder="25"')+num(k+'h','Hauteur tablette '+(k==='accG'?'G':'D')+' (cm, 40-70)','placeholder="50"'):GENA[s[k]]==='r'?num(k+'h','Hauteur box tiroir '+(k==='accG'?'G':'D')+' (cm, 20-50)','placeholder="24"'):'').join('')}</div>`:''}
    <label class="f">Remarque accoudoirs<input type="text" data-sk="accDim" data-a="${a.id}" value="${esc(s.accDim||'')}" ${dis}></label>
    ${H(4,'Grande table',nb('tabN'))}${compCards(a,'tab','tab','Aucune',dis)}
    ${H(5,'Guéridons',nb('gueN'))}${compCards(a,'gue','gue','Aucun',dis)}
@@ -16300,10 +16301,10 @@ function salonResume(s){const N=id=>(compOf(id)||{nom:'—'}).nom,m=salonMl(s);
 /* ---------- générateur salon (celui de la promo) branché sur le salon sur mesure ----------
    Il fait : banquette face bombée, accoudoirs mince / tablette / tiroir, table fût à lames Ø 110 ou 120, guéridons fût à lames Ø 50,
    dossier, profondeur, matelas et tissu. Sortie : programmes .cnc contrôlés + étiquettes (étape CNC), fiches matelas / tapissier. */
-const GENB={'ban-bombee':1,'ban-pyramide':1},GENA={'acc-mince':'m','acc-tablette':'t','acc-tiroir':'r'},GENT={'tab-lames-110':110,'tab-lames-120':120},GENG={'gue-lames-50':1};
+const GENB={'ban-bombee':1,'ban-pyramide':1},GENA={'acc-mince':'m','acc-tablette':'t','acc-tiroir':'r','acc-disque':'d'},GENT={'tab-lames-110':110,'tab-lames-120':120},GENG={'gue-lames-50':1};
 function salonGenKo(s){const m=salonMl(s);if(!(m.f>0)||(s.forme!=='Droit'&&!(m.g>0))||(s.forme==='U'&&!(m.d>0)))return 'Saisis d’abord tous les murs.';
   if(!GENB[s.ban])return 'Le générateur fait seulement la banquette face bombée (modèle promo). Pour ce modèle, dépose les programmes à la main dans l’étape Découpe CNC.';
-  for(const k of ['accG','accD'])if(!GENA[s[k]])return 'Accoudoir '+(k==='accG'?'gauche':'droit')+' : le générateur fait seulement les accoudoirs mince, tablette ou à tiroir.';
+  for(const k of ['accG','accD'])if(!GENA[s[k]])return 'Accoudoir '+(k==='accG'?'gauche':'droit')+' : le générateur fait seulement les accoudoirs mince, tablette, à tiroir ou disque.';
   if(s.tab&&!/^tab-sm/.test(s.tab)&&+s.tabN>1)return 'Le générateur fait une seule grande table : la 2e est à faire à part.';
   if(s.tab&&+s.tabN>0&&!GENT[s.tab]&&!/^tab-sm/.test(s.tab))return 'Le générateur fait seulement la table fût à lames Ø 110 ou Ø 120. Mets « Aucune » ici et fais la table à part, ou change de modèle.';
   if(s.gue&&+s.gueN>0&&!GENG[s.gue])return /^gue-sm/.test(s.gue)?'Guéridons S2 / S3 / S4 : le générateur du salon ne les fait pas encore (il fait toujours 2 guéridons à lames). Fais-les avec l’article « Tables de salon marocain ».':'Guéridons : seul le guéridon fût à lames Ø 50 est dans le générateur.';
@@ -16311,7 +16312,7 @@ function salonGenKo(s){const m=salonMl(s);if(!(m.f>0)||(s.forme!=='Droit'&&!(m.g
   if(+s.gueN>6)return 'Le générateur fait 6 guéridons au maximum.';
   const p=+s.prof||70;if(p<60||p>90)return 'Profondeur entre 60 et 90 cm.';return '';}
 function salonOrder(a,c){const s=a.salon,tb=s.tab&&+s.tabN>0?(GENT[s.tab]||0):0,
-    ax=k=>{const t=GENA[s[k]];return t==='t'?{t,w:+s[k+'w']||25,h:+s[k+'h']||50}:t==='r'?{t,w:30,h:+s[k+'h']||24}:{t:'m'};};
+    ax=k=>{const t=GENA[s[k]];return t==='t'?{t,w:+s[k+'w']||25,h:+s[k+'h']||50}:t==='r'?{t,w:30,h:+s[k+'h']||24}:t==='d'?{t,w:10,h:+s[k+'h']||65,di:+s[k+'di']||60}:{t:'m'};};
   return {id:'g'+a.id,seq:c.seq||0,code:c.code,interne:false,client:{nom:c.client.nom,ville:c.client.ville||''},sr:c.sr,forme:s.forme,
     lg:{fond:+s.fond||0,rg:s.forme!=='Droit'?+s.rg||0:0,rd:s.forme==='U'?+s.rd||0:0},form:tb?2:1,...(tb?{table:tb}:{}),gue:Math.max(0,(+s.gueN||0)-2),
     acc:{g:ax('accG'),d:ax('accD')},dos:s.dos||{},mat:!!s.mat,tis:!!s.tis,tisM:s.tisNom||'',prof:+s.prof||70};}
