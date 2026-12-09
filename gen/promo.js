@@ -13,12 +13,12 @@ function ringSplit(o,h,n){const b=bbox(o),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,ro=M
     out.push([...A.map(a=>[cx+ro*Math.cos(a),cy+ro*Math.sin(a)]),...A.slice().reverse().map(a=>[cx+ri*Math.cos(a),cy+ri*Math.sin(a)])]);}
   return out;}
 /* table Ø 120 (au choix du client) : même fût ; plateau PL-C1 et couronne PL-C2 agrandis de 50 mm au rayon, perçages à la même place par rapport au centre */
-const T120=q=>{if(q.rep!=='PL-C1'&&q.rep!=='PL-C2')return q;const R=600,sc=(C,k)=>C.map(v=>[+((v[0]-550)*k+R).toFixed(2),+((v[1]-550)*k+R).toFixed(2)]);
-  return q.rep==='PL-C1'?{...q,c:[sc(q.c[0],R/550)],pr:(q.pr||[]).map(v=>[v[0]+50,v[1]+50,...v.slice(2)])}:{...q,c:[sc(q.c[0],R/550),sc(q.c[1],(R-50)/500)]};};
+const TD=D=>q=>{if(q.rep!=='PL-C1'&&q.rep!=='PL-C2')return q;const R=D*5,sc=(C,k)=>C.map(v=>[+((v[0]-550)*k+R).toFixed(2),+((v[1]-550)*k+R).toFixed(2)]);
+  return q.rep==='PL-C1'?{...q,c:[sc(q.c[0],R/550)],pr:(q.pr||[]).map(v=>[v[0]+R-550,v[1]+R-550,...v.slice(2)])}:{...q,c:[sc(q.c[0],R/550),sc(q.c[1],(R-50)/500)]};};
 /* guéridons en plus (option, 0 à 4) : mêmes pièces que les guéridons 1 et 2 */
 const nGx=()=>Math.min(4,Math.max(0,Math.round(+(P&&P.ng)||0)));
 /* formule 1 (P.nt) : salon + 2 guéridons, sans la table — ni ses pièces CP 15, ni ses peaux CP 3 */
-function tabParts(){const L=[],U=[...(P&&P.nt?[]:[['T',P&&P.tb===120?DT.T.map(T120):DT.T,'Table']]),['G1',DT.G,'Guéridon 1'],['G2',DT.G,'Guéridon 2']];for(let k=0;k<nGx();k++)U.push(['G'+(3+k),DT.G,'Guéridon '+(3+k)]);
+function tabParts(){const L=[],U=[...(P&&P.nt?[]:[['T',P&&P.tb&&+P.tb!==110?DT.T.map(TD(+P.tb)):DT.T,'Table']]),['G1',DT.G,'Guéridon 1'],['G2',DT.G,'Guéridon 2']];for(let k=0;k<nGx();k++)U.push(['G'+(3+k),DT.G,'Guéridon '+(3+k)]);
   for(const [u,src,nm] of U)for(const q of src){const base={ref:'TAB',cat:'acc',mat:'SOM',t:15,unit:u,tab:1};
     if(u==='T'&&q.rep==='PL-C2'){ringSplit(q.c[0],q.c[1],NSEG).forEach((o,k)=>L.push({...base,id:`T-PL-C2-${k+1}`,name:`${nm} — PL-C2 (segment ${k+1}/${NSEG})`,out:orient(o,true),holes:[]}));continue;}
     const pkL=(q.pr||[]).map(v=>({lay:v[3]?`PERCAGE_D${v[2]}_P${v[3]}`:`PERCAGE_TRAVERSANT_D${v[2]}`,pts:circ(v[0],v[1],v[2]/2)}));
