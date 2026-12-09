@@ -145,7 +145,7 @@ a.btn{text-decoration:none}
 .plz{cursor:zoom-in}.plz .sv{overflow:auto;-webkit-overflow-scrolling:touch}.plz.zoom{cursor:zoom-out}.plz.zoom .sv svg{width:320%}
 .card .tabs{background:#fff;top:0}.card #fiche .fh .code{font-size:2rem}
 nav.bot.n9{gap:1px;padding-left:2px;padding-right:2px}nav.bot.n9 button{font-size:.56rem;letter-spacing:-.03em;padding:8px 0;min-width:0}
-body::before{content:'VERSION DE TEST · v45';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
+body::before{content:'VERSION DE TEST · v46';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
 </style>
 </head><body><div id="root"></div>
 <script>window.PSB_CFG={"url": "https://ostzcjudfunysqiwsvit.supabase.co", "key": "sb_publishable_l4gWGxqQdT4V8s_IiRPxQQ_wE3BoLeU"};</script>
@@ -17385,7 +17385,7 @@ async function fpyZip(W,f,code,say){const P=FPY.plan(f.faces||[],2500),z=new W.J
    Repère de la barre posée sur la CNC : X = largeur de la face (X− = bas, côté sol), Y = longueur, origine au centre de la barre, Z0 = dessus du brut.
    Une barre par morceau de face du salon (pas de raccord au milieu d'un côté droit, sauf au-delà de la longueur de la machine). */
 const FJN=(()=>{
-  const W=160,E=30,SB=20,BANDES=[[0,50],[62.2,160]],JONC=[56.1,6,12],DES=[125,20,10],MRG=10,BARL=2440,F_P=3000,F_C=4560;
+  const W=160,E=30,SB=20,BANDES=[[0,50],[62.2,160]],JONC=[56.1,6,12],DES=[125,20,10],MRG=10,LMAX=3000,GAP=10,BARL=3000,F_P=3000,F_C=4560;
   const RE=2,SUREP=0.5,PAS_E=3,RB=3,PAS_F=1.5,DZF=0.5,DX=0.02;
   const f3=v=>(Math.abs(v)<5e-4?0:v).toFixed(3);
   function prof(h){for(const [a,b] of BANDES)if(h>=a-1e-9&&h<=b+1e-9){const hc=(a+b)/2,hw=(b-a)/2,R=(hw*hw+SB*SB)/(2*SB);return R-Math.sqrt(Math.max(0,R*R-(h-hc)**2));}
@@ -17412,7 +17412,7 @@ const FJN=(()=>{
     // dos : rainure du dessus 20 × 10 (15 → 35 sous le haut), fraise Ø 4, 2 passes
     const D=[],x0=-W/2+DES[0],xc=[];for(let x=x0+RE;x<x0+DES[1]-RE-1e-6;x+=3)xc.push(x);xc.push(x0+DES[1]-RE);for(const zz of [5,10])for(const x of xc)D.push([x,zz]);
     return LINES={A,B,D};}
-  function prog(Lb,kind,title){const L=lines()[kind],y1=-(Lb/2+5),y2=Lb/2+5,out=['T1M6','G0Z8.000','G0X0.000Y0.000S15000M3'];let s=1,dist=0;
+  function prog(Lb,kind,title){Lb=Lb||LMAX;const L=lines()[kind],y1=-5,y2=Lb+5,out=['T1M6','G0Z8.000','G0X0.000Y0.000S15000M3'];let s=1,dist=0;
     for(const [x,z] of L){const [ya,yb]=s>0?[y1,y2]:[y2,y1];s=-s;out.push('G0Z8.000','G0X'+f3(x)+'Y'+f3(ya),'G1Z-'+f3(z)+'F'+F_P+'.0','G1X'+f3(x)+'Y'+f3(yb)+'F'+F_C+'.0');dist+=Lb+10;}
     out.push('G0Z8.000','G0X0.000Y0.000');return {txt:out.join('\r\n')+'\r\n',min:Math.round(dist/F_C),n:L.length};}
   // faces d'un salon (fab.faces du générateur) → une barre par morceau (coupée seulement au-delà de la longueur machine)
@@ -17424,27 +17424,26 @@ const FJN=(()=>{
       for(let j=0;j<np;j++)P.push({id:f.id,n:f.id.replace('FA-',''),part:np>1?'abcdef'[j]:'',nm:f.nm,Lb:Math.round(pl+2*MRG),pl:Math.round(pl),cut0:MRG,cut1:Math.round(MRG+pl),
         j0:j>0,j1:j<np-1,f0:j===0?Math.round(best[1]):0,f1:j===np-1?Math.round(best[2]):0,dos:!/^Bout/.test(f.nm)});});
     return P;}
-  function croquis(P){const mL=Math.max(...P.map(p=>p.Lb)),gap=170,H=P.length*(W+gap)+60,cm=v=>String(Math.round(v/10*10)/10).replace('.',','),o=[];
-    o.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-260 -60 ${mL+420} ${H}" font-family="Arial">`);
-    P.forEach((p,k)=>{const y=k*(W+gap);o.push(`<text x="-240" y="${y+95}" font-size="56" font-weight="700">J${p.n}${p.part}</text>`);
-      o.push(`<rect x="0" y="${y}" width="${p.Lb}" height="${W}" fill="#c8a27a" stroke="#5a3b1c" stroke-width="3"/>`);
-      o.push(`<rect x="0" y="${y+W-62.2}" width="${p.Lb}" height="12.2" fill="#d4af37" stroke="#7a5a10" stroke-width="2"/>`);
-      const cut=(yf,j)=>o.push(`<line x1="${yf}" y1="${y-10}" x2="${yf}" y2="${y+W+10}" stroke="${j?'#1f5f8b':'#c0392b'}" stroke-width="6" ${j?'':'stroke-dasharray="14 8"'}/><text x="${yf}" y="${y-18}" font-size="40" fill="${j?'#1f5f8b':'#c0392b'}" text-anchor="middle">${cm(yf)}</text>`);
-      cut(p.j0?p.cut0:p.cut0+Math.max(0,p.f0),p.j0);cut(p.j1?p.cut1:p.cut1-Math.max(0,p.f1),p.j1);
-      o.push(`<text x="${p.Lb/2}" y="${y+W+55}" font-size="44" text-anchor="middle">${cm(p.Lb)}</text>`);});
+  // barres posées bout à bout (butée en Y0) dans des passages de 300 cm : le plus long d'abord
+  function passages(P){const R=[];P.slice().sort((a,b)=>b.Lb-a.Lb).forEach(p=>{const r=R.find(r=>r.u+GAP+p.Lb<=LMAX);if(r){r.b.push({p,y0:r.u+GAP});r.u+=GAP+p.Lb;}else R.push({b:[{p,y0:0}],u:p.Lb});});return R;}
+  function croquis(P){const R=passages(P),gap=260,H=R.length*(W+gap)+80,cm=v=>String(Math.round(v/10*10)/10).replace('.',','),o=[];
+    o.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-300 -90 ${LMAX+420} ${H}" font-family="Arial">`);
+    R.forEach((r,k)=>{const y=k*(W+gap);o.push(`<text x="-290" y="${y+95}" font-size="48" font-weight="700">P${k+1}</text><rect x="0" y="${y-20}" width="${LMAX}" height="${W+40}" fill="none" stroke="#999" stroke-dasharray="12 8" stroke-width="2"/><line x1="0" y1="${y-40}" x2="0" y2="${y+W+40}" stroke="#1f5f8b" stroke-width="8"/>`);
+      r.b.forEach(({p,y0})=>{const tag='J'+p.n+p.part;o.push(`<rect x="${y0}" y="${y}" width="${p.Lb}" height="${W}" fill="#c8a27a" stroke="#5a3b1c" stroke-width="3"/><rect x="${y0}" y="${y+W-62.2}" width="${p.Lb}" height="12.2" fill="#d4af37"/>`,
+        `<text x="${y0+p.Lb/2}" y="${y+60}" font-size="44" font-weight="700" text-anchor="middle" fill="#3b230d">${tag}</text><text x="${y0+p.Lb/2}" y="${y+W+60}" font-size="40" text-anchor="middle">${cm(p.Lb)}</text><text x="${y0}" y="${y-50}" font-size="38" fill="#c0392b" text-anchor="middle">${cm(y0)}</text>`);});});
     o.push('</svg>');return o.join('');}
-  return {prog,plan,croquis,lines,prof,W,E,SB,JONC,BANDES,MRG};})();
-async function fjnZip(W,f,code,say){const P=FJN.plan(f.faces||[]),z=new W.JSZip(),L=[];let tot=0;
-  for(const p of P){say('Faces jonc doré : programmes J'+p.n+p.part+' ('+(P.indexOf(p)+1)+'/'+P.length+')…');await new Promise(r=>setTimeout(r,20));
-    const k='J'+p.n+p.part,parts=[['A','A'],['B','B']];let m=0;
-    for(const [s,kind] of parts){const r=FJN.prog(p.Lb,kind,k);z.file(k+s+'-'+code+'.cnc',r.txt);m+=r.min;}tot+=m;
-    L.push(k+'  barre '+Math.round(p.Lb/10)+' cm  '+p.nm+'  programmes '+parts.map(x=>k+x[0]).join(' + ')+'  ~'+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'));}
+  return {prog,plan,croquis,passages,lines,prof,W,E,SB,JONC,BANDES,MRG,LMAX};})();
+async function fjnZip(W,f,code,say){const P=FJN.plan(f.faces||[]),R=FJN.passages(P),z=new W.JSZip(),L=[];let tot=0;
+  say('Faces jonc doré : programmes sur 300 cm…');await new Promise(r=>setTimeout(r,20));
+  for(const [s,lab] of [['A','ebauche'],['B','finition']]){const r=FJN.prog(FJN.LMAX,s);z.file('J'+s+'-300.cnc',r.txt);L.push('J'+s+'-300.cnc  '+lab+' fraise boule D6  ~'+Math.floor(r.min/60)+' h '+String(r.min%60).padStart(2,'0')+' par passage');tot+=r.min;}
+  tot*=R.length;L.push('');R.forEach((r,k)=>L.push('Passage '+(k+1)+' : '+r.b.map(({p,y0})=>'J'+p.n+p.part+' ('+p.nm+', '+Math.round(p.Lb/10)+' cm) a '+String(Math.round(y0)/10).replace('.',',')+' cm').join('  -  ')));
   z.file('J-croquis-'+code+'.svg',FJN.croquis(P));
   z.file('_LISEZMOI_FACES.txt',['FACES DOUBLE BOMBE + JONC DORE - '+code,'Barres bois massif 16 x 3 cm, fil en longueur, longueur brute = cote + 1 cm par bout.',
-    'Barre posee a plat, longueur en Y, BAS de la face (cote sol) vers X-, origine X0 Y0 au centre de la barre, Z0 = dessus de la barre.',
-    'Une seule fraise : FRAISE BOULE D6. J..A = ebauche (laisse 0,5 mm), puis J..B = finition (bombes + jonc), sans changer de fraise. 4 mm maxi par passe.',
+    'UN SEUL PROGRAMME POUR TOUTES LES BARRES : passes en Y sur 300 cm. Barres posees a plat, bout a bout en Y contre une meme regle, 1 cm entre deux barres.',
+    'Origine : X0 = milieu de la largeur des barres (BAS de la face vers X-), Y0 = bout de la 1re barre (butee), Z0 = dessus des barres.',
+    'Une seule fraise : FRAISE BOULE D6. JA-300 = ebauche (laisse 0,5 mm), puis JB-300 = finition, sans changer de fraise. 4 mm maxi par passe.',
     'Rainure du dessus au dos (2 x 1 cm, 1,5 cm sous le haut) : faite par le menuisier, sauf sur les faces de bout.',
-    'Couper les onglets a la main aux traits rouges du croquis. Jonc peint dore. Poncer legerement.','',...L,'','Total machine ~'+Math.floor(tot/60)+' h '+String(tot%60).padStart(2,'0')].join('\r\n')+'\r\n');
+    'Couper les onglets a la main. Jonc peint dore. Poncer legerement.','',...L,'','Total machine ~'+Math.floor(tot/60)+' h '+String(tot%60).padStart(2,'0')+' ('+R.length+' passages)'].join('\r\n')+'\r\n');
   return {blob:await z.generateAsync({type:'blob'}),n:P.length,min:tot};}
 
 /* ---------- démarrage ---------- */
