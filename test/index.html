@@ -145,7 +145,7 @@ a.btn{text-decoration:none}
 .plz{cursor:zoom-in}.plz .sv{overflow:auto;-webkit-overflow-scrolling:touch}.plz.zoom{cursor:zoom-out}.plz.zoom .sv svg{width:320%}
 .card .tabs{background:#fff;top:0}.card #fiche .fh .code{font-size:2rem}
 nav.bot.n9{gap:1px;padding-left:2px;padding-right:2px}nav.bot.n9 button{font-size:.56rem;letter-spacing:-.03em;padding:8px 0;min-width:0}
-body::before{content:'VERSION DE TEST · v37';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
+body::before{content:'VERSION DE TEST · v38';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
 </style>
 </head><body><div id="root"></div>
 <script>window.PSB_CFG={"url": "https://ostzcjudfunysqiwsvit.supabase.co", "key": "sb_publishable_l4gWGxqQdT4V8s_IiRPxQQ_wE3BoLeU"};</script>
@@ -16147,6 +16147,145 @@ function achats(I,m,info){const P={cp15:Math.round(2.44*1.22*165),cp3:100,latte:
 return {def,params,sig,dims,prix,check,render,svg,achats,MODS,mdl,murMin};})();
 
 
+/* AlmazarDecor · Lot de découpe unique d'une commande (salon + tables + guéridons) — règles validées le 09/12/2026 (Ordre 23 Omar Espagne)
+   Toutes les pièces de même épaisseur calepinées ensemble (CP 15 / CP 3), panneaux 1220 × 2440, marge 10, écart 8, pièces logées dans les anneaux,
+   peaux CP 3 des tables sans rotation de 90°, contours des pièces de tables +0,1 (fente 16,4), détails < 2,6 mm supprimés, chanfreins CNC des anneaux
+   H-A1 / H-A2 au début des programmes, plan couleur, étiquettes, contrôle bloquant. */
+const LOTE=(()=>{
+const FAM={ban:['Banquettes','#e8a25a'],tab:['Table','#4a8fd4'],gue:['Guéridons','#e0605a'],dos:['Dossiers','#6db544'],acc:['Accoudoirs','#9b6fd0']};
+// ---- dans le cadre du Générateur Fûts : pièces d'un modèle (une table ou un guéridon) ----
+const IN_FUT=function(p){const mod=new Modele(p),pl=mod.construire(),out=[];
+  const A=s=>{let a=0;for(let i=0;i<s.length;i++){const P=s[i],Q=s[(i+1)%s.length];a+=P[0]*Q[1]-Q[0]*P[1];}return Math.abs(a/2);};
+  const off=(c0,d,rnd)=>{let sa=0;for(let i=0;i<c0.length;i++){const P=c0[i],Q=c0[(i+1)%c0.length];sa+=P[0]*Q[1]-Q[0]*P[1];}const c=sa<0?c0.slice().reverse():c0,S=1000,co=new ClipperLib.ClipperOffset(2,0.01*S),sol=new ClipperLib.Paths();co.AddPath(c.map(([x,y])=>({X:Math.round(x*S),Y:Math.round(y*S)})),rnd?ClipperLib.JoinType.jtRound:ClipperLib.JoinType.jtMiter,ClipperLib.EndType.etClosedPolygon);co.Execute(sol,d*S);
+    const r=sol.map(q=>q.map(o=>[o.X/S,o.Y/S]));return r.length?r.reduce((m,x)=>A(x)>A(m)?x:m):null;};
+  for(const q of pl.flatMap(x=>x.pieces)){let o=q.contours[0],adj=0,fin=0;
+    if(q.ep>10){// détails plus fins que la fraise (< 2,6 mm) supprimés : érosion puis dilatation de 1,3, angles vifs
+      const e=off(o,-1.3),d=e?off(e,1.3):null;if(d&&A(o)-A(d)>2&&A(o)-A(d)<0.02*A(o)){fin=A(o)-A(d);o=d;}
+      // contour extérieur +0,1 (le moteur du salon coupe à la cote : fente 16,6 dessinée → 16,4 coupée)
+      const o2=off(o,0.1);if(o2&&A(o2)>A(o)){adj=A(o2)-A(o);let per=0;for(let i=0;i<o.length;i++){const P=o[i],Q=o[(i+1)%o.length];per+=Math.hypot(Q[0]-P[0],Q[1]-P[1]);}if(Math.abs(adj-0.1*per)>0.08*0.1*per)adj=-1;o=o2;}}
+    // ouvertures : ramenées à ce que la fraise Ø4 peut réellement couper (ouverture de rayon 2, angles arrondis R2) — les petites encoches de dégagement disparaissent
+    const hs=q.contours.slice(1),hO=hs.map(h=>{if(q.ep<=10)return null;const a=off(h,-2,1),b=a?off(a,2,1):null;return b&&A(b)>0.5?b:null;});
+    out.push({rep:q.rep,desig:q.desig,mat:q.matiere,ep:q.ep,grain:q.grain,o,h:hs,hO,pe:q.percages||[],ch:q.chanf||null,adj,fin});}
+  return JSON.stringify({al:mod.alertes||[],pcs:out});};
+// ---- dans le cadre du Générateur Salon (v24 + moteur promo) : lot complet ----
+const IN_SAL=async function(spec){const KO=[],NOTE=[],t0=Date.now();
+  PROMO.build(spec.salon?Object.assign({},spec.salon,{SL:2440,SW:1220,cSL:2440,cSW:1220,mg:10,sp:8,Lmax:Math.min(+spec.salon.Lmax||2500,2400)}):{forme:0,L2:2000,L1:0,L3:0});
+  Object.assign(P,{mg:10,sp:8,SL:2440,SW:1220,cSL:2440,cSW:1220,cncC:spec.code,cli:spec.cli,refC:spec.refC});
+  const famS=p=>/^AC[GD]-/.test(p.id)?'acc':/^DO[FGD]\d*-/.test(p.id)?'dos':'ban';
+  const salon=spec.salon?R.parts.filter(p=>p.mat&&!p.only3d):[];salon.forEach(p=>{p.fam=famS(p);});
+  // tables T1 / guéridons S1 de la promo choisis dans l'article salon
+  const promo=[];if(spec.promo&&(spec.promo.T||spec.promo.G)){P.nt=spec.promo.T?0:1;P.tb=spec.promo.tb||110;P.gd=spec.promo.gd||50;P.ng=Math.max(0,(spec.promo.G||0)-2);
+    for(const p of PROMO.tabParts()){if(p.unit==='T'?!spec.promo.T:+p.unit.slice(1)>(spec.promo.G||0))continue;const t=p.unit==='T';p.uNm=t?'Table T1 Ø'+P.tb:'Guéridon S1 Ø'+P.gd+' n°'+p.unit.slice(1);p.tbl=1;p.fam=t?'tab':'gue';p.cat='bois';promo.push(p);}
+    for(const q of PROMO_DATA.CP3.items){const us=q.u==='G1'?Array.from({length:spec.promo.G||0},(_,k)=>'G'+(k+1)):q.u==='T'&&spec.promo.T?['T']:[];
+      for(const u of us){const t=u==='T';promo.push({id:q.id.replace(/^(T|G1)/,u),ref:'TAB',name:(q.nm||q.id)+' — '+(t?'Table T1':'Guéridon S1 n°'+u.slice(1)),cat:'peau',mat:'PEAU',t:3,out:orient(q.o,true),holes:(q.hs||[]).map(h=>orient(h,false)),nestOnly:true,unit:u,uNm:t?'Table T1':'Guéridon S1 n°'+u.slice(1),tbl:1,noRot:1,fam:t?'tab':'gue'});}}}
+  // pièces des tables / guéridons du Générateur Fûts
+  const tabs=[],LAM=[];
+  for(const T of spec.tables)for(const q of T.pcs){const peau=q.ep<10,tr=pts=>peau&&q.grain==='V'?pts.map(([x,y])=>[y,-x]):pts.map(([x,y])=>[x,y]);
+    // ouverture dont le décalage d'outil du salon sortirait du trou (petites encoches de dégagement) : remplacée par sa forme usinable (R2)
+    const R0=(+P.fr||4)/2-(+P.cnO||0),bad=h=>{try{const Q=offP(cleanP(h),-R0),b=bbox(h),c=bbox(Q);return !(sArea(Q)>0)||c.x0<b.x0-0.01||c.y0<b.y0-0.01||c.x1>b.x1+0.01||c.y1>b.y1+0.01;}catch(e){return true;}};
+    const hs=q.h.map((h,i)=>{let H=orient(tr(h),false);if(q.hO&&q.hO[i]&&bad(orient(tr(h),true))){H=orient(tr(q.hO[i]),false);LAM.push(T.me+'-'+q.rep+' : ouverture redessinée à la forme usinable (fraise Ø4)');}return H;}),pkL=[];
+    // perçages du Générateur Fûts : traversants et lamages (poches) usinés comme les tables de la promo
+    for(const v of q.pe){const r=+v[2],dp=v.length>3?+v[3]:0;if(r<2.1){LAM.push(T.me+'-'+q.rep+' : trou Ø'+(2*r).toFixed(1)+' plus petit que la fraise (à la perceuse)');continue;}
+      const c=[];for(let k=0;k<48;k++){const a=2*Math.PI*k/48;c.push([v[0]+r*Math.cos(a),v[1]+r*Math.sin(a)]);}
+      const D=+(2*r).toFixed(1);pkL.push({lay:dp>0&&dp<q.ep?'PERCAGE_D'+D+'_P'+dp:'PERCAGE_TRAVERSANT_D'+D,pts:tr(c)});if(dp>0&&dp<q.ep)LAM.push(T.me+'-'+q.rep+' : lamage Ø'+D+' prof. '+dp+' usiné sur la face du dessus du panneau');}
+    const ch=/^H-A[12]$/.test(q.rep)&&q.ch&&q.ch.pts?{rB:q.ch.pts[0][1],rT:q.ch.rF}:null;
+    tabs.push({id:T.me+'-'+q.rep,ref:q.rep,name:q.desig+' — '+T.uNm+(ch?' (chanfrein : face du dessus = dessous de l’anneau)':''),cat:peau?'peau':'bois',mat:peau?'PEAU':'SOM',t:q.ep,out:orient(tr(q.o),true),holes:hs,nestOnly:true,unit:T.me,uNm:T.uNm,tbl:1,noRot:peau?1:0,fam:T.fam,chanf:ch,adj:q.adj,fin:q.fin,...(pkL.length?{pkL}:{})});}
+  R.parts=[...salon.filter(p=>!p.only3d),...promo,...tabs];
+  if(window.__dog0){dog=window.__dog0;toSheet=window.__ts0;dogC=window.__dc0;}
+  // peaux des tables : 0° ou 180° seulement (fil dans la longueur du panneau)
+  if(!window.__mrB0)window.__mrB0=mrBest;const mb0=window.__mrB0;
+  mrBest=function mrBest(sh,it,h,sp,gr){if(it&&it.p&&it.p.noRot){const s=it.w,t=it.h;if(Math.abs(s-t)<1e-6)return mb0(sh,it,h,sp,gr);let best=null;
+      for(const f of sh.free){const iw=it.w+sp,ih=it.h+sp;if(iw>f.w+1e-6||ih>f.h+1e-6)continue;const dw=f.w-iw,dh=f.h-ih,ss=Math.min(dw,dh),ls=Math.max(dw,dh);let a,bb;
+        if(h===0){a=ss;bb=ls;}else if(h===1){a=ls;bb=ss;}else if(h===2){a=f.w*f.h-iw*ih;bb=ss;}else if(h===3){a=f.y+ih;bb=f.x;}else{a=-cpScore(sh,f.x,f.y,iw,ih);bb=ss;}
+        if(!best||a<best.a-1e-9||(Math.abs(a-best.a)<=1e-9&&bb<best.b))best={a,b:bb,x:f.x,y:f.y,iw,ih,rot:false};}return best;}
+    return mb0(sh,it,h,sp,gr);};
+  const all=R.parts.filter(p=>p.mat&&!p.only3d),N=Math.max(spec.nIt||1500,10*(+P.nIt||100)),ST=Object.fromEntries(MATS.map(m=>[m,[]]));
+  const A1=nest(all.filter(p=>p.mat!=='PEAU'),{...P,_full:1},N,ST),B1=nest(all.filter(p=>p.mat==='PEAU'),{...P,_full:1,nTS:0,nResR:0,nPair:0},N,ST);
+  R.nest={...A1,PEAU:B1.PEAU};R.nestFull=1;R.ctl=null;
+  for(const m of MATS){if((R.nest[m].big||[]).length)KO.push(m+' : pièce plus grande que le panneau ('+R.nest[m].big.join(', ')+')');
+    for(const sh of R.nest[m].sheets){for(const x of nestCheck(sh,P.sp))KO.push(m+' '+x);for(const it of sh.items)if(it.p.noRot&&it.rot)KO.push('peau tournée de 90° : '+it.p.id);}}
+  const placed={};for(const m of MATS)R.nest[m].sheets.forEach(sh=>sh.items.forEach(it=>placed[it.p.id]=(placed[it.p.id]||0)+1));
+  for(const p of all)if(placed[p.id]!==1)KO.push('pièce '+p.id+' placée '+(placed[p.id]||0)+' fois');
+  // fichiers
+  const files=[],SP=(m,sh)=>sh.SL?{...PM(m),SL:sh.SL,SW:sh.SW}:PM(m),progs=[],chRep={},chRec=[];
+  for(const m of MATS)R.nest[m].sheets.forEach((sh,si)=>files.push({n:'DXF/'+sheetName(m,si),d:dxfSheet(sh,PM(m),sheetTitle(m,si))}));
+  for(const m of MATS)R.nest[m].sheets.forEach((sh,si)=>{const PP=SP(m,sh),nm=cncName(m,si);let txt=cncSheet(sh,PM(m),m);
+    // chanfreins des anneaux H-A1 / H-A2 : au début du programme, avant toute découpe (même fraise Ø4, escalier 0,6, passes de 8 maxi, sens horaire)
+    const blk=[],f3=v=>(Math.abs(v)<0.0005?0:v).toFixed(3),R0=(+P.fr||4)/2,SW=PP.SW,SL=PP.SL;
+    for(const it of sh.items){const c=it.p.chanf;if(!c)continue;const S=toSheet(it,it.p.out),xy=S.map(q=>[q[1]-SW/2,SL/2-q[0]]),cx=xy.reduce((s,q)=>s+q[0],0)/xy.length,cy=xy.reduce((s,q)=>s+q[1],0)/xy.length;
+      const rext=xy.reduce((s,q)=>s+Math.hypot(q[0]-cx,q[1]-cy),0)/xy.length;if(Math.abs(rext-c.rT)>0.6)KO.push(nm+' : anneau '+it.p.id+' rayon '+rext.toFixed(1)+' ≠ '+c.rT.toFixed(1));
+      const EP=+it.p.t||15,W=c.rT-c.rB,Nn=Math.ceil(EP/0.6);
+      for(let k=1;k<Nn;k++){const rc=c.rB+W*k/Nn+R0,z=EP*k/Nn,n=Math.max(72,Math.round(2*Math.PI*rc/3)),pts=[];for(let i=0;i<=n;i++){const a=-2*Math.PI*i/n;pts.push([cx+rc*Math.cos(a),cy+rc*Math.sin(a)]);}
+        blk.push('G0Z'+f3(+P.cnZ||8),'G0X'+f3(pts[0][0])+'Y'+f3(pts[0][1]));for(const zz of (z<=8?[z]:[8,z])){blk.push('G1Z-'+f3(zz)+'F'+(+P.cnFz||3000).toFixed(1),'G1X'+f3(pts[1][0])+'Y'+f3(pts[1][1])+'F'+(+P.cnF||4560).toFixed(1));for(const q of pts.slice(2))blk.push('X'+f3(q[0])+'Y'+f3(q[1]));}
+        chRec.push({prog:nm,id:it.p.id,cx,cy,rc,z,rB:c.rB,rT:c.rT,si,m});}
+      blk.push('G0Z'+f3(+P.cnZ||8));(chRep[nm]=chRep[nm]||[]).push(it.p.id+' (pente Ø'+Math.round(2*c.rB)+' → Ø'+Math.round(2*c.rT)+')');}
+    if(blk.length){const L=txt.split('\r\n');txt=[...L.slice(0,3),...blk,...L.slice(3)].join('\r\n');}
+    progs.push({nm,m,si,txt,chEnd:blk.length?3+blk.length:0,SL,SW,n:sh.items.length});files.push({n:'PROGS/'+nm,d:txt});});
+  // contrôle des programmes
+  for(const g of progs){const L=g.txt.split('\r\n').filter(Boolean),t=g.m==='PEAU'?+P.p||3:g.m==='SOM'?+P.eS||15:15,prof=t+(+P.cnOv||1);
+    if(L[0]!=='T1M6'||!/^G0Z/.test(L[1])||!/^G0X0\.000Y0\.000S\d+M3$/.test(L[2]))KO.push(g.nm+' : en-tête');if(!/^G0Z/.test(L[L.length-2])||L[L.length-1]!=='G0X0.000Y0.000')KO.push(g.nm+' : fin du programme');
+    let zc=0,zmin=0,firstFull=-1,x=0,y=0,out=false;L.forEach((l,i)=>{const mz=/Z(-?[\d.]+)/.exec(l),mx=/X(-?[\d.]+)/.exec(l),my=/Y(-?[\d.]+)/.exec(l);if(mx)x=+mx[1];if(my)y=+my[1];if(Math.abs(x)>g.SW/2+0.01||Math.abs(y)>g.SL/2+0.01)out=true;
+      if(mz){const z=+mz[1];if(z<0&&zc<=0&&zc-z>(+P.cnPa||8)+0.001)KO.push(g.nm+' : passe de plus de '+(+P.cnPa||8)+' mm (ligne '+(i+1)+')');zc=z;if(z<zmin)zmin=z;if(Math.abs(z+prof)<0.001&&firstFull<0)firstFull=i;}});
+    if(out)KO.push(g.nm+' : trajectoire hors panneau');if(Math.abs(zmin+prof)>0.001)KO.push(g.nm+' : profondeur finale '+(-zmin)+' au lieu de '+prof);
+    if(g.chEnd&&!(firstFull>=g.chEnd))KO.push(g.nm+' : chanfreins après une coupe traversante');}
+  // contrôle des chanfreins : jamais sous la pente, jamais hors de l'anneau ni sur une autre pièce
+  for(const r of chRec){const sh=R.nest[r.m].sheets[r.si],PP=SP(r.m,sh),ri=r.rc-2,ro=r.rc+2,bev=15*(ri-r.rB)/(r.rT-r.rB);
+    if(r.z>bev+0.01)KO.push(r.prog+' '+r.id+' : passe sous la pente');if(ri<r.rB-0.01)KO.push(r.prog+' '+r.id+' : chanfrein dans la partie pleine');if(ro>r.rT+4.1)KO.push(r.prog+' '+r.id+' : chanfrein hors de l’anneau');
+    for(const it of sh.items){if(it.p.id===r.id)continue;for(const C of [it.p.out,...(it.p.holes||[])]){const Q=toSheet(it,C).map(q=>[q[1]-PP.SW/2,PP.SL/2-q[0]]);
+      for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((r.cx-a[0])*dx+(r.cy-a[1])*dy)/l2)),dmin=Math.hypot(a[0]+t*dx-r.cx,a[1]+t*dy-r.cy),dmax=Math.max(Math.hypot(a[0]-r.cx,a[1]-r.cy),Math.hypot(b[0]-r.cx,b[1]-r.cy));
+        if(dmin<ro&&dmax>ri){KO.push(r.prog+' '+r.id+' : le chanfrein touche '+it.p.id);i=Q.length;}}}}}
+  // jeux des tables : contour décalé de +0,1 sur toutes les pièces CP 15
+  const tb15=tabs.filter(p=>p.t>10),sansAdj=tb15.filter(p=>!(p.adj>0));if(sansAdj.length)KO.push('fente 16,4 non garantie (contour +0,1 non appliqué ou irrégulier) : '+sansAdj.slice(0,4).map(p=>p.id).join(', '));
+  // étiquettes, plans
+  const b2s=async bl=>{const a=new Uint8Array(await bl.arrayBuffer());let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s);};
+  const lp=await b2s(labelsPiecesPdf());let pdf=null;try{pdf=await b2s(makePdf());}catch(e){NOTE.push('Plan de calepinage : '+e.message);}
+  // plan de calepinage en couleur : une page par plaque, une couleur par famille, n° de sortie + repère
+  const {jsPDF}=window.jspdf,d=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),FAM=spec.FAM,hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));let pg=0;
+  for(const m of MATS)R.nest[m].sheets.forEach((sh,si)=>{const PP=SP(m,sh),ord=cncSheet(sh,PM(m),m,true),nm=cncName(m,si).replace('.cnc','');if(pg++)d.addPage();
+    const sc=Math.min(277/PP.SL,170/PP.SW),ox=10,oy=18,X=x=>ox+x*sc,Y=y=>oy+(PP.SW-y)*sc;
+    d.setFont('helvetica','bold');d.setFontSize(13);d.text(nm+'  ·  '+(m==='PEAU'?'CP 3':'CP 15')+'  ·  '+PP.SW+' x '+PP.SL+'  ·  '+ord.length+' pièces',10,10);
+    d.setDrawColor(0);d.setLineWidth(0.3);d.rect(X(0),Y(PP.SW),PP.SL*sc,PP.SW*sc);const fams=new Set();
+    const poly=(pts,fill)=>{const P2=pts.map(q=>[X(q[0]),Y(q[1])]);const segs=P2.slice(1).map((q,i)=>[q[0]-P2[i][0],q[1]-P2[i][1]]);d.lines(segs,P2[0][0],P2[0][1],[1,1],fill?'FD':'S',true);};
+    const num=new Map(ord.map((it,k)=>[it,k+1])),drawOrd=ord.slice().sort((a,b)=>{const A=bbox(toSheet(a,a.p.out)),B=bbox(toSheet(b,b.p.out));return B.w*B.h-A.w*A.h;});
+    drawOrd.forEach((it)=>{const k=num.get(it)-1,f=it.p.fam||'ban';fams.add(f);d.setFillColor(...hex(FAM[f][1]));d.setDrawColor(60);d.setLineWidth(0.15);poly(toSheet(it,it.p.out),true);
+      d.setFillColor(255,255,255);for(const h of it.p.holes||[])poly(toSheet(it,h),true);
+      if(it.p.chanf){const S=toSheet(it,it.p.out),cx=S.reduce((s,q)=>s+q[0],0)/S.length,cy=S.reduce((s,q)=>s+q[1],0)/S.length;d.setDrawColor(40);d.setLineWidth(0.1);
+        for(let a=0;a<360;a+=6){const r1=it.p.chanf.rB,r2=it.p.chanf.rT,t=a*Math.PI/180;d.line(X(cx+r1*Math.cos(t)),Y(cy+r1*Math.sin(t)),X(cx+r2*Math.cos(t+0.06)),Y(cy+r2*Math.sin(t+0.06)));}}
+      const b=bbox(toSheet(it,it.p.out)),bx=X((b.x0+b.x1)/2),by=Y((b.y0+b.y1)/2),wmm=Math.min(b.w,b.h)*sc;d.setTextColor(0);d.setFont('helvetica','bold');d.setFontSize(Math.max(6,Math.min(16,wmm*1.6)));d.text(String(k+1),bx,by,{align:'center'});
+      d.setFont('helvetica','normal');d.setFontSize(Math.max(4,Math.min(7,wmm*0.7)));d.text(String(it.p.ref||it.p.id).slice(0,14),bx,by+Math.max(2,Math.min(4,wmm*0.45)),{align:'center'});});
+    let lx=10;d.setFontSize(9);for(const f of Object.keys(FAM).filter(f=>fams.has(f))){d.setFillColor(...hex(FAM[f][1]));d.rect(lx,200,6,4,'F');d.setTextColor(0);d.text(FAM[f][0],lx+8,203.4);lx+=40;}
+    if(sh.items.some(i=>i.p.chanf)){d.setDrawColor(40);for(let i=0;i<6;i++)d.line(lx+i,204,lx+i+2,200);d.text('Chanfrein (face du dessus)',lx+10,203.4);}});
+  const plc=await b2s(d.output('blob'));
+  const rows=[['programme','sortie','piece','designation','ensemble','dim','ep']];for(const m of MATS)R.nest[m].sheets.forEach((sh,si)=>{cncSheet(sh,PM(m),m,true).forEach((it,k)=>{const bb=bbox(it.p.out);rows.push([cncName(m,si).replace('.cnc',''),k+1,it.p.id,it.p.name,it.p.uNm||unitName(unitOf(it.p)),Math.round(Math.max(bb.w,bb.h))+' x '+Math.round(Math.min(bb.w,bb.h)),it.p.t]);});});
+  const shs=Object.fromEntries(MATS.map(m=>[m,R.nest[m].sheets.map((sh,si)=>({nm:cncName(m,si).replace('.cnc',''),n:sh.items.length,tbl:sh.items.filter(i=>i.p.tbl).length}))]));
+  return JSON.stringify({base:base(),files,note:cncNote(),lp,pdf,plc,csv:'﻿'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n'),KO:[...new Set(KO)],NOTE,LAM,chRep,nChPass:chRec.length,
+    nSalon:salon.length,nPromo:promo.length,nTab:tabs.length,nAll:all.length,sheets:shs,W:(R.warn||[]).slice(0,8),ms:Date.now()-t0,fin:tabs.filter(p=>p.fin>0).map(p=>p.id)});};
+// ---- côté app : assemble la commande ----
+const code2=c=>{const s=String((c.client&&c.client.nom)||c.code||'XX').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/^(MR|MME|M|MLLE)\.?\s+/,'').replace(/[^A-Z]/g,'');return (s.slice(0,2)||'XX').padEnd(2,'X');};
+async function run(Ws,Wf,spec,say){
+  if(Wf&&spec.tables.length){say&&say('Pièces des tables et guéridons (Générateur Fûts)…');Wf.eval('window.__lotFut='+IN_FUT.toString());
+    for(const T of spec.tables){const r=JSON.parse(Wf.__lotFut(JSON.parse(JSON.stringify({...T.p,quantite:1}))));T.pcs=r.pcs;T.al=r.al;}}
+  say&&say('Calepinage du lot unique (toutes les pièces ensemble) — 1 à 3 min…');await new Promise(r=>setTimeout(r,50));
+  Ws.eval('window.__lotSal='+IN_SAL.toString());
+  try{return JSON.parse(await Ws.__lotSal(JSON.parse(JSON.stringify({...spec,FAM}))));}
+   finally{try{Ws.eval("if(window.__mrB0)mrBest=window.__mrB0;if(typeof NW!=='undefined'&&NW){try{NW.terminate()}catch(e){}NW=null;}");}catch(e){}}}
+// note opérateur (chanfreins, jeux, lamages) ajoutée au LISEZMOI du générateur
+function lisezmoi(r){const L=[r.note.trim(),''];
+  if(Object.keys(r.chRep).length){L.push('CHANFREINS DES ANNEAUX (cône haut évasé) — usinés au début des programmes, avant toute découpe, même fraise Ø4 :');for(const [k,v] of Object.entries(r.chRep))L.push('   '+k.replace('.cnc','')+' : '+v.join(' + '));
+    L.push('   Escalier de 0,6 mm sur la pente (poncer). Face chanfreinée = face du dessus du panneau = DESSOUS de l’anneau au montage. H-A3 : pas de chanfrein ; S-DM et H-D : arrondis à la main.','');}
+  L.push('JEUX DE MONTAGE : salon tenons et mi-bois 0,9 mm par côté (mortaises +1 mm en hauteur), pièces montées par le client 2 mm ; tables et guéridons : fentes coupées 16,4 mm (0,7 par côté), contours des pièces décalés de +0,1.');
+  L.push('Peaux CP 3 des tables et guéridons : fil dans la longueur du panneau (aucune rotation de 90°). Marge 10 mm, écart 8 mm. Aucune gravure : repérage par les étiquettes.');
+  if(r.LAM.length)L.push('','PERÇAGES PARTICULIERS :',...[...new Set(r.LAM)].map(x=>'   '+x));
+  return L.join('\r\n')+'\r\n';}
+function controle(r,titre){const L=['CONTRÔLE DU LOT UNIQUE — '+titre+' — '+new Date().toLocaleString('fr-FR'),'',
+  'Pièces : '+r.nSalon+' du salon'+(r.nPromo?' + '+r.nPromo+' des tables T1 / guéridons S1':'')+' + '+r.nTab+' des tables et guéridons = '+r.nAll+', chacune placée une seule fois.',
+  'Panneaux : '+Object.entries(r.sheets).filter(([m,v])=>v.length).map(([m,v])=>v.length+' '+(m==='PEAU'?'CP 3':m==='SOM'?'CP 15':m)).join(' · ')+' (1220 × 2440). Marge 10 mm, écart 8 mm.',
+  'Chanfreins : '+r.nChPass+' passes'+(r.nChPass?' ('+Object.values(r.chRep).flat().length+' anneaux)':'')+'.'+(r.fin.length?' Détails < 2,6 mm supprimés sur : '+r.fin.join(', ')+'.':''),'',
+  'Résultat : '+(r.KO.length?'ERREURS — lot refusé':'OK'),...r.KO.map(x=>'  - '+x),'',...Object.values(r.sheets).flat().map(s=>'  '+s.nm.padEnd(10)+String(s.n).padStart(4)+' pièces'+(s.tbl?' (dont '+s.tbl+' de tables)':''))];
+  return L.join('\r\n')+'\r\n';}
+return {run,lisezmoi,controle,code2,FAM,IN_SAL,IN_FUT};})();
+
+
 
 /* ===== Module Chantiers — AlmazarDecor (copie de test) =====
    Une commande regroupe un ou plusieurs articles (plusieurs articles = chantier).
@@ -16295,7 +16434,7 @@ function salonForm(a,c,ed,part){part=part||'saisie';const s=a.salon,dis=ed?'':'d
    <div class="row">${ck('mat','Matelas',s.mat)}${ck('tis','Tissu + couture + coussins',s.tis)}${ck('vit','Vitres de protection',s.vit)}</div>
    ${s.tis?`<label class="f">Tissu choisi<input type="text" data-sk="tisNom" data-a="${a.id}" value="${esc(s.tisNom||'')}" ${dis}></label>`:''}
    ${ed?(()=>{const ko=salonGenKo(s),busy=SGEN&&SGEN.id===a.id,stale=a.gen&&a.gen.sig!==JSON.stringify(s);return `<div class="msg${ko?'':' ok'}" style="margin-top:10px"><b>Programmes CNC par le générateur</b><br>${ko?esc(ko):a.gen?(stale?'<b class="neg">Le salon a changé depuis la génération du '+fdt(a.gen.at)+' : regénère.</b>':'Générés le '+fdt(a.gen.at)+' — '+a.gen.nf+' programmes, '+a.gen.n+' plaques CP 15.'):'Ce salon peut être généré automatiquement.'}${!ko&&/^tab-sm/.test(s.tab||'')&&+s.tabN>0?'<br>La table '+(s.tab==='tab-sm2'?'T3':'T2')+' se fait à part : ajoute l’article « Tables de salon marocain ».':''}
-     ${!ko?`<div class="row" style="margin-top:6px"><button class="btn sm pri" data-sgen="${a.id}" ${busy||SGEN?'disabled':''}>${a.gen?'Regénérer':'Générer'} les programmes CNC</button><span id="sg${a.id}" class="muted">${busy?esc(SGEN.t):''}</span></div>`:''}</div>`;})():''}`;}
+     ${lotOn(c)?'<br><b>Cette commande se découpe en lot unique (salon + tables) : bouton « Générer le lot unique » sur la page de la commande.</b>':!ko?`<div class="row" style="margin-top:6px"><button class="btn sm pri" data-sgen="${a.id}" ${busy||SGEN?'disabled':''}>${a.gen?'Regénérer':'Générer'} les programmes CNC</button><span id="sg${a.id}" class="muted">${busy?esc(SGEN.t):''}</span></div>`:''}</div>`;})():''}`;}
 function salonResume(s){const N=id=>(compOf(id)||{nom:'—'}).nom,m=salonMl(s);
   return `${salonSvg(s,340)}<table><tbody><tr><td>Forme</td><td>${esc(s.forme)} · ${fmt(m.cm/100,2)} ml · profondeur ${esc(s.prof||70)}</td></tr><tr><td>Banquette</td><td>${esc(N(s.ban))}</td></tr>
    <tr><td>Accoudoirs</td><td>gauche : ${s.accG?esc(N(s.accG)):'aucun'} · droit : ${s.accD?esc(N(s.accD)):'aucun'}${s.accDim?' · '+esc(s.accDim):''}</td></tr>
@@ -16412,7 +16551,7 @@ function futForm(a,c,ed,m){const f=a.fut||{},pr=futPreset(m,a),dis=ed?'':'disabl
      <label class="f" style="flex:1 1 120px">Hauteur finie (cm)<input type="number" min="30" data-fk="H" data-a="${a.id}" value="${esc(f.H||'')}" placeholder="${fmt(futH(pr.p),1)}" ${dis}></label></div>
    ${futSvg(p,300)}
    ${ed?`<div class="msg ok" style="margin-top:8px"><b>Programmes CNC par le Générateur Fûts</b><br>${a.gen?(stale?'<b class="neg">Modifié depuis la génération du '+fdt(a.gen.at)+' : regénère.</b>':'Générés le '+fdt(a.gen.at)+' — '+a.gen.nf+' fichiers.'+(a.gen.al&&a.gen.al.length?'<br><span class="neg">Alertes du générateur : '+a.gen.al.map(esc).join(' · ')+'</span>':'')):'Quantité '+(+a.qte||1)+' : les exemplaires sont calepinés ensemble.'}
-     <div class="row" style="margin-top:6px"><button class="btn sm pri" data-fgen="${a.id}" ${SGEN?'disabled':''}>${a.gen?'Regénérer':'Générer'} les programmes CNC</button><span id="sg${a.id}" class="muted">${busy?esc(SGEN.t):''}</span></div></div>`:''}`;}
+     ${lotOn(c)?'<br><b>Cette commande se découpe en lot unique (salon + tables) : bouton « Générer le lot unique » sur la page de la commande.</b>':`<div class="row" style="margin-top:6px"><button class="btn sm pri" data-fgen="${a.id}" ${SGEN?'disabled':''}>${a.gen?'Regénérer':'Générer'} les programmes CNC</button><span id="sg${a.id}" class="muted">${busy?esc(SGEN.t):''}</span></div>`}</div>`:''}`;}
 async function futGen(a,c,m){if(SGEN)return;if(location.protocol==='file:'){flash('La génération des programmes marche quand l’app est ouverte en ligne (pas depuis un fichier du PC).','err');return render();}
   const p=futParams(m,a),pr=futPreset(m,a),say=t=>{SGEN={id:a.id,t};const el=$('sg'+a.id);if(el)el.textContent=t;},code=c.code.replace(/-/g,'')+'-'+(pr.code||pr.id).toUpperCase();
   try{say('Chargement du Générateur Fûts…');const W=await genLoad('futs');say('Calcul, calepinage optimisé et contrôle des programmes (≈ 20 s)…');
@@ -16880,6 +17019,62 @@ async function cnGen(a,c){if(SGEN)return;
     SGEN=null;flash('Canapé : '+cn.files.length+' programmes CNC + étiquettes, schéma de montage, socle et liste d’achats déposés dans les étapes · prix '+dh(a2.prix)+'.');}
   catch(err){SGEN=null;flash('Génération impossible : '+(err.message||err),'err');}
   render();}
+/* --- Lot de découpe unique de la commande : salon + tables + guéridons (règles du 09/12/2026, Ordre 23) --- */
+const lotArts=c=>{const A=c.articles||[],sal=A.filter(a=>a.salon&&modOf(a.modele).type==='salon'),fut=A.filter(a=>{const m=modOf(a.modele);return m.type==='gen'&&m.gen==='futs';});
+  return {sal:sal[0]||null,nSal:sal.length,fut,on:(sal.length>=1&&fut.length>=1)||fut.length>=2||(sal.length>=1&&sal.some(a=>a.salon&&((a.salon.tab==='tab-lames'&&+a.salon.tabN>0)||(a.salon.gue==='gue-lames-50'&&+a.salon.gueN>0)))&&fut.length>=1)};};
+const lotOn=c=>lotArts(c).on;
+function lotSig(c){const L=lotArts(c),h=t=>{let x=2166136261;for(let i=0;i<t.length;i++){x^=t.charCodeAt(i);x=Math.imul(x,16777619);}return (x>>>0).toString(36)+t.length.toString(36);};return h(JSON.stringify([L.sal&&L.sal.salon,L.fut.map(a=>{const m=modOf(a.modele);return [futParams(m,a),+a.qte||1];})]));}
+function lotKo(c){const L=lotArts(c);if(L.nSal>1)return 'Une seule banquette de salon par lot : fais un lot par salon.';
+  if(L.sal){const s=L.sal.salon,m=salonMl(s);if(!(m.f>0)||(s.forme!=='Droit'&&!(m.g>0))||(s.forme==='U'&&!(m.d>0)))return 'Salon : saisis d’abord tous les murs.';
+    if(!GENB[s.ban])return 'Salon : le générateur fait seulement la banquette face bombée ou pyramide.';for(const k of ['accG','accD'])if(s[k]&&!GENA[s[k]])return 'Salon : accoudoir '+(k==='accG'?'gauche':'droit')+' hors générateur.';
+    if(s.tab==='tab-lames'&&+s.tabN>1)return 'Salon : une seule table T1 dans le lot.';if(GENT[s.tab]&&tabDia(s)>TBMAX)return 'Table T1 : Ø '+TBMAX+' cm maximum.';}
+  for(const a of L.fut){const m=modOf(a.modele);if(!futPreset(m,a))return (a.nom||'Table')+' : modèle sans préréglage.';}return '';}
+function lotCard(c,ed){const L=lotArts(c);if(!L.on)return '';const ko=lotKo(c),busy=SGEN&&SGEN.id==='lot'+c.id,lt=c.lot,stale=lt&&lt.sig!==lotSig(c);
+  const arts=[...(L.sal?[L.sal]:[]),...L.fut].map(a=>esc(a.nom||modOf(a.modele).nom)+(+a.qte>1?' × '+a.qte:'')).join(' · ');
+  return `<div class="card"><h2>Lot de découpe unique</h2><p class="muted" style="margin:0 0 6px">Salon, tables et guéridons de la commande calepinés ensemble : CP 15 ensemble, CP 3 ensemble (1220 × 2440, marge 10, écart 8), fentes des tables 16,4, chanfreins des anneaux à la CNC, plan couleur et contrôle bloquant.</p>
+   <div style="margin-bottom:6px">${arts}</div>
+   ${lt?`<div class="msg ${stale?'err':'ok'}">${stale?'<b>Commande modifiée depuis le lot du '+fdt(lt.at)+' : regénère le lot.</b>':'Lot du '+fdt(lt.at)+' : '+esc(lt.info||'')}${lt.prg?'<br>Programmes : '+esc(lt.prg):''}${lt.al&&lt.al.length?'<br><span class="muted">'+lt.al.map(esc).join(' · ')+'</span>':''}</div>`:''}
+   ${ko?`<p class="neg" style="margin:6px 0 0">${esc(ko)}</p>`:''}
+   ${ed?`<div class="row" style="margin-top:6px"><button class="btn pri" data-lotgen="${c.id}" ${SGEN||ko?'disabled':''}>${lt?'Regénérer':'Générer'} le lot unique</button><span id="sglot${c.id}" class="muted">${busy?esc(SGEN.t):''}</span></div>`:''}</div>`;}
+/* zip compressé (deflate) pour le lot unique : les programmes et PDF du lot dépassent sinon la taille d'envoi */
+async function zipZ(files){const enc=new TextEncoder(),T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})(),CRC=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+  const dfl=async b=>{if(typeof CompressionStream==='undefined')return null;const cs=new CompressionStream('deflate-raw');const w=cs.writable.getWriter();w.write(b);w.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer());};
+  const parts=[],cd=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+  for(const f of files){const name=enc.encode(f.nom),raw=typeof f.data==='string'?enc.encode(f.data):f.data,crc=CRC(raw);let z=await dfl(raw),m=8;if(!z||z.length>=raw.length){z=raw;m=0;}
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,m,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,z.length,true);h.setUint32(22,raw.length,true);h.setUint16(26,name.length,true);
+    parts.push(new Uint8Array(h.buffer),name,z);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,m,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,z.length,true);c.setUint32(24,raw.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cd.push(new Uint8Array(c.buffer),name);off+=30+name.length+z.length;}
+  const cdl=cd.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdl,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/zip'});}
+async function lotGen(c){if(SGEN)return;if(location.protocol==='file:'){flash('La génération marche quand l’app est ouverte en ligne.','err');return render();}
+  const say=t=>{SGEN={id:'lot'+c.id,t};const el=$('sglot'+c.id);if(el)el.textContent=t;};
+  try{const ko=lotKo(c);if(ko)throw new Error(ko);await chSave(c);const L=lotArts(c),code=LOTE.code2(c);
+    say('Chargement des générateurs…');const Ws=await Fab.load(),Wf=L.fut.length?await genLoad('futs'):null;
+    let salon=null,promo=null;if(L.sal){const s=L.sal.salon;salon=Fab.cfgOf(salonOrder(L.sal,c));promo={T:s.tab==='tab-lames'&&+s.tabN>0?1:0,G:s.gue==='gue-lames-50'?Math.max(0,+s.gueN||0):0,tb:tabDia(s)||110,gd:gueDia(s)||50};}
+    const tables=[];let nT=promo&&promo.T?1:0,nS=0;for(const a of L.fut){const m=modOf(a.modele),pr=futPreset(m,a),p=futParams(m,a),q=Math.max(1,Math.round(+a.qte||1)),cd=((pr.nom||'').split('·')[0]||'').trim(),gue=/^S\d/.test(cd)||/g$/.test(pr.id)||/guéridon/i.test(pr.nom||''),
+        D=Math.round((p.sablier?+p.sb_dpl:p.t2?+p.t2_dpl:+p.pl_de1)/10);
+      for(let k=0;k<q;k++){const me=gue?'S'+(++nS):(nT++?'T'+nT:'T');if(!gue&&promo&&promo.T&&me==='T')throw new Error('table');tables.push({me,fam:gue?'gue':'tab',uNm:(gue?'GUERIDON ':'TABLE ')+cd+' Ø'+D+(gue?' n°'+nS:nT>1?' n°'+nT:''),p});}}
+    const r=await LOTE.run(Ws,Wf,{salon,promo,tables,cli:String(c.client.nom||'').toUpperCase().slice(0,40),refC:c.code,code},say);
+    if(r.KO.length)throw new Error('contrôle refusé — '+r.KO.slice(0,3).join(' ; ')+(r.KO.length>3?' (+'+(r.KO.length-3)+')':''));
+    say('Dossier du lot et envoi dans les étapes…');const b64=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0)),dir='LOT-'+c.code.replace(/-/g,'')+'/';
+    const files=[...r.files.map(f=>({nom:dir+f.n,data:f.d})),{nom:dir+'PROGS/_LISEZMOI_CNC.txt',data:LOTE.lisezmoi(r)},{nom:dir+'_CONTROLE.txt',data:LOTE.controle(r,c.code+' '+(c.client.nom||''))},
+      {nom:dir+'Etiquettes_pieces_60x40.pdf',data:b64(r.lp)},{nom:dir+'Plan_calepinage_couleur.pdf',data:b64(r.plc)},{nom:dir+'Pieces_par_panneau.csv',data:r.csv},...(r.pdf?[{nom:dir+'Plan_calepinage.pdf',data:b64(r.pdf)}]:[])];
+    const zip=await zipZ(files);if(zip.size>11e6)throw new Error('dossier du lot trop lourd ('+Math.round(zip.size/1e6)+' Mo)');const pdf=d=>new Blob([b64(d)],{type:'application/pdf'});
+    // l'ancien jeu de programmes n'est plus à couper : renommé ANCIEN- (jamais supprimé)
+    await chLoad(true);let c2=CH.cmds.find(x=>x.id===c.id)||c;const ids=[...(L.sal?[L.sal.id]:[]),...L.fut.map(a=>a.id)];
+    for(const aid of ids){const a2=(c2.articles||[]).find(x=>x.id===aid),e=a2&&(a2.etapes||[]).find(x=>x.poste==='cnc');if(!e)continue;
+      for(const f of (e.fichiers||[]).filter(f=>/^GEN-/.test(f.nom))){const g=await Net.call('adt_file_get',{p_id:f.id});if(g&&g.data){await putBlob(c2,a2,e,await (await fetch(g.data)).blob(),'ANCIEN-'+f.nom.replace(/^GEN-/,''),f.type||g.type||'application/octet-stream');await Net.call('adt_file_del',{p_id:f.id});e.fichiers=e.fichiers.filter(x=>x.id!==f.id);}}}
+    await chLoad(true);c2=CH.cmds.find(x=>x.id===c.id)||c;const tag='GEN-LOT-'+c.code.replace(/-/g,'')+'-';let nf=0;
+    for(const [i,aid] of ids.entries()){const a2=(c2.articles||[]).find(x=>x.id===aid),e=a2&&(a2.etapes||[]).find(x=>x.poste==='cnc');if(!e)continue;
+      if(i===0){await putBlob(c2,a2,e,zip,tag+'programmes-CNC.zip','application/zip');await putBlob(c2,a2,e,pdf(r.lp),tag+'etiquettes-60x40.pdf','application/pdf');nf+=2;}
+      await putBlob(c2,a2,e,pdf(r.plc),tag+'plan-calepinage-couleur.pdf','application/pdf');nf++;
+      if(i>0){await putBlob(c2,a2,e,new Blob(['Cet article est découpé avec le lot unique de la commande '+c.code+' : programmes et étiquettes dans l’étape Découpe CNC de « '+((c2.articles||[]).find(x=>x.id===ids[0])||{}).nom+' ».\r\n'],{type:'text/plain'}),tag+'voir-lot.txt','text/plain');nf++;}
+      a2.lotAt=new Date().toISOString();}
+    const prg=Object.values(r.sheets).flat().map(x=>x.nm+' ('+x.n+')').join(' · ');
+    c2.lot={at:new Date().toISOString(),sig:lotSig(c2),code,nf,prg,info:r.nAll+' pièces ('+r.nSalon+' salon'+(r.nPromo?' + '+r.nPromo+' T1/S1':'')+' + '+r.nTab+' tables) · '+(r.sheets.SOM||[]).length+' plaques CP 15 · '+(r.sheets.PEAU||[]).length+' plaques CP 3'+(r.nChPass?' · chanfreins sur '+Object.values(r.chRep).flat().length+' anneaux':''),al:[...new Set(r.LAM)].slice(0,4)};
+    await chSave(c2);SGEN=null;flash('Lot unique généré : '+c2.lot.info+'. Contrôle OK. L’ancien jeu de programmes est renommé ANCIEN- (à ne plus couper).');}
+  catch(err){SGEN=null;flash('Lot impossible : '+(err.message||err),'err');}
+  render();}
 /* --- Séparation (claustra) ALMAZAR — générateur intégré dsep.js --- */
 let SPTM=null;
 function spForm(a,c,ed){const busy=SGEN&&SGEN.id===a.id,m=a.sp,errs=SP.check(m),ok=!errs.length,stale=a.gen&&a.gen.sig!==SP.sig(m);
@@ -17039,6 +17234,7 @@ function vCh(){if(isOp()||isLiv())return go('cht',ARG);const [cid,aid]=String(AR
    <div class="card"><h2>Articles (${(c.articles||[]).length})</h2>
     ${(c.articles||[]).map(a=>{const m=modOf(a.modele),e=cur(a);return `<button class="it art" data-oa="${a.id}"><span class="ai">${artImg(a,m)}</span><span class="at"><span class="l1"><span><b>${esc(a.nom||m.nom)}</b>${+a.qte>1?' × '+a.qte:''}</span>${!c._op?`<span>${dh((+a.prix||0)*(+a.qte||1))}</span>`:''}</span><span class="l2"><span>${e?esc(e.lab)+(retard(e)?' · <b class="neg">en retard</b>':''):(a.etapes||[]).length?'<b class="pos">Terminé</b>':''}</span><span>${esc(m.nom)}</span></span></span></button>`;}).join('')||'<p class="muted" style="margin:0">Aucun article.</p>'}
     ${ed?`<div class="row" style="margin-top:8px"><select id="chMod" aria-label="Modèle" style="flex:1">${artMods().map(m=>`<option value="${m.id}">${esc(m.nom)}</option>`).join('')}</select><button class="btn pri" id="chAdd">+ Ajouter</button></div>`:''}</div>
+   ${!c._op?lotCard(c,ed):''}
    ${isG()?`<p><button class="btn bad" id="chDel">Supprimer cette commande</button></p>`:''}`);}
 
   const art=id=>(c.articles||[]).find(a=>a.id===id),stp=v=>{const [ai,ei]=v.split('|'),a=art(ai);return {a,e:a&&(a.etapes||[]).find(e=>e.id===ei)};};
@@ -17052,7 +17248,7 @@ function vCh(){if(isOp()||isLiv())return go('cht',ARG);const [cid,aid]=String(AR
   document.querySelectorAll('[data-fpre]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.fpre),m=modOf(a.modele);a.fut=a.fut||{};if(a.fut.preset===b.dataset.v)return;a.fut.preset=b.dataset.v;a.fut.D='';a.fut.H='';const pr=futPreset(m,a);if(pr){a.nom=pr.nom;if(a.prixAuto!==false)a.prix=+pr.prix||0;}save();});
   document.querySelectorAll('[data-fk]').forEach(i=>i.onchange=()=>{const a=art(i.dataset.a),m=modOf(a.modele);a.fut=a.fut||{};a.fut[i.dataset.fk]=i.type==='number'?(i.value===''?'':+i.value):i.value;if(i.dataset.fk==='preset'){a.fut.D='';a.fut.H='';const pr=futPreset(m,a);if(pr){a.nom=pr.nom;if(a.prixAuto!==false)a.prix=+pr.prix||0;}}save();});
   document.querySelectorAll('[data-fgen]').forEach(b=>b.onclick=()=>{b.disabled=true;const a=art(b.dataset.fgen);futGen(a,c,modOf(a.modele));});
-  document.querySelectorAll('[data-dgen]').forEach(b=>b.onclick=()=>{b.disabled=true;dressGen(art(b.dataset.dgen),c);});dressMount(c,ed);mqMount(c,ed);tvMount(c,ed);cpMount(c,ed);cnMount(c,ed);spMount(c,ed);ltMount(c,ed);document.querySelectorAll('[data-ltgen]').forEach(b=>b.onclick=()=>{b.disabled=true;ltGen(art(b.dataset.ltgen),c);});document.querySelectorAll('[data-spgen]').forEach(b=>b.onclick=()=>{b.disabled=true;spGen(art(b.dataset.spgen),c);});document.querySelectorAll('[data-sppa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.sppa);if(!a)return;a.prixAuto=true;a.prix=SP.prix(a.sp);save();});document.querySelectorAll('[data-cngen]').forEach(b=>b.onclick=()=>{b.disabled=true;cnGen(art(b.dataset.cngen),c);});document.querySelectorAll('[data-cnpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.cnpa);a.prixAuto=true;a.prix=CN.prix(a.cn);save();});document.querySelectorAll('[data-mpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.mpa);a.prixAuto=true;a.prix=MQ.prix(a.mq);save();});document.querySelectorAll('[data-cgen]').forEach(b=>b.onclick=()=>{b.disabled=true;cpGen(art(b.dataset.cgen),c);});document.querySelectorAll('[data-cpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.cpa);a.prixAuto=true;a.prix=CP.prix(a.cp);save();});document.querySelectorAll('[data-tgen]').forEach(b=>b.onclick=()=>{b.disabled=true;tvGen(art(b.dataset.tgen),c);});document.querySelectorAll('[data-qgen]').forEach(b=>b.onclick=()=>{b.disabled=true;mqGen(art(b.dataset.qgen),c);});
+  document.querySelectorAll('[data-dgen]').forEach(b=>b.onclick=()=>{b.disabled=true;dressGen(art(b.dataset.dgen),c);});dressMount(c,ed);mqMount(c,ed);tvMount(c,ed);cpMount(c,ed);cnMount(c,ed);spMount(c,ed);ltMount(c,ed);document.querySelectorAll('[data-ltgen]').forEach(b=>b.onclick=()=>{b.disabled=true;ltGen(art(b.dataset.ltgen),c);});document.querySelectorAll('[data-lotgen]').forEach(b=>b.onclick=()=>{b.disabled=true;lotGen(c);});document.querySelectorAll('[data-spgen]').forEach(b=>b.onclick=()=>{b.disabled=true;spGen(art(b.dataset.spgen),c);});document.querySelectorAll('[data-sppa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.sppa);if(!a)return;a.prixAuto=true;a.prix=SP.prix(a.sp);save();});document.querySelectorAll('[data-cngen]').forEach(b=>b.onclick=()=>{b.disabled=true;cnGen(art(b.dataset.cngen),c);});document.querySelectorAll('[data-cnpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.cnpa);a.prixAuto=true;a.prix=CN.prix(a.cn);save();});document.querySelectorAll('[data-mpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.mpa);a.prixAuto=true;a.prix=MQ.prix(a.mq);save();});document.querySelectorAll('[data-cgen]').forEach(b=>b.onclick=()=>{b.disabled=true;cpGen(art(b.dataset.cgen),c);});document.querySelectorAll('[data-cpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.cpa);a.prixAuto=true;a.prix=CP.prix(a.cp);save();});document.querySelectorAll('[data-tgen]').forEach(b=>b.onclick=()=>{b.disabled=true;tvGen(art(b.dataset.tgen),c);});document.querySelectorAll('[data-qgen]').forEach(b=>b.onclick=()=>{b.disabled=true;mqGen(art(b.dataset.qgen),c);});
   document.querySelectorAll('[data-sgen]').forEach(b=>b.onclick=()=>{b.disabled=true;salonGen(art(b.dataset.sgen),c);});
   document.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.pa);a.prixAuto=true;a.prix=salonPrix(a.salon);save();});document.querySelectorAll('[data-tpa]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.tpa);a.prixAuto=true;a.prix=a.gen&&a.gen.sig===TV.sig(a.tv)?a.gen.prix:TV.prix(a.tv);save();});
   document.querySelectorAll('[data-ea]').forEach(b=>b.onclick=()=>{const a=art(b.dataset.ea),k=$('np'+a.id).value;(a.etapes=a.etapes||[]).push({id:'e'+uid(),poste:k,lab:pstLab(k),resp:respDef(k,c),lim:null,fichiers:[]});save();});
