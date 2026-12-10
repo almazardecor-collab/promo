@@ -145,7 +145,7 @@ a.btn{text-decoration:none}
 .plz{cursor:zoom-in}.plz .sv{overflow:auto;-webkit-overflow-scrolling:touch}.plz.zoom{cursor:zoom-out}.plz.zoom .sv svg{width:320%}
 .card .tabs{background:#fff;top:0}.card #fiche .fh .code{font-size:2rem}
 nav.bot.n9{gap:1px;padding-left:2px;padding-right:2px}nav.bot.n9 button{font-size:.56rem;letter-spacing:-.03em;padding:8px 0;min-width:0}
-body::before{content:'VERSION DE TEST · v47';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
+body::before{content:'VERSION DE TEST · v48';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
 </style>
 </head><body><div id="root"></div>
 <script>window.PSB_CFG={"url": "https://ostzcjudfunysqiwsvit.supabase.co", "key": "sb_publishable_l4gWGxqQdT4V8s_IiRPxQQ_wE3BoLeU"};</script>
@@ -17420,10 +17420,11 @@ const FJN=(()=>{
   function prog(fin,Lb){Lb=Lb||LMAX;const pas=PAS_FIN[fin]||PAS_FIN.placage,out=['T1M6','G0Z8.000','G0X0.000Y0.000S15000M3'];let dist=0;
     if(maxProf()>PROF_EBAUCHE){const L=lines().A;let s=1;for(const [x,z] of L){const [ya,yb]=s>0?[-5,Lb+5]:[Lb+5,-5];s=-s;out.push('G0Z8.000','G0X'+f3(x)+'Y'+f3(ya),'G1Z-'+f3(z)+'F'+F_P+'.0','G1X'+f3(x)+'Y'+f3(yb)+'F'+F_C+'.0');dist+=Lb+10;}}
     const tr=trace(),ny=Math.round(Lb/pas);let lp=0;for(let i=1;i<tr.length;i++)lp+=Math.hypot(tr[i][0]-tr[i-1][0],tr[i][1]-tr[i-1][1]);
-    out.push('G0Z8.000','G0X'+f3(tr[0][0])+'Y0.000','G1Z-'+f3(tr[0][1])+'F'+F_P+'.0');
-    for(let k=0;k<=ny;k++){const y=Math.min(Lb,k*pas),p=k%2===0?tr:tr.slice().reverse();if(k>0)out.push('G1Y'+f3(y));
-      for(let i=0;i<p.length;i++){if(k===0&&i===0)continue;out.push('G1X'+f3(p[i][0])+'Z-'+f3(p[i][1])+(k===0&&i===1?'F'+F_C+'.0':''));}}
-    dist+=(ny+1)*lp+Lb;out.push('G0Z8.000','G0X0.000Y0.000');return {txt:out.join('\r\n')+'\r\n',min:Math.round(dist/F_C),n:ny+1,pas};}
+    const k0=Math.ceil(RB/pas-1e-9)-1;out.push('G0Z8.000','G0X'+f3(tr[0][0])+'Y'+f3(-(k0+1)*pas),'G1Z-'+f3(tr[0][1])+'F'+F_P+'.0');
+    for(let k=-k0,jj=0;k<=ny;k++,jj++){const y=Math.min(Lb,k*pas),p=jj%2===0?tr:tr.slice().reverse();
+      out.push('G1Y'+f3(y)+(jj===0?'F'+(F_C>>1)+'.0':(y>=RB-1e-9&&(k-1)*pas<RB-1e-9?'F'+F_C+'.0':'')));
+      for(let i=0;i<p.length;i++){if(jj===0&&i===0)continue;out.push('G1X'+f3(p[i][0])+'Z-'+f3(p[i][1]));}}
+    dist+=(ny+1+k0)*lp+Lb;out.push('G0Z8.000','G0X0.000Y0.000');return {txt:out.join('\r\n')+'\r\n',min:Math.round(dist/F_C),n:ny+1+k0,pas};}
   // faces d'un salon (fab.faces du générateur) → une barre par morceau (coupée seulement au-delà de la longueur machine)
   const ORD=['Bout droit','Retour droit','Angle droit','Fond','Angle gauche','Retour gauche','Bout gauche'];
   function plan(faces,barL){barL=barL||BARL;const F=faces.slice().sort((a,b)=>ORD.indexOf(a.nm)-ORD.indexOf(b.nm)),P=[];
@@ -17451,7 +17452,8 @@ async function fjnZip(W,f,code,say,fin){fin=fin==='teinte'?'teinte':'placage';co
   z.file('_LISEZMOI_FACES.txt',['FACES DOUBLE BOMBE + JONC DORE - '+code,'Barres bois massif 16 x 3 cm, fil en longueur, longueur brute = cote + 1 cm par bout.',
     'UN SEUL PROGRAMME POUR TOUTES LES BARRES, sur 300 cm. Barres posees a plat, bout a bout en Y contre une meme regle, 1 cm entre deux barres.',
     'Origine : X0 = milieu de la largeur des barres (BAS de la face vers X-), Y0 = bout de la 1re barre (butee), Z0 = dessus des barres.',
-    'Une seule fraise : FRAISE BOULE D6, un seul fichier. Passes EN TRAVERS de la barre (axe X, la fraise suit le bombe), aller-retour, en avancant le long de Y de 0 a 3000 mm.',
+    'Une seule fraise : FRAISE BOULE D6, un seul fichier. Passes EN TRAVERS de la barre (axe X, la fraise suit le bombe), aller-retour, en avancant le long de Y jusqu a 3000 mm.',
+    'ENTREE DOUCE : la fraise descend hors du bois a Y -3 mm puis attaque le bout de la 1re barre 1 mm a la fois, a demi-vitesse jusqu a Y +3 mm. Laisser 6 mm libres devant Y0 (butee basse ou retiree apres calage).',
     'Pas entre passes : 1 mm face plaquee (JP-300), 0,6 mm face teintee (JT-300). Ebauche ajoutee dans le meme fichier seulement si la face descend a plus de 26 mm.',
     'Rainure du dessus au dos (2 x 1 cm, 1,5 cm sous le haut) : faite par le menuisier, sauf sur les faces de bout.',
     'Couper les onglets a la main. Jonc peint dore. Poncer legerement.','',...L,'','Total machine ~'+Math.floor(tot/60)+' h '+String(tot%60).padStart(2,'0')+' ('+R.length+' passages)'].join('\r\n')+'\r\n');
