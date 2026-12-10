@@ -145,7 +145,7 @@ a.btn{text-decoration:none}
 .plz{cursor:zoom-in}.plz .sv{overflow:auto;-webkit-overflow-scrolling:touch}.plz.zoom{cursor:zoom-out}.plz.zoom .sv svg{width:320%}
 .card .tabs{background:#fff;top:0}.card #fiche .fh .code{font-size:2rem}
 nav.bot.n9{gap:1px;padding-left:2px;padding-right:2px}nav.bot.n9 button{font-size:.56rem;letter-spacing:-.03em;padding:8px 0;min-width:0}
-body::before{content:'VERSION DE TEST · v50';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
+body::before{content:'VERSION DE TEST · v51';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
 </style>
 </head><body><div id="root"></div>
 <script>window.PSB_CFG={"url": "https://ostzcjudfunysqiwsvit.supabase.co", "key": "sb_publishable_l4gWGxqQdT4V8s_IiRPxQQ_wE3BoLeU"};</script>
@@ -17366,9 +17366,10 @@ function fpyCroquis(P){const mL=Math.max(...P.map(p=>p.Lb)),gap=170,H=P.length*(
   o.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-260 -60 ${mL+420} ${H}" font-family="Arial" >`);
   P.forEach((p,k)=>{const y=k*(140+gap),Y=x=>y+70-x;o.push(`<text x="-240" y="${y+85}" font-size="56" font-weight="700">P${p.n}${p.part}</text>`);
     o.push(`<rect x="0" y="${y}" width="${p.Lb}" height="140" fill="#e8d3b4" stroke="#5a3b1c" stroke-width="3"/>`);
-    p.M.forEach(m=>{const pts=m.G.V.map(([u,s])=>[m.u0+u,Y(s*70)]).filter(q=>q[0]>-300&&q[0]<p.Lb+300).map(q=>[Math.max(0,Math.min(p.Lb,q[0])),q[1]]);
-      const a=Math.max(0,m.u0-m.G.H),b=Math.min(p.Lb,m.u0+m.G.H);if(b>a)o.push(`<rect x="${a}" y="${y}" width="${b-a}" height="140" fill="#b07a45" opacity=".55"/>`);
-      if(pts.length>1)o.push(`<polyline points="${pts.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#3b230d" stroke-width="4"/>`);});
+    o.push(`<clipPath id="cb${k}"><rect x="0" y="${y}" width="${p.Lb}" height="140"/></clipPath>`);
+    p.M.forEach(m=>{const a=Math.max(0,m.u0-m.G.H),b=Math.min(p.Lb,m.u0+m.G.H);if(b>a)o.push(`<rect x="${a}" y="${y}" width="${b-a}" height="140" fill="#b07a45" opacity=".35"/>`);
+      // triangles du motif (pyramides) dans le repère de la barre : u le long de la barre, x en travers (+ = haut de la face)
+      o.push(`<g clip-path="url(#cb${k})">`+m.G.T.filter(t=>t.full).map(t=>`<polygon points="${t.p.map(([u,x])=>(m.u0+m.sg*u)+','+Y(x)).join(' ')}" fill="#8a5a2b" fill-opacity=".45" stroke="#3b230d" stroke-width="2"/>`).join('')+'</g>');});
     const cut=(yf,j)=>o.push(`<line x1="${yf}" y1="${y-10}" x2="${yf}" y2="${y+150}" stroke="${j?'#1f5f8b':'#c0392b'}" stroke-width="6" ${j?'':'stroke-dasharray="14 8"'}/><text x="${yf}" y="${y-18}" font-size="40" fill="${j?'#1f5f8b':'#c0392b'}" text-anchor="middle">${cm(yf)}</text>`);
     cut(p.j0?p.cut0:p.cut0+Math.max(0,p.f0),p.j0);cut(p.j1?p.cut1:p.cut1-Math.max(0,p.f1),p.j1);
     o.push(`<text x="${p.Lb/2}" y="${y+205}" font-size="44" text-anchor="middle">${cm(p.Lb)}</text><path d="M${p.Lb+40} ${y+110}V${y+20}M${p.Lb+20} ${y+45}L${p.Lb+40} ${y+15}L${p.Lb+60} ${y+45}" fill="none" stroke="#000" stroke-width="6"/>`);});
