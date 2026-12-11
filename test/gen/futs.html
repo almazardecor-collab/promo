@@ -8975,7 +8975,7 @@ const SCHEMA = [
   ["sb_flare","Cone haut : evasement (1 = droit, 1,5 = trompette)",1.0,"float"],["sb_nband","Cone haut : bandes de peau (facettes)",1,"int"],
   ["sb_verre","Verre pose (sinon miroir colle)",false,"bool"],["sb_dome","Arrondi en haut du cone bas : hauteur (mm, 0 = sans)",0.0,"float"],
   ["sb_kanx","Joints de peau sur les anneaux",false,"bool"],
-  ["ch_pxy","Chanfrein 3D : pas maxi en largeur (mm)",1.5,"float"],["ch_pz","Chanfrein 3D : pas maxi en profondeur (mm)",1.0,"float"]]],
+  ["ch_pxy","Chanfrein 3D : pas maxi en largeur (mm)",3.2,"float"],["ch_pz","Chanfrein 3D : pas maxi en profondeur (mm)",1.5,"float"]]],
  ["t2","Table cone + cou (T3 / S3)",[
   ["t2","Cone + cou cylindrique + plateau (T3 / S3)",false,"bool"],["t2_dcou","Cou : diametre fini (mm)",240.0,"float"],
   ["t2_hcou","Cou : hauteur visible (mm)",180.0,"float"],["t2_dpl","Plateau : diametre (mm)",1200.0,"float"],
@@ -9933,9 +9933,9 @@ function chanfreinsCNC(pn,p,RO){const out=[];let longueur=0;
   const dAt=r=>{if(r<=pts[0][1])return 0;for(let i=1;i<pts.length;i++)if(r<=pts[i][1]+1e-9){const [da,ra]=pts[i-1],[db,rb]=pts[i];return da+(db-da)*(r-ra)/((rb-ra)||1);}return D;};
   let pente=0;for(let i=1;i<pts.length;i++)pente=Math.max(pente,(pts[i][1]-pts[i-1][1])/((pts[i][0]-pts[i-1][0])||1e-9));
   const sxy=Math.max(0.3,Math.min(p.ch_pxy,p.ch_pz*pente)),rb0=pts[0][1];
-  for(let re=rF-sxy;re>rb0+0.05;re-=sxy){const d=dAt(re);if(d<0.05)break;const rc=re+RO,np=Math.max(1,Math.ceil(d/8-1e-9)),nseg=Math.max(48,Math.ceil(2*Math.PI*rc/Math.sqrt(8*rc*0.05)));
+  let prem=true;for(let re=rF-sxy;re>rb0+0.05;re-=sxy){const d=dAt(re);if(d<0.05)break;const rc=re+RO,np=(prem||sxy>2)?Math.max(1,Math.ceil(d/8-1e-9)):1,nseg=Math.max(48,Math.ceil(2*Math.PI*rc/Math.sqrt(8*rc*0.05)));
    const path=[];for(let i=0;i<=nseg;i++){const a=-2*Math.PI*i/nseg;path.push([cx+rc*Math.cos(a),cy+rc*Math.sin(a)]);}
-   for(let k=1;k<=np;k++){out.push({type:"B",c:path,q,z:d*k/np,re});longueur+=2*Math.PI*rc;}}}
+   for(let k=1;k<=np;k++){out.push({type:"B",c:path,q,z:d*k/np,re,lie:!(prem&&k===1)});longueur+=2*Math.PI*rc;}prem=false;}}
  return {travaux:out,longueur};}
 
 
@@ -11015,14 +11015,17 @@ function ecrire_cnc(pn,W,L,ep,p){
  let lx=0,ly=0,lf=null;
  const xy=(gc,x,y,f)=>{let s=gc;const X=N(x-W/2),Y=N(y-L/2);if(X!==lx)s+="X"+X;if(Y!==ly)s+="Y"+Y;if(s===gc)return;if(f&&f!==lf){s+="F"+f;lf=f;}out.push(s);lx=X;ly=Y;};
  lx=N(0);ly=N(0);
- for(const t of travaux){const c=t.c;
+ let tPrec=null,ti=-1;for(const t of travaux){ti++;const c=t.c;
+  /* chanfrein enchaine : pas de remontee a Z8 entre deux cercles d'une meme piece (on remonte a la profondeur du cercle suivant, plus haute, puis on avance) */
+  if(t.type==="B"&&t.lie&&tPrec&&tPrec.type==="B"&&tPrec.q===t.q){if(tPrec.c!==c){const zl=Math.min(t.z,8);out.push(`G1Z${N(-zl)}F3000`);lf="3000";xy("G1",c[0][0],c[0][1],"4560");if(zl<t.z-1e-6){out.push(`G1Z${N(-t.z)}F3000`);lf="3000";}}else{out.push(`G1Z${N(-t.z)}F3000`);lf="3000";}for(let i=1;i<c.length;i++)xy("G1",c[i][0],c[i][1],"4560");tPrec=t;continue;}
+  tPrec=t;
   if(out[out.length-1]!=="G0Z8.000")out.push("G0Z8.000");lf=null;xy("G0",c[0][0],c[0][1]);
   const pr=t.type==="B"?[t.z]:t.type==="G"?[1]:t.type==="P"?((n)=>Array.from({length:n},(_,i)=>t.pd*(i+1)/n))(Math.max(1,Math.ceil(t.pd/8-1e-9))):passes;
   for(const z of pr){out.push(`G1Z${N(-z)}F3000`);lf="3000";
    for(let i=1;i<c.length;i++)xy("G1",c[i][0],c[i][1],"4560");
    if(t.type!=="G"&&t.type!=="B")xy("G1",c[0][0],c[0][1],"4560");
    else if(pr.length>1)xy("G1",c[0][0],c[0][1],"4560");}
-  out.push("G0Z8.000");}
+  if(!(t.type==="B"&&travaux[ti+1]&&travaux[ti+1].type==="B"&&travaux[ti+1].lie&&travaux[ti+1].q===t.q))out.push("G0Z8.000");}
  if(out[out.length-1]!=="G0Z8.000")out.push("G0Z8.000");lx=null;ly=null;out.push("G0X0.000Y0.000");
  const ordre=[];for(const t of travaux)if(t.type==="E"&&!ordre.includes(t.q))ordre.push(t.q);
  for(const q of pn)if(!ordre.includes(q))ordre.push(q);

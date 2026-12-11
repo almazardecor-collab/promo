@@ -16215,9 +16215,14 @@ const IN_SAL=async function(spec){const KO=[],NOTE=[],t0=Date.now();
     const blk=[],BLK=new Map(),RING=[],f3=v=>(Math.abs(v)<0.0005?0:v).toFixed(3),R0=(+P.fr||4)/2,SW=PP.SW,SL=PP.SL;
     for(const it of sh.items){const c=it.p.chanf;if(!c)continue;const S=toSheet(it,it.p.out),xy=S.map(q=>[q[1]-SW/2,SL/2-q[0]]),cx=xy.reduce((s,q)=>s+q[0],0)/xy.length,cy=xy.reduce((s,q)=>s+q[1],0)/xy.length;
       const rext=xy.reduce((s,q)=>s+Math.hypot(q[0]-cx,q[1]-cy),0)/xy.length;if(Math.abs(rext-c.rT)>0.6)KO.push(nm+' : anneau '+it.p.id+' rayon '+rext.toFixed(1)+' ≠ '+c.rT.toFixed(1));
-      const EP=+it.p.t||15,W=c.rT-c.rB,Nn=Math.ceil(EP/0.6);
+      /* chanfrein rapide : marche 1,5 mm maxi (sous la peau CP3), pas radial 3,2 mm maxi ; 1 seule passe si le pas <= 2 mm ;
+         cercles enchaines sans remonter a Z8 (liaison a 8 mm maxi) */
+      const EP=+it.p.t||15,W=c.rT-c.rB,hz=Math.min(1.5,3.2*EP/(W||1e-9)),Nn=Math.max(2,Math.ceil(EP/hz)),sR=W/Nn,FZ='F'+(+P.cnFz||3000).toFixed(1),FX='F'+(+P.cnF||4560).toFixed(1);
       for(let k=1;k<Nn;k++){const rc=c.rB+W*k/Nn+R0,z=EP*k/Nn,n=Math.max(72,Math.round(2*Math.PI*rc/3)),pts=[];for(let i=0;i<=n;i++){const a=-2*Math.PI*i/n;pts.push([cx+rc*Math.cos(a),cy+rc*Math.sin(a)]);}
-        blk.push('G0Z'+f3(+P.cnZ||8),'G0X'+f3(pts[0][0])+'Y'+f3(pts[0][1]));for(const zz of (z<=8?[z]:[8,z])){blk.push('G1Z-'+f3(zz)+'F'+(+P.cnFz||3000).toFixed(1),'G1X'+f3(pts[1][0])+'Y'+f3(pts[1][1])+'F'+(+P.cnF||4560).toFixed(1));for(const q of pts.slice(2))blk.push('X'+f3(q[0])+'Y'+f3(q[1]));}
+        const zs=(z<=8||sR<=2)?[z]:[8,z];
+        if(k===1)blk.push('G0Z'+f3(+P.cnZ||8),'G0X'+f3(pts[0][0])+'Y'+f3(pts[0][1]));
+        else{blk.push('G1Z-'+f3(Math.min(zs[0],8,EP*(k-1)/Nn))+FZ,'G1X'+f3(pts[0][0])+'Y'+f3(pts[0][1])+FX);}
+        for(const zz of zs){blk.push('G1Z-'+f3(zz)+FZ,'G1X'+f3(pts[1][0])+'Y'+f3(pts[1][1])+FX);for(const q of pts.slice(2))blk.push('X'+f3(q[0])+'Y'+f3(q[1]));}
         chRec.push({prog:nm,id:it.p.id,cx,cy,rc,z,rB:c.rB,rT:c.rT,si,m});}
       blk.push('G0Z'+f3(+P.cnZ||8));{const hr=(it.p.holes||[]).map(h=>{const H=toSheet(it,h).map(q=>[q[1]-SW/2,SL/2-q[0]]);return H.reduce((s,q)=>s+Math.hypot(q[0]-cx,q[1]-cy),0)/H.length;});BLK.set(it.p.id,blk.splice(0));RING.push({id:it.p.id,cx,cy,rT:c.rT,hr});}(chRep[nm]=chRep[nm]||[]).push(it.p.id+' (pente Ø'+Math.round(2*c.rB)+' → Ø'+Math.round(2*c.rT)+')');}
     let chOrd=[];if(BLK.size){const L=txt.split('\r\n'),st=[];L.forEach((l,i)=>{if(i>=3&&/^G0X-?[\d.]+Y-?[\d.]+(Z[\d.]+)?$/.test(l))st.push(i);});
