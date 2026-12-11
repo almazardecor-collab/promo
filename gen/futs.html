@@ -10985,8 +10985,8 @@ function ecrire_cnc(pn,W,L,ep,p){
  const depart=c=>{let bi=0,bd=1e18;c.forEach((pt,i)=>{const d=d2(pt,pos);if(d<bd){bd=d;bi=i;}});return c.slice(bi).concat(c.slice(0,bi));};
  const plusProche=(liste,pts)=>{let bi=-1,bd=1e18;liste.forEach((x,i)=>{for(const pt of pts(x)){const d=d2(pt,pos);if(d<bd){bd=d;bi=i;}}});return bi;};
  const ajouter=(type,c,q)=>{const cc=type==="G"?c:depart(c);travaux.push({type,c:cc,q});pos=type==="G"?cc[cc.length-1]:cc[0];};
- /* 0 chanfreins 3D (meme fraise D4) AVANT toute decoupe */
- const CH=chanfreinsCNC(pn,p,RO);for(const t of CH.travaux){travaux.push(t);pos=t.c[t.c.length-1];}
+ /* 0 chanfreins 3D (meme fraise D4) : faits JUSTE AVANT la decoupe de leur piece, donc APRES toutes les pieces logees dedans (regle : on ne touche jamais une piece qui en contient une autre avant que celle-ci soit coupee) */
+ const CH=chanfreinsCNC(pn,p,RO),chFait=new Set();const prepCh=q=>{if(chFait.has(q))return;chFait.add(q);for(const t of CH.travaux)if(t.q===q){travaux.push(t);pos=t.c[t.c.length-1];}};
  /* 1 gravures */
  let gr=[];for(const q of pn){const t=gravurePiece(q,p.h_gravure);if(t)gr=gr.concat(t.map(c=>({c,q})));}
  while(gr.length){let bi=0,bd=1e18,rev=false;gr.forEach((o,i)=>{const a=d2(o.c[0],pos),b=d2(o.c[o.c.length-1],pos);if(a<bd){bd=a;bi=i;rev=false;}if(b<bd){bd=b;bi=i;rev=true;}});
@@ -10996,15 +10996,19 @@ function ecrire_cnc(pn,W,L,ep,p){
   const rs=[];for(let rr=o.r-RO;rr>0.3;rr-=3.2)rs.push(rr);if(!rs.length||rs[rs.length-1]>2.1)rs.push(0.3);
   for(const rr of rs.reverse())travaux.push({type:"P",c:horaire(cercleP(o.x,o.y,rr,24)),q:o.q,pd:o.pd});
   pos=[o.x,o.y];}
- const coupePiece=q=>{let li=(ints.get(q)||[]).slice();while(li.length){const i=plusProche(li,c=>c);ajouter("I",li.splice(i,1)[0],q);}if(ext.has(q))ajouter("E",ext.get(q),q);};
+ const coupePiece=q=>{prepCh(q);let li=(ints.get(q)||[]).slice();while(li.length){const i=plusProche(li,c=>c);ajouter("I",li.splice(i,1)[0],q);}if(ext.has(q))ajouter("E",ext.get(q),q);};
  /* 2 pieces logees : du plus profond vers l'exterieur (une piece logee n'est entamee qu'apres tout ce qu'elle contient) */
  const coupeLoges=Q=>{const l=(enfants.get(Q)||[]).slice();while(l.length){const i=plusProche(l,q=>ext.has(q)?[ext.get(q)[0]]:[[q.x,q.y]]);const q=l.splice(i,1)[0];coupeLoges(q);coupePiece(q);}};
  let lg=pn.filter(q=>!loge.has(q)&&enfants.has(q));while(lg.length){const i=plusProche(lg,q=>[[q.x+q.L/2,q.y+q.H/2]]);coupeLoges(lg.splice(i,1)[0]);}
  /* 3 interieurs en opposition */
  let reste=pn.filter(q=>!loge.has(q)),li=[];for(const q of reste)for(const c of (ints.get(q)||[]))li.push({c,q});
- while(li.length){const i=plusProche(li,o=>o.c);const o=li.splice(i,1)[0];ajouter("I",o.c,o.q);}
+ while(li.length){const i=plusProche(li,o=>o.c);const o=li.splice(i,1)[0];prepCh(o.q);ajouter("I",o.c,o.q);}
  /* 4 exterieurs en avalant */
- let ex=reste.filter(q=>ext.has(q));while(ex.length){const i=plusProche(ex,q=>ext.get(q));const q=ex.splice(i,1)[0];ajouter("E",ext.get(q),q);}
+ let ex=reste.filter(q=>ext.has(q));while(ex.length){const i=plusProche(ex,q=>ext.get(q));const q=ex.splice(i,1)[0];prepCh(q);ajouter("E",ext.get(q),q);}
+ for(const q of pn)prepCh(q);
+ /* controle bloquant de l'ordre d'imbrication : une piece logee est entierement coupee avant le 1er chanfrein / interieur / contour de la piece qui la contient */
+ {const der=new Map(),prem=new Map();travaux.forEach((t,i)=>{if(!t.q)return;if(t.type==="I"||t.type==="E")der.set(t.q,i);if((t.type==="B"||t.type==="I"||t.type==="E")&&!prem.has(t.q))prem.set(t.q,i);});
+  for(const [q,Q] of parent){let A=Q;while(A){if(der.has(q)&&prem.has(A)&&der.get(q)>prem.get(A))alertes.push(`ORDRE DE COUPE : ${q.rep} (logee dans ${A.rep}) est coupee apres le debut de ${A.rep}`);A=parent.get(A);}}}
  /* ecriture */
  const N=v=>{const s=v.toFixed(3);return s==="-0.000"?"0.000":s;},out=["T1M6","G0Z8.000","G0X0.000Y0.000S15000M3"];
  let lx=0,ly=0,lf=null;
