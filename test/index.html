@@ -145,7 +145,7 @@ a.btn{text-decoration:none}
 .plz{cursor:zoom-in}.plz .sv{overflow:auto;-webkit-overflow-scrolling:touch}.plz.zoom{cursor:zoom-out}.plz.zoom .sv svg{width:320%}
 .card .tabs{background:#fff;top:0}.card #fiche .fh .code{font-size:2rem}
 nav.bot.n9{gap:1px;padding-left:2px;padding-right:2px}nav.bot.n9 button{font-size:.56rem;letter-spacing:-.03em;padding:8px 0;min-width:0}
-body::before{content:'VERSION DE TEST · v60';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
+body::before{content:'VERSION DE TEST · v61';position:fixed;top:0;right:0;z-index:50;background:#e8590c;color:#fff;font:700 .62rem/1 sans-serif;padding:4px 8px;border-bottom-left-radius:6px;letter-spacing:.06em;pointer-events:none}
 </style>
 </head><body><div id="root"></div>
 <script>window.PSB_CFG={"url": "https://ostzcjudfunysqiwsvit.supabase.co", "key": "sb_publishable_l4gWGxqQdT4V8s_IiRPxQQ_wE3BoLeU"};</script>
@@ -16211,7 +16211,7 @@ const IN_SAL=async function(spec){const KO=[],NOTE=[],t0=Date.now();
   const files=[],SP=(m,sh)=>sh.SL?{...PM(m),SL:sh.SL,SW:sh.SW}:PM(m),progs=[],chRep={},chRec=[];
   for(const m of MATS)R.nest[m].sheets.forEach((sh,si)=>files.push({n:'DXF/'+sheetName(m,si),d:dxfSheet(sh,PM(m),sheetTitle(m,si))}));
   for(const m of MATS)R.nest[m].sheets.forEach((sh,si)=>{const PP=SP(m,sh),nm=cncName(m,si);let txt=cncSheet(sh,PM(m),m);
-    // chanfreins des anneaux H-A1 / H-A2 : JUSTE AVANT la découpe de leur anneau, donc APRÈS toutes les pièces logées dedans (règle d'imbrication ; même fraise Ø4, escalier 0,6, passes de 8 maxi, sens horaire)
+    // chanfreins des anneaux H-A1 / H-A2 : JUSTE AVANT le contour extérieur de leur anneau, donc APRÈS les pièces logées dedans et l'ouverture de l'anneau (règle d'imbrication ; même fraise Ø4, escalier 0,6, passes de 8 maxi, sens horaire)
     const blk=[],BLK=new Map(),RING=[],f3=v=>(Math.abs(v)<0.0005?0:v).toFixed(3),R0=(+P.fr||4)/2,SW=PP.SW,SL=PP.SL;
     for(const it of sh.items){const c=it.p.chanf;if(!c)continue;const S=toSheet(it,it.p.out),xy=S.map(q=>[q[1]-SW/2,SL/2-q[0]]),cx=xy.reduce((s,q)=>s+q[0],0)/xy.length,cy=xy.reduce((s,q)=>s+q[1],0)/xy.length;
       const rext=xy.reduce((s,q)=>s+Math.hypot(q[0]-cx,q[1]-cy),0)/xy.length;if(Math.abs(rext-c.rT)>0.6)KO.push(nm+' : anneau '+it.p.id+' rayon '+rext.toFixed(1)+' ≠ '+c.rT.toFixed(1));
@@ -16222,7 +16222,7 @@ const IN_SAL=async function(spec){const KO=[],NOTE=[],t0=Date.now();
       blk.push('G0Z'+f3(+P.cnZ||8));{const hr=(it.p.holes||[]).map(h=>{const H=toSheet(it,h).map(q=>[q[1]-SW/2,SL/2-q[0]]);return H.reduce((s,q)=>s+Math.hypot(q[0]-cx,q[1]-cy),0)/H.length;});BLK.set(it.p.id,blk.splice(0));RING.push({id:it.p.id,cx,cy,rT:c.rT,hr});}(chRep[nm]=chRep[nm]||[]).push(it.p.id+' (pente Ø'+Math.round(2*c.rB)+' → Ø'+Math.round(2*c.rT)+')');}
     let chOrd=[];if(BLK.size){const L=txt.split('\r\n'),st=[];L.forEach((l,i)=>{if(i>=3&&/^G0X-?[\d.]+Y-?[\d.]+(Z[\d.]+)?$/.test(l))st.push(i);});
       const ptsOf=(a,b)=>{const P2=[];let x=0,y=0;for(let i=a;i<b;i++){const l=L[i],mx=/X(-?[\d.]+)/.exec(l),my=/Y(-?[\d.]+)/.exec(l);if(mx)x=+mx[1];if(my)y=+my[1];if(mx||my)P2.push([x,y]);}return P2;};
-      const own=(P2,r)=>{if(P2.length<8)return false;const ds=P2.map(q=>Math.hypot(q[0]-r.cx,q[1]-r.cy));const near=t=>ds.every(d=>Math.abs(d-t)<0.6);return near(r.rT+R0+0.1)||r.hr.some(h=>near(h-R0)||near(h-R0-0.1)||near(h-R0+0.1));};
+      const own=(P2,r)=>{if(P2.length<8)return false;const ds=P2.map(q=>Math.hypot(q[0]-r.cx,q[1]-r.cy));const near=t=>ds.every(d=>Math.abs(d-t)<0.6);return near(r.rT+R0+0.1)||near(r.rT+R0);};
       const out=L.slice(0,3),fait=new Set();const bnd=[...st,L.length];out.push(...L.slice(3,st.length?st[0]:L.length));
       for(let k=0;k<st.length;k++){const a=bnd[k],b=bnd[k+1],P2=ptsOf(a,b);for(const r of RING)if(!fait.has(r.id)&&own(P2,r)){fait.add(r.id);chOrd.push({id:r.id,at:out.length});out.push(...BLK.get(r.id));}out.push(...L.slice(a,b));}
       for(const r of RING)if(!fait.has(r.id))KO.push(nm+' : chanfrein de '+r.id+' non placé (découpe de l’anneau introuvable)');txt=out.join('\r\n');}
@@ -16233,8 +16233,8 @@ const IN_SAL=async function(spec){const KO=[],NOTE=[],t0=Date.now();
     let zc=0,zmin=0,firstFull=-1,x=0,y=0,out=false;L.forEach((l,i)=>{const mz=/Z(-?[\d.]+)/.exec(l),mx=/X(-?[\d.]+)/.exec(l),my=/Y(-?[\d.]+)/.exec(l);if(mx)x=+mx[1];if(my)y=+my[1];if(Math.abs(x)>g.SW/2+0.01||Math.abs(y)>g.SL/2+0.01)out=true;
       if(mz){const z=+mz[1];if(z<0&&zc<=0&&zc-z>(+P.cnPa||8)+0.001)KO.push(g.nm+' : passe de plus de '+(+P.cnPa||8)+' mm (ligne '+(i+1)+')');zc=z;if(z<zmin)zmin=z;if(Math.abs(z+prof)<0.001&&firstFull<0)firstFull=i;}});
     if(out)KO.push(g.nm+' : trajectoire hors panneau');if(Math.abs(zmin+prof)>0.001)KO.push(g.nm+' : profondeur finale '+(-zmin)+' au lieu de '+prof);
-    if(g.chOrd&&g.chOrd.length){const LL=g.txt.split('\r\n');for(const co of g.chOrd){const r=g.RING.find(q=>q.id===co.id);if(!r||!r.hr.length)continue;const hmax=Math.max(...r.hr);let x=0,y=0,full=false,pts=[],cs=0;
-      const flush=i=>{if(full&&pts.length>3&&cs>co.at&&pts.every(q=>Math.hypot(q[0]-r.cx,q[1]-r.cy)<hmax-(+P.fr||4)/2-0.5))KO.push(g.nm+' : pièce logée dans '+co.id+' coupée APRÈS le chanfrein de l’anneau (ligne '+(cs+1)+')');pts=[];full=false;cs=i;};
+    if(g.chOrd&&g.chOrd.length){const LL=g.txt.split('\r\n');for(const co of g.chOrd){const r=g.RING.find(q=>q.id===co.id);if(!r)continue;const hmax=Math.max(...r.hr);let x=0,y=0,full=false,pts=[],cs=0;
+      const flush=i=>{if(full&&pts.length>3&&cs>co.at&&pts.every(q=>Math.hypot(q[0]-r.cx,q[1]-r.cy)<r.rT-1))KO.push(g.nm+' : coupe à l’intérieur de '+co.id+' APRÈS son chanfrein (ligne '+(cs+1)+')');pts=[];full=false;cs=i;};
       LL.forEach((l,i)=>{if(/^G0X/.test(l))flush(i);const mz=/^G1Z(-?[\d.]+)/.exec(l);if(mz&&Math.abs(+mz[1]+prof)<0.001)full=true;const mx=/X(-?[\d.]+)/.exec(l),my=/Y(-?[\d.]+)/.exec(l);if(mx)x=+mx[1];if(my)y=+my[1];if((mx||my)&&!/^G0/.test(l))pts.push([x,y]);});flush(LL.length);}}}
   // contrôle des chanfreins : jamais sous la pente, jamais hors de l'anneau ni sur une autre pièce
   for(const r of chRec){const sh=R.nest[r.m].sheets[r.si],PP=SP(r.m,sh),ri=r.rc-2,ro=r.rc+2,bev=15*(ri-r.rB)/(r.rT-r.rB);
@@ -16279,7 +16279,7 @@ async function run(Ws,Wf,spec,say){
    finally{try{Ws.eval("if(window.__mrB0)mrBest=window.__mrB0;if(typeof NW!=='undefined'&&NW){try{NW.terminate()}catch(e){}NW=null;}");}catch(e){}}}
 // note opérateur (chanfreins, jeux, lamages) ajoutée au LISEZMOI du générateur
 function lisezmoi(r){const L=[r.note.trim(),''];
-  if(Object.keys(r.chRep).length){L.push('CHANFREINS DES ANNEAUX (cône haut évasé) — usinés juste avant la découpe de chaque anneau, après les pièces logées dedans, même fraise Ø4 :');for(const [k,v] of Object.entries(r.chRep))L.push('   '+k.replace('.cnc','')+' : '+v.join(' + '));
+  if(Object.keys(r.chRep).length){L.push('CHANFREINS DES ANNEAUX (cône haut évasé) — usinés juste avant le contour extérieur de chaque anneau, après les pièces logées dedans et l’ouverture, même fraise Ø4 :');for(const [k,v] of Object.entries(r.chRep))L.push('   '+k.replace('.cnc','')+' : '+v.join(' + '));
     L.push('   Escalier de 0,6 mm sur la pente (poncer). Face chanfreinée = face du dessus du panneau = DESSOUS de l’anneau au montage. H-A3 : pas de chanfrein ; S-DM et H-D : arrondis à la main.','');}
   L.push('JEUX DE MONTAGE : salon tenons et mi-bois 0,9 mm par côté (mortaises +1 mm en hauteur), pièces montées par le client 2 mm ; tables et guéridons : fentes coupées 16,4 mm (0,7 par côté), contours des pièces décalés de +0,1.');
   L.push('Peaux CP 3 des tables et guéridons : fil dans la longueur du panneau (aucune rotation de 90°). Marge 10 mm, écart 8 mm. Aucune gravure : repérage par les étiquettes.');
