@@ -509,7 +509,7 @@ lf.addEventListener('submit',async ev=>{
     if(r.err){err.textContent={bad:'Numéro ou code incorrect.',lock:`Trop d’essais. Réessaie dans ${r.min||10} min.`,code:'Code de création incorrect.',deja:'Le compte existe déjà : connecte-toi.',champs:'Vérifie les champs.'}[r.err]||'Erreur, réessaie.';
       if(r.err==='deja')showLogin('Le compte existe déjà : connecte-toi.');return}
     store.set(TK,r.token);store.set('foyer.tel',tel);login.hidden=true;await pull();
-  }catch(e){err.textContent='Pas de connexion. Réessaie.'}finally{b.disabled=false}
+  }catch(e){err.textContent=/^http/.test(e&&e.message||'')?'Erreur du serveur ('+e.message+'). Réessaie dans un moment.':'Pas de connexion. Réessaie.'}finally{b.disabled=false}
 });
 async function logout(){const t=tok();store.set(TK,'');try{localStorage.removeItem(CACHE)}catch(e){}S.db=null;S.cfg=null;S.ecr=[];S.fac={};S.epa=[];
   closeSheet();showLogin();try{await rpc('fyr_logout',{p_token:t})}catch(e){}}
