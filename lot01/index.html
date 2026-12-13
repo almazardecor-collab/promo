@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طبالي و سندريات بالخشب</title>
+<meta property="og:title" content="طبالي و سندريات بالخشب ديال الشين">
+<meta property="og:image" content="https://almazardecor-collab.github.io/promo/lot01/planche.jpg">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#ecE9e4;color:#23292a}
+  header{background:#1f5f8b;color:#fff;padding:18px 16px 16px;text-align:center}
+  header h1{font-size:21px;line-height:1.4}
+  header p{font-size:15px;opacity:.9;margin-top:6px}
+  .wrap{max-width:900px;margin:0 auto;padding:14px 10px 40px}
+  h2{font-size:18px;margin:14px 6px 10px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;flex-direction:column}
+  .card img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#ddd}
+  .info{padding:10px 10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .code{font-weight:700;font-size:15px}
+  .p{font-size:14px;display:flex;justify-content:space-between}
+  .p b{color:#1f5f8b;direction:ltr}
+  .btn{margin-top:auto;display:block;text-align:center;background:#25d366;color:#fff;text-decoration:none;font-weight:700;border-radius:9px;padding:10px 6px;font-size:15px}
+</style>
+</head>
+<body>
+<header>
+  <h1>طبالي و سندريات بالخشب ديال الشين</h1>
+  <p>متوفرين حتى بالنوايي: الطبلة +200 درهم، السندرية +100 درهم</p>
+</header>
+<div class="wrap">
+  <h2>🪵 الطبالي</h2>
+  <div class="grid" id="T"></div>
+  <h2>🪵 السندريات</h2>
+  <div class="grid" id="S"></div>
+</div>
+<script>
+const WA = "212691169031";
+const L = [
+  ["T1","طبلة Ø120",2400],["T2","طبلة Ø115",2000],["T3","طبلة Ø120",2000],["T4","طبلة Ø120",2000],
+  ["T5","طبلة Ø120",2000],["T6","طبلة Ø120",2400],["T7","طبلة",2000],
+  ["S1","سندرية Ø50",800],["S2","سندرية Ø50",600],["S3","سندرية Ø50",600],["S4","سندرية Ø50",600],
+  ["S5","سندرية Ø50",600],["S6","سندرية Ø50",800],["S7","سندرية",600]
+];
+const f = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+for (const [c,n,p] of L) {
+  const pn = p + (c[0]==="T" ? 200 : 100);
+  const msg = encodeURIComponent(`بغيت ${c} (${n})`);
+  const d = document.createElement("div"); d.className = "card";
+  d.innerHTML = `<img src="${c}.jpg" alt="${c}" loading="lazy">
+    <div class="info"><div class="code">${c} · ${n}</div>
+    <div class="p"><span>الشين</span><b>${f(p)} DH</b></div>
+    <div class="p"><span>النوايي</span><b>${f(pn)} DH</b></div>
+    <a class="btn" href="https://wa.me/${WA}?text=${msg}">بغيت هادا</a></div>`;
+  document.getElementById(c[0]).appendChild(d);
+}
+</script>
+</body>
+</html>
