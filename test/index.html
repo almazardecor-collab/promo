@@ -176,7 +176,7 @@ function parse(txt){
     else if(mode==='G0'){/* remontée */}
     else{if(!cur){cur={start:[x,y],pts:[]};ops.push(cur);seenOp=true;}cur.pts.push([nx,ny,nz,F]);}
     x=nx;y=ny;z=nz;}
-  return {head,ops:ops.filter(o=>o.pts.length),safe:safe==null?8:safe};}
+  return {head,ops:ops.filter(o=>o.pts.length),safe:safe==null?8:safe,modal:lines.some(l=>/^[XYZ]/.test(l))};}
 const f3=v=>(Math.abs(v)<0.0005?0:v).toFixed(3);
 function emit(P){
   const L=P.head.slice();let first=true;const Zs=f3(P.safe);
@@ -185,8 +185,8 @@ function emit(P){
     let cx=o.start[0],cy=o.start[1],cz=P.safe,cF=null;
     for(const [x,y,z,f] of o.pts){
       const dx=Math.abs(x-cx)>5e-4,dy=Math.abs(y-cy)>5e-4,dz=Math.abs(z-cz)>5e-4;let s;
-      if(f!==cF){s='G1';if(dx||dy)s+='X'+f3(x)+'Y'+f3(y);if(dz)s+='Z'+f3(z);s+='F'+(f==null?0:f).toFixed(1);}
-      else{s='';if(dx)s+='X'+f3(x);if(dy)s+='Y'+f3(y);if(dz)s+='Z'+f3(z);if(!s)continue;}
+      if(f!==cF&&P.modal){s='G1';if(dx||dy)s+='X'+f3(x)+'Y'+f3(y);if(dz)s+='Z'+f3(z);s+='F'+(f==null?0:f).toFixed(1);}
+      else{s=P.modal?'':'G1';if(dx)s+='X'+f3(x);if(dy)s+='Y'+f3(y);if(dz)s+='Z'+f3(z);if(s===''||s==='G1')continue;if(!P.modal&&f!==cF)s+='F'+(f==null?0:f).toFixed(1);}
       L.push(s);cx=x;cy=y;cz=z;cF=f;}
     L.push('G0Z'+Zs);}
   L.push('G0X0.000Y0.000');return L.join('\r\n')+'\r\n';}
@@ -227,11 +227,16 @@ function cncPropre(txt,opt){
     const deps=[];for(const p of o.pts)if(!deps.includes(p[2]))deps.push(p[2]);
     let a=o.start,b=Math.hypot(u[0][0]-a[0],u[0][1]-a[1])<1e-3?u[1]:u[0];const pts=[];
     for(const z of deps){pts.push([a[0],a[1],z,Fz]);pts.push([b[0],b[1],z,Fc]);[a,b]=[b,a];}o.pts=pts;}
-  // 5. micro-trajets (< 0,2 mm : trous de la taille de la fraise) : une seule plongée au centre ; plongées en double retirées
-  for(const o of P.ops){const b=bb(xyOf(o));if(Math.max(b.w,b.h)>=0.2||Math.max(b.w,b.h)===0)continue;const c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2],Fz=o.pts[0][3];
-    const deps=[];for(const p of o.pts)if(!deps.includes(p[2])&&p[2]<0)deps.push(p[2]);o.start=c;o.pts=deps.map(z=>[c[0],c[1],z,Fz]);}
-  {const pl=[];P.ops=P.ops.filter(o=>{const u=uniq(xyOf(o));if(u.length!==1)return true;const p=u[0],zm=zmin(o);
+  // 5. plongées en double au même endroit retirées (le micro-anneau d'un trou de la taille de la fraise est gardé)
+  {const pl=[];P.ops=P.ops.filter(o=>{const b=bb(xyOf(o));if(Math.max(b.w,b.h)>=1)return true;const p=[(b.x0+b.x1)/2,(b.y0+b.y1)/2],zm=zmin(o);
     if(pl.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<0.3&&q[2]<=zm+1e-6))return false;pl.push([p[0],p[1],zm]);return true;});}
+  // 6b. plongée posée sur le trajet d'une autre coupe (coin déjà dégagé par le contour) : inutile
+  {const segsOf=q=>{const a=xyOf(q),r=[];for(let i=1;i<a.length;i++)r.push([a[i-1],a[i]]);return r;};
+    const lines=P.ops.map(q=>{const u=uniq(xyOf(q));if(u.length<2)return null;const b=bb(xyOf(q));return {q,b,s:segsOf(q),z:zmin(q)};}).filter(Boolean);
+    const micro=o=>{const b=bb(xyOf(o));return Math.max(b.w,b.h)<1?[(b.x0+b.x1)/2,(b.y0+b.y1)/2]:null;};
+    const big=lines.filter(L=>Math.max(L.b.w,L.b.h)>=1);
+    P.ops=P.ops.filter(o=>{const p=micro(o);if(!p)return true;const zm=zmin(o);
+      return !big.some(L=>L.z<=zm+1e-6&&p[0]>=L.b.x0-0.5&&p[0]<=L.b.x1+0.5&&p[1]>=L.b.y0-0.5&&p[1]<=L.b.y1+0.5&&L.s.some(([a,b])=>dSeg(p,a,b)<0.3));});}
   // 6. plongée au centre inutile (anneau de rayon ≤ rayon fraise autour)
   P.ops=P.ops.filter(o=>{const u=uniq(xyOf(o));if(u.length!==1)return true;const p=u[0];
     return !P.ops.some(q=>{const R=ringOf(q);if(!R||q===o)return false;const b=bb(R),c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];
@@ -241,7 +246,9 @@ let AVERT=[];
 function cncControle(txt,W,L){
   AVERT=[];const P=parse(txt),err=[];if(!P.ops.length)return['programme vide'];
   const A=Math.min(W||PANNEAU[0],L||PANNEAU[1]),B=Math.max(W||PANNEAU[0],L||PANNEAU[1]);
-  if(A>PANNEAU[0]+0.5||B>PANNEAU[1]+0.5)err.push(`panneau ${A} × ${B} : le stock est en ${PANNEAU[0]} × ${PANNEAU[1]}`);
+  // CP / HDF / MDF : stock 1220 × 2440. Seuls les formats de mélaminé des apps Dressing / Meuble TV / Cuisine restent admis (à trancher par Abdou).
+  const MELA=[[2070,2800],[930,2050],[1830,2750]];
+  if((A>PANNEAU[0]+0.5||B>PANNEAU[1]+0.5)&&!MELA.some(m=>Math.abs(A-m[0])<0.5&&Math.abs(B-m[1])<0.5))err.push(`panneau ${A} × ${B} : le stock est en ${PANNEAU[0]} × ${PANNEAU[1]}`);
   let mx=0,my=0;for(const o of P.ops)for(const [x,y] of xyOf(o)){mx=Math.max(mx,Math.abs(x));my=Math.max(my,Math.abs(y));}
   if(!((2*mx<=A+0.05&&2*my<=B+0.05)||(2*mx<=B+0.05&&2*my<=A+0.05)))err.push(`trajectoire hors panneau (${Math.round(2*mx)} × ${Math.round(2*my)} pour un panneau ${A} × ${B})`);
   const idx=new Map(P.ops.map((o,i)=>[o,i]));
@@ -252,6 +259,8 @@ function cncControle(txt,W,L){
     for(const o of P.ops){const u=uniq(xyOf(o));if(u.length!==1)continue;const p=u[0];
       if(P.ops.some(q=>{if(q===o||idx.get(q)>idx.get(o))return false;const R=ringOf(q);if(!R)return false;const b=bb(R),c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];
         return Math.hypot(p[0]-c[0],p[1]-c[1])<0.05&&Math.max(...R.map(r=>Math.hypot(r[0]-c[0],r[1]-c[1])))<=R_FR+0.25;}))dbl++;}
+    {const lines=P.ops.map(q=>{const a=xyOf(q);if(uniq(a).length<2)return null;const r=[];for(let i=1;i<a.length;i++)r.push([a[i-1],a[i]]);return {b:bb(a),s:r,z:zmin(q)};}).filter(Boolean);
+      for(const o of P.ops){const b0=bb(xyOf(o));if(Math.max(b0.w,b0.h)>=1)continue;const p=[(b0.x0+b0.x1)/2,(b0.y0+b0.y1)/2],zm=zmin(o);if(lines.some(L=>Math.max(L.b.w,L.b.h)>=1&&L.z<=zm+1e-6&&p[0]>=L.b.x0-0.5&&p[0]<=L.b.x1+0.5&&p[1]>=L.b.y0-0.5&&p[1]<=L.b.y1+0.5&&L.s.some(([a,b])=>dSeg(p,a,b)<0.3)))dbl++;}}
     if(dbl)err.push(dbl+' perçage(s) refait(s) au même endroit');}
   let ret=0;for(const o of P.ops){const s=new Set();let a=o.start;for(const p of o.pts){const b=[p[0],p[1]];if(Math.hypot(b[0]-a[0],b[1]-a[1])>1e-3){const k=[[a,b].map(q=>q.map(v=>Math.round(v*100)).join(',')).sort().join('|'),Math.round(p[2]*100)].join('@');if(s.has(k))ret++;s.add(k);}a=b;}}
   if(ret)err.push(ret+' trait(s) recoupé(s) deux fois à la même profondeur');
