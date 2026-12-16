@@ -243,6 +243,130 @@ html,body{height:100%}body{overflow:hidden;font-size:14px}
 <script src="OrbitControls.js"></script>
 <script src="jszip.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
+<script>/* REGLES CNC ALMAZAR 16-12-2026 */
+/* ===== RÈGLES CNC ALMAZAR (16/12/2026) — commun à tous les générateurs =====
+   cncPropre(txt)          : nettoie un programme .cnc déjà écrit
+     1. trous et mortaises traversants : la fraise fait seulement le contour (le bout du milieu tombe),
+        plus de vidage ni de plongée à l'intérieur ;
+     2. une ligne n'est coupée qu'une fois par profondeur (aller à −8, retour à −16) ;
+     3. plus d'anneau « aplati » (< 1 mm) qui double la ligne du milieu, plus d'opération en double ;
+     4. plongée du centre retirée quand le dernier anneau couvre déjà le centre.
+     Les 2 passes de profondeur (−8 / −16) et les attaches sont gardées.
+   cncControle(txt,W,L)    : contrôle bloquant ; renvoie la liste des défauts ([] = programme bon).
+   cncValide(nom,txt,W,L)  : nettoie + contrôle ; si un défaut reste → message et arrêt (aucun fichier ne sort). */
+(function(G){
+const PANNEAU=[1220,2440], R_FR=2;
+function parse(txt){
+  const lines=String(txt).replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean);
+  const head=[],ops=[];let x=0,y=0,z=null,F=null,mode='G0',cur=null,safe=null,seenOp=false;
+  for(const s of lines){
+    const g=/^G(\d)/.exec(s);if(g)mode='G'+g[1];
+    const d={};s.replace(/([XYZF])(-?\d+(?:\.\d+)?)/g,(m,k,v)=>{d[k]=+v;return m;});
+    if(/T\d|M\d|S\d/.test(s.replace(/^G\d/,'').replace(/[XYZF]-?[\d.]+/g,''))||(!seenOp&&mode==='G0'&&!('X' in d)&&!('Y' in d))){
+      if('Z' in d&&safe==null)safe=d.Z; if('X' in d)x=d.X; if('Y' in d)y=d.Y; if('Z' in d)z=d.Z; head.push(s);continue;}
+    const nx='X' in d?d.X:x,ny='Y' in d?d.Y:y,nz='Z' in d?d.Z:z;if('F' in d)F=d.F;
+    if(mode==='G0'&&(nz==null||nz>0)&&('X' in d||'Y' in d)){
+      if(safe==null&&'Z' in d)safe=d.Z;
+      cur={start:[nx,ny],pts:[]};ops.push(cur);seenOp=true;}
+    else if(mode==='G0'){/* remontée */}
+    else{if(!cur){cur={start:[x,y],pts:[]};ops.push(cur);seenOp=true;}cur.pts.push([nx,ny,nz,F]);}
+    x=nx;y=ny;z=nz;}
+  return {head,ops:ops.filter(o=>o.pts.length),safe:safe==null?8:safe};}
+const f3=v=>(Math.abs(v)<0.0005?0:v).toFixed(3);
+function emit(P){
+  const L=P.head.slice();let first=true;const Zs=f3(P.safe);
+  for(const o of P.ops){
+    L.push('G0X'+f3(o.start[0])+'Y'+f3(o.start[1])+(first?'Z'+Zs:''));first=false;
+    let cx=o.start[0],cy=o.start[1],cz=P.safe,cF=null;
+    for(const [x,y,z,f] of o.pts){
+      const dx=Math.abs(x-cx)>5e-4,dy=Math.abs(y-cy)>5e-4,dz=Math.abs(z-cz)>5e-4;let s;
+      if(f!==cF){s='G1';if(dx||dy)s+='X'+f3(x)+'Y'+f3(y);if(dz)s+='Z'+f3(z);s+='F'+(f==null?0:f).toFixed(1);}
+      else{s='';if(dx)s+='X'+f3(x);if(dy)s+='Y'+f3(y);if(dz)s+='Z'+f3(z);if(!s)continue;}
+      L.push(s);cx=x;cy=y;cz=z;cF=f;}
+    L.push('G0Z'+Zs);}
+  L.push('G0X0.000Y0.000');return L.join('\r\n')+'\r\n';}
+// ---- géométrie ----
+const xyOf=o=>[o.start,...o.pts.map(p=>[p[0],p[1]])];
+const uniq=a=>{const r=[];for(const p of a)if(!r.some(q=>Math.abs(q[0]-p[0])<1e-3&&Math.abs(q[1]-p[1])<1e-3))r.push(p);return r;};
+const bb=a=>{let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const [x,y] of a){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}return{x0,y0,x1,y1,w:x1-x0,h:y1-y0};};
+const zmin=o=>Math.min(...o.pts.map(p=>p[2]));
+function ringOf(o){const q0=xyOf(o),q=[q0[0]];for(const p of q0)if(Math.hypot(p[0]-q[q.length-1][0],p[1]-q[q.length-1][1])>1e-3)q.push(p);if(uniq(q).length<3)return null;const r=[q[0]];for(let i=1;i<q.length;i++){r.push(q[i]);if(i>=3&&Math.hypot(q[i][0]-q[0][0],q[i][1]-q[0][1])<0.01)break;}
+  const closed=r.length>=4&&Math.hypot(r[r.length-1][0]-r[0][0],r[r.length-1][1]-r[0][1])<0.01;return closed?r.slice(0,-1):null;}
+const area=R=>{let s=0;for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s/2);};
+function inPoly(p,R){let c=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const a=R[i],b=R[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+function dSeg(p,a,b){const vx=b[0]-a[0],vy=b[1]-a[1],l=vx*vx+vy*vy,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/l)):0;return Math.hypot(p[0]-a[0]-t*vx,p[1]-a[1]-t*vy);}
+const dRing=(p,R)=>{let m=1e18;for(let i=0;i<R.length;i++)m=Math.min(m,dSeg(p,R[i],R[(i+1)%R.length]));return m;};
+const hasTabs=o=>{const zm=zmin(o);let reached=false;for(const p of o.pts){if(p[2]<=zm+1e-6)reached=true;else if(reached&&p[2]<0)return true;}return false;};
+// petits contours traversants (trous, mortaises, encoches) : bbox < 6000 mm², à pleine profondeur, sans attaches
+function conteneurs(P){const Zf=Math.min(...P.ops.map(zmin));
+  return P.ops.map(o=>{const R=ringOf(o);if(!R||zmin(o)>Zf+1e-6||hasTabs(o))return null;const b=bb(R);if(b.w*b.h>=6000||Math.min(b.w,b.h)<1)return null;return {o,R};}).filter(Boolean);}
+const dedans=(o,c)=>xyOf(o).every(p=>inPoly(p,c.R)&&dRing(p,c.R)>0.05);
+function cncPropre(txt,opt){
+  const P=parse(txt);if(!P.ops.length)return txt;const Rf=(opt&&opt.R)||R_FR;
+  // 1. doublons exacts
+  const key=o=>JSON.stringify([o.start,o.pts.map(p=>[p[0],p[1],p[2]])].flat(2).map(v=>Math.round(v*100)));const seen=new Set();
+  P.ops=P.ops.filter(o=>{const k=key(o);if(seen.has(k))return false;seen.add(k);return true;});
+  // 2. trous / mortaises traversants : contour seul
+  const C=conteneurs(P);
+  // (seulement si le trou est détouré AVANT : une petite pièce sans attaches a ses trous coupés avant son contour, on n'y touche pas)
+  {const idx=new Map(P.ops.map((o,i)=>[o,i]));P.ops=P.ops.filter(o=>!C.some(c=>c.o!==o&&idx.get(c.o)<idx.get(o)&&dedans(o,c)));}
+  // 3. anneaux aplatis (< 1 mm) : supprimés s'ils doublent une ligne, sinon remplacés par la ligne du milieu
+  const lineOf=o=>{const u=uniq(xyOf(o));return u.length===2&&!hasTabs(o)?u:null;};
+  P.ops=P.ops.filter(o=>{const R=ringOf(o);if(!R)return true;const b=bb(R);if(Math.min(b.w,b.h)>=1||Math.max(b.w,b.h)<2)return true;
+    const mid=b.w>=b.h?[[b.x0,(b.y0+b.y1)/2],[b.x1,(b.y0+b.y1)/2]]:[[(b.x0+b.x1)/2,b.y0],[(b.x0+b.x1)/2,b.y1]];
+    const dbl=P.ops.some(q=>q!==o&&(l=>l&&l.every(p=>dSeg(p,mid[0],mid[1])<1)&&mid.every(p=>dSeg(p,l[0],l[1])<1.5))(lineOf(q)));
+    if(dbl)return false;const deps=[...new Set(o.pts.map(p=>p[2]))],Fz=o.pts[0][3],Fc=(o.pts.find(p=>p[3]!==Fz)||o.pts[0])[3];o.start=mid[0];o.pts=[];let at=0;
+    for(const z of deps){o.pts.push([mid[at][0],mid[at][1],z,Fz]);at=1-at;o.pts.push([mid[at][0],mid[at][1],z,Fc]);}return true;});
+  // 4. lignes : une seule fois par profondeur, en aller-retour
+  for(const o of P.ops){const u=lineOf(o);if(!u)continue;const Fz=o.pts[0][3],Fc=(o.pts.find(p=>p[3]!==Fz)||o.pts[0])[3];
+    const deps=[];for(const p of o.pts)if(!deps.includes(p[2]))deps.push(p[2]);
+    let a=o.start,b=Math.hypot(u[0][0]-a[0],u[0][1]-a[1])<1e-3?u[1]:u[0];const pts=[];
+    for(const z of deps){pts.push([a[0],a[1],z,Fz]);pts.push([b[0],b[1],z,Fc]);[a,b]=[b,a];}o.pts=pts;}
+  // 5. micro-trajets (< 0,2 mm : trous de la taille de la fraise) : une seule plongée au centre ; plongées en double retirées
+  for(const o of P.ops){const b=bb(xyOf(o));if(Math.max(b.w,b.h)>=0.2||Math.max(b.w,b.h)===0)continue;const c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2],Fz=o.pts[0][3];
+    const deps=[];for(const p of o.pts)if(!deps.includes(p[2])&&p[2]<0)deps.push(p[2]);o.start=c;o.pts=deps.map(z=>[c[0],c[1],z,Fz]);}
+  {const pl=[];P.ops=P.ops.filter(o=>{const u=uniq(xyOf(o));if(u.length!==1)return true;const p=u[0],zm=zmin(o);
+    if(pl.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<0.3&&q[2]<=zm+1e-6))return false;pl.push([p[0],p[1],zm]);return true;});}
+  // 6. plongée au centre inutile (anneau de rayon ≤ rayon fraise autour)
+  P.ops=P.ops.filter(o=>{const u=uniq(xyOf(o));if(u.length!==1)return true;const p=u[0];
+    return !P.ops.some(q=>{const R=ringOf(q);if(!R||q===o)return false;const b=bb(R),c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];
+      return Math.hypot(p[0]-c[0],p[1]-c[1])<0.05&&Math.max(...R.map(r=>Math.hypot(r[0]-c[0],r[1]-c[1])))<=Rf+0.25&&zmin(q)<=zmin(o)+1e-6;});});
+  return emit(P);}
+let AVERT=[];
+function cncControle(txt,W,L){
+  AVERT=[];const P=parse(txt),err=[];if(!P.ops.length)return['programme vide'];
+  const A=Math.min(W||PANNEAU[0],L||PANNEAU[1]),B=Math.max(W||PANNEAU[0],L||PANNEAU[1]);
+  if(A>PANNEAU[0]+0.5||B>PANNEAU[1]+0.5)err.push(`panneau ${A} × ${B} : le stock est en ${PANNEAU[0]} × ${PANNEAU[1]}`);
+  let mx=0,my=0;for(const o of P.ops)for(const [x,y] of xyOf(o)){mx=Math.max(mx,Math.abs(x));my=Math.max(my,Math.abs(y));}
+  if(!((2*mx<=A+0.05&&2*my<=B+0.05)||(2*mx<=B+0.05&&2*my<=A+0.05)))err.push(`trajectoire hors panneau (${Math.round(2*mx)} × ${Math.round(2*my)} pour un panneau ${A} × ${B})`);
+  const idx=new Map(P.ops.map((o,i)=>[o,i]));
+  const C=conteneurs(P);let rep=0;for(const o of P.ops)if(C.some(c=>c.o!==o&&idx.get(c.o)<idx.get(o)&&dedans(o,c)))rep++;
+  if(rep)err.push(rep+' opération(s) repassent dans un trou / une mortaise déjà détouré(e)');
+  {const pts=P.ops.filter(o=>{const b=bb(xyOf(o));return Math.max(b.w,b.h)<1;}).map(o=>{const b=bb(xyOf(o));return [(b.x0+b.x1)/2,(b.y0+b.y1)/2];});let dbl=0;
+    for(let i=0;i<pts.length;i++)for(let j=0;j<i;j++)if(Math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1])<0.3){dbl++;break;}
+    for(const o of P.ops){const u=uniq(xyOf(o));if(u.length!==1)continue;const p=u[0];
+      if(P.ops.some(q=>{if(q===o||idx.get(q)>idx.get(o))return false;const R=ringOf(q);if(!R)return false;const b=bb(R),c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];
+        return Math.hypot(p[0]-c[0],p[1]-c[1])<0.05&&Math.max(...R.map(r=>Math.hypot(r[0]-c[0],r[1]-c[1])))<=R_FR+0.25;}))dbl++;}
+    if(dbl)err.push(dbl+' perçage(s) refait(s) au même endroit');}
+  let ret=0;for(const o of P.ops){const s=new Set();let a=o.start;for(const p of o.pts){const b=[p[0],p[1]];if(Math.hypot(b[0]-a[0],b[1]-a[1])>1e-3){const k=[[a,b].map(q=>q.map(v=>Math.round(v*100)).join(',')).sort().join('|'),Math.round(p[2]*100)].join('@');if(s.has(k))ret++;s.add(k);}a=b;}}
+  if(ret)err.push(ret+' trait(s) recoupé(s) deux fois à la même profondeur');
+  const thin=P.ops.filter(o=>{const R=ringOf(o);if(!R)return false;const b=bb(R);return Math.min(b.w,b.h)<1&&Math.max(b.w,b.h)>2;}).length;
+  if(thin)err.push(thin+' anneau(x) aplati(s) qui double(nt) une ligne');
+  const Zf=Math.min(...P.ops.map(zmin));
+  const grands=P.ops.filter(o=>{const R=ringOf(o);return R&&zmin(o)<=Zf+1e-6&&area(R)>20000;});
+  if(grands.length&&!P.ops.some(hasTabs))AVERT.push('aucune attache sur les pièces');
+  const niveaux=o=>{const d=new Set();let z=P.safe;for(const p of o.pts){if(p[2]<z-1e-6)d.add(p[2]);z=p[2];}return [...d];};
+  if(Zf<-12){const une=P.ops.filter(o=>{if(zmin(o)>Zf+1e-6)return false;const d=niveaux(o);return d.length===1&&d[0]<-12;}).length;
+    if(une)err.push(une+' contour(s) coupé(s) en une seule passe de plus de 12 mm (règle : passes de 8 mm)');}
+  return err;}
+function cncValide(nom,txt,W,L,opt){
+  const out=cncPropre(txt,opt),e=cncControle(out,W,L);
+  if(e.length){const m='⛔ CONTRÔLE CNC — '+nom+' REFUSÉ, aucun fichier ne sort :\n• '+e.join('\n• ');try{if(typeof alert==='function')alert(m);}catch(_){}throw new Error(m);}
+  return out;}
+G.cncAvert=()=>AVERT.slice();G.cncPropre=cncPropre;G.cncControle=cncControle;G.cncValide=cncValide;G.CNC_PANNEAU=PANNEAU;
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
 <script>/* polygon-clipping 0.15.7 (MIT) — coupe des pièces trop longues */
 !function(t,e){"object"==typeof exports&&"undefined"!=typeof module?module.exports=e():"function"==typeof define&&define.amd?define(e):(t="undefined"!=typeof globalThis?globalThis:t||self).polygonClipping=e()}(this,(function(){"use strict";
 /**
@@ -273,10 +397,10 @@ html,body{height:100%}body{overflow:hidden;font-size:14px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const DEF={cli:'',refC:'',forme:3,ang:0,c:400,L1:2600,L2:3800,L3:2600,P:700,Lmax:2500,fMin:1500,endG:0,endD:0,
+const DEF={cli:'',refC:'',forme:3,ang:0,c:400,L1:2600,L2:3800,L3:2600,P:700,Lmax:2400,fMin:1500,endG:0,endD:0,
   F:220,fm:0,hP:60,pE:8,accG:0,accD:0,acP:0,acPD:0,acDc:0,acDcD:0,acSame:1,acT:0,acW:0,acH:0,acTD:0,acWD:0,acHD:0,acDi:600,acDiD:600,vS:0.8,tPl:15,hPl:100,ndB:0,mB0:0,mB1:0,mB2:0,ndG:0,mG0:0,mG1:0,mG2:0,ndD:0,mD0:0,mD1:0,mD2:0,tolM:5,jD:3,dosB:0,dosL:0,dosR:0,hDo:850,eDo:120,doTB:0,doTL:0,doTR:0,hDoB:0,hDoL:0,hDoR:0,eDoB:0,eDoL:0,eDoR:0,aDoB:0,zDoB:0,aDoL:0,zDoL:0,aDoR:0,zDoR:0,pasN:400,p:3,jm:10,ef:22,jt:15,dR:120,deg:0,pasT:450,ms:20,Hp:120,rg:0,bf:100,bfA:80,pr:15,wr:20,pd:10,tmin:80,td:0,
   em:150,dAs:35,Lmat:3400,ecd:180,hcd:480,Lcd:1000,cdMin:750,cdMax:950,dDo:25,laize:1400,chute:15,tMot:4,tAngM:1,bLg:300,rap:320,cou:15,laizeT:1600,mPL:2000,mPW:1600,
-  hT:15,hN:3,hSL:2800,hSW:2070,pTo:300,eS:15,fr:4,j:0.3,jA:0.9,jv:1,jC:2,SL:2500,SW:1530,cSL:2440,cSW:1220,mDe:0,eDe:10,dSL:2440,dSW:1220,cDe:0,mg:15,sp:8,dog:1,aer:1,dxV:1,nIt:400,useCh:0,cnCh:1,cnChC:1,cMinL:400,cMinW:200,cMg:8,cLast:10,pSp:1,sV:10,vis:1,frs:1,etW:60,etH:40,etA4:0,etHd:1,cncC:'',cnOv:1,cnPa:8,cnF:4560,cnFz:3000,cnS:15000,cnZ:8,cnO:0.1,pCo:0,pSol:2,lPa:60,rSo:8,hV:40,rM:0,rDe:3,rLi:3,dTb:30,rDm:3,mAe:40,dIns:12,cAn:60,cVe:18,sty:0,mbH:360,mbS:60,mbRS:30,mbRH:130,mbRB:90,mbMD:100,mbMA:25,mbPas:0,mbSg:70,mbSgW:50,mbSgP:100,mbRail:80,mbTW:300,mbTH:550,mbTR:150,mbSoE:30,mbSoP:700,mbSoPB:700,mbTg:30,mbTbH:1,mbFdB:100,mbFdC:0,mbFI:566,mbPasT:0,mbNV:2,mbPLs:1,mbMo:0,mbDM:33,mbAbs:20,mbMoL:2400,mbSoFM:20,mbSoPM:300,mbSoT:1,mbDep:800,mbJA:1,mbDepA:1};
+  hT:15,hN:3,hSL:2440,hSW:1220,pTo:300,eS:15,fr:4,j:0.3,jA:0.9,jv:1,jC:2,SL:2440,SW:1220,cSL:2440,cSW:1220,mDe:0,eDe:10,dSL:2440,dSW:1220,cDe:0,mg:15,sp:8,dog:1,aer:1,dxV:1,nIt:400,useCh:0,cnCh:1,cnChC:1,cMinL:400,cMinW:200,cMg:8,cLast:10,pSp:1,sV:10,vis:1,frs:1,etW:60,etH:40,etA4:0,etHd:1,cncC:'',cnOv:1,cnPa:8,cnF:4560,cnFz:3000,cnS:15000,cnZ:8,cnO:0.1,pCo:0,pSol:2,lPa:60,rSo:8,hV:40,rM:0,rDe:3,rLi:3,dTb:30,rDm:3,mAe:40,dIns:12,cAn:60,cVe:18,sty:0,mbH:360,mbS:60,mbRS:30,mbRH:130,mbRB:90,mbMD:100,mbMA:25,mbPas:0,mbSg:70,mbSgW:50,mbSgP:100,mbRail:80,mbTW:300,mbTH:550,mbTR:150,mbSoE:30,mbSoP:700,mbSoPB:700,mbTg:30,mbTbH:1,mbFdB:100,mbFdC:0,mbFI:566,mbPasT:0,mbNV:2,mbPLs:1,mbMo:0,mbDM:33,mbAbs:20,mbMoL:2400,mbSoFM:20,mbSoPM:300,mbSoT:1,mbDep:800,mbJA:1,mbDepA:1};
 const pid=p=>p.oid||p.id;// repère d’origine (les morceaux d’une pièce coupée gardent sa logique)
 const FMH=()=>Math.round(+P.fm||0)===3,FMP=()=>{const v=Math.round(+P.fm||0);return v===1||v===2;},REM=()=>Math.round(+P.fm||0)===2,EF=()=>FMP()?P.eS:FMH()?P.hN*P.hT:P.ef,FNM=()=>FMH()?'HDF '+P.hN+' × '+P.hT+' contrecollé (bombé CNC)':FMP()?'en panneau '+P.eS+' (CNC)'+(REM()?', à rembourrer':''):'en bois massif';
 const ACN=['Box tablette','Box tiroir','Rectangle mince','Disque'];
@@ -429,7 +553,7 @@ function flat(V){const out=[];const n=V.length;
   return out;}
 
 /* ---------- conception ---------- */
-function build(P){const tP=Math.max(0,+P.tPl||0);const f=Math.round(+P.forme),hasL=f===1||f===3,hasR=f===2||f===3;
+function build(P){P.Lmax=Math.min(+P.Lmax||2400,2400);for(const k of ['SL','cSL','dSL','hSL'])if(+P[k]>2440)P[k]=2440;for(const k of ['SW','cSW','dSW','hSW'])if(+P[k]>1220)P[k]=1220;const tP=Math.max(0,+P.tPl||0);const f=Math.round(+P.forme),hasL=f===1||f===3,hasR=f===2||f===3;
   // murs hors équerre : écart mesuré au bout du mur latéral (équerre posée dans le coin). + = le mur s’éloigne, − = il se rapproche
   // murs non droits : 3 mesures règle → mur ; profil relatif r(t) (+ = le mur s’éloigne), décalage s pour que la caisse droite ne touche jamais le mur
   const wlB=!P.dosB,wlG=hasL?!P.dosL:!P.endG,wlD=hasR?!P.dosR:!P.endD;
@@ -1607,7 +1731,7 @@ const matTxt=m=>m==='MAS'?'Bois massif (menuisier)':m==='SGL'?'Sangle':m==='MOU'
 const matCode=m=>m==='DES'?'DS'+P.eDe:m==='SOM'?'PN'+P.eS:m==='CP'?'CP'+P.e:m==='HDF'?'HDF'+P.hT:'CP'+P.p;
 const matLet=m=>m==='DES'?'T':m==='SOM'?'S':m==='CP'?'A':m==='HDF'?'H':'B';
 // format de panneau propre à chaque matière (HDF : panneau réglable)
-const PMx=(Q,m)=>m==='DES'?{...Q,SL:+Q.dSL||2440,SW:+Q.dSW||1220}:m==='HDF'?{...Q,SL:+Q.hSL||2440,SW:+Q.hSW||1220}:(m==='CP'||m==='PEAU')?{...Q,SL:+Q.cSL||2440,SW:+Q.cSW||1220}:Q;const PM=m=>PMx(P,m);
+const PMx=(Q,m)=>{const r=m==='DES'?{...Q,SL:+Q.dSL||2440,SW:+Q.dSW||1220}:m==='HDF'?{...Q,SL:+Q.hSL||2440,SW:+Q.hSW||1220}:(m==='CP'||m==='PEAU')?{...Q,SL:+Q.cSL||2440,SW:+Q.cSW||1220}:Q;return {...r,SL:Math.min(+r.SL||2440,2440),SW:Math.min(+r.SW||1220,1220)};};const PM=m=>PMx(P,m);
 /* ===== Pièces plus longues que le panneau : coupe automatique en 2 (ou plus) =====
    Au lieu de demander de réduire la longueur, la pièce est coupée en travers, là où la section est simple
    (pas de mortaise ni d'encoche dans la zone du joint), avec un tenon « puzzle » (queue d'aronde arrondie)
@@ -2070,7 +2194,8 @@ function cncOps(sh,PP,mat){if(sh.SL)PP={...PP,SL:sh.SL,SW:sh.SW};const R0=PP.fr/
     ext.push({rings:[cw(offP(So,R0))],dep:D,it,lvl:lvl[ii]});}
   if(+PP.cnChC)for(const c of (sh.chutes||[]))ext.push({rings:[cw(offP([[c.x,c.y],[c.x+c.w,c.y],[c.x+c.w,c.y+c.h],[c.x,c.y+c.h]],R0))],dep:D,chute:c});
   return{inn,ext,hostL,skip,D,t};}
-function cncSheet(sh,PP,mat,wantOrder){if(sh.SL)PP={...PP,SL:sh.SL,SW:sh.SW};const{inn,ext,hostL,D}=cncOps(sh,PP,mat);const SW=PP.SW,SL=PP.SL;
+function cncSheet(sh,PP,mat,wantOrder){const _r=cncSheet0(sh,PP,mat,wantOrder);if(wantOrder||typeof _r!=='string')return _r;const _Q=sh.SL?{SL:sh.SL,SW:sh.SW}:PP;return cncValide('programme '+mat,_r,_Q.SW,_Q.SL);}
+function cncSheet0(sh,PP,mat,wantOrder){if(sh.SL)PP={...PP,SL:sh.SL,SW:sh.SW};const{inn,ext,hostL,D}=cncOps(sh,PP,mat);const SW=PP.SW,SL=PP.SL;
   const X=q=>q[1]-SW/2,Y=q=>SL/2-q[0],f3=v=>(Math.abs(v)<0.0005?0:v).toFixed(3),Zs=f3(+PP.cnZ||8),pa=Math.max(0.5,+PP.cnPa||8);
   const L=['T1M6','G0Z'+Zs,'G0X0.000Y0.000S'+Math.round(+PP.cnS||15000)+'M3'];let lx='0.000',ly='0.000',first=true,cx=0,cy=0;
   const Fz='F'+(+PP.cnFz||3000).toFixed(1),Fc='F'+(+PP.cnF||4560).toFixed(1);
