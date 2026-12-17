@@ -97,7 +97,7 @@ function cncControle(txt,W,L){
   AVERT=[];const P=parse(txt),err=[];if(!P.ops.length)return['programme vide'];
   const A=Math.min(W||PANNEAU[0],L||PANNEAU[1]),B=Math.max(W||PANNEAU[0],L||PANNEAU[1]);
   // CP / HDF / MDF : stock 1220 × 2440. Seuls les formats de mélaminé des apps Dressing / Meuble TV / Cuisine restent admis (à trancher par Abdou).
-  const MELA=[[2070,2800],[930,2050],[1830,2750]];
+  const MELA=[[2070,2800],[930,2050],[1830,2750],[1220,3000]]; /* + peaux CP 3 : toujours 1220 x 3000 (regle 17/12/2026) */
   if((A>PANNEAU[0]+0.5||B>PANNEAU[1]+0.5)&&!MELA.some(m=>Math.abs(A-m[0])<0.5&&Math.abs(B-m[1])<0.5))err.push(`panneau ${A} × ${B} : le stock est en ${PANNEAU[0]} × ${PANNEAU[1]}`);
   let mx=0,my=0;for(const o of P.ops)for(const [x,y] of xyOf(o)){mx=Math.max(mx,Math.abs(x));my=Math.max(my,Math.abs(y));}
   if(!((2*mx<=A+0.05&&2*my<=B+0.05)||(2*mx<=B+0.05&&2*my<=A+0.05)))err.push(`trajectoire hors panneau (${Math.round(2*mx)} × ${Math.round(2*my)} pour un panneau ${A} × ${B})`);
@@ -393,15 +393,18 @@ function planOf(sheets){return sheets.map((sh,k)=>{let nh=0,npc=0,used=0;const i
       // tous les perçages faits par la CNC sont dessinés : inserts de vérins Ø 12 des semelles, vis, inserts (les fraisages, faits à la main, ne le sont pas)
       const pr=(p.pkL||[]).filter(q=>/PERCAGE/.test(q.lay)).map(q=>{const c=circOf(toSheet(i,q.pts));return c?[Math.round(c.cx*10)/10,Math.round(c.cy*10)/10,p.tab?Math.max(5,Math.round(c.r+2)):Math.max(3,Math.round(c.r))]:null;}).filter(Boolean);if(pr.length){e.p=pr;npc+=pr.length;}
       return e;});
-    return {n:k+1,prog:String(k+1),SL:sh.SL,SW:sh.SW,used:Math.round(used),np:it.length,nh,npc,ne:sh.items.filter(i=>!i.p.tab).length,it};});}
+    return {n:k+1,prog:String(k+1)+(sh.stock&&sh.stock.virt?'-CHUTE':''),ch:sh.stock&&sh.stock.virt?1:0,SL:sh.SL,SW:sh.SW,used:Math.round(used),np:it.length,nh,npc,ne:sh.items.filter(i=>!i.p.tab).length,it};});}
 
 /* salon prêt à sortir ses fichiers : pièces, plaques recalculées depuis le calepinage enregistré, contrôle exact */
 function open(c,cal){const L=parts(c);if(sig(L)!==cal.sig)throw new Error('les cotes ou le modèle ont changé depuis le calepinage : il faut le recalculer');
-  const sheets=mkSheets(L,dec(cal.s)),bad=checkPlan(L,sheets);if(bad.length)throw new Error('contrôle du plan refusé : '+bad[0]);return {L,sheets};}
+  let sheets=mkSheets(L,dec(cal.s));const bad=checkPlan(L,sheets);if(bad.length)throw new Error('contrôle du plan refusé : '+bad[0]);
+  /* REGLE ZONE CHUTE (17/12/2026) : la derniere plaque CP 15 passe sur une chute : 1220 en Y, X reduit, origine au centre de la zone */
+  try{if(sheets.length>1&&typeof lastOnChute==='function'){const r=lastOnChute(sheets,{...P,cMg:+P.cMg||8},P.sp,50);if(r){const chk=[];for(const sh of r)chk.push(...nestCheck(sh,P.sp));if(!chk.length)sheets=r;}}}catch(e){}
+  return {L,sheets};}
 function plan(c,cal){return planOf(open(c,cal).sheets);}
 /* programmes d'un salon : [{name,text}], ordre de sortie des pièces, erreurs du contrôle */
 function progs(c,cal,code,att){const {L,sheets}=open(c,cal),A={on:!att||att.on!==0,L:(att&&att.L)||10,H:(att&&att.H)||2,small:(att&&att.small)||null},out=[],bad=[];
-  sheets.forEach((sh,k)=>{const r=cncText(sh,PM('SOM'),'SOM',A),name=code+'-'+(k+1);bad.push(...checkCnc(name,sh,r));out.push({name,text:r.text,sh,r,mat:'SOM'});});
+  sheets.forEach((sh,k)=>{const r=cncText(sh,PM('SOM'),'SOM',A),name=code+'-'+(k+1)+(sh.stock&&sh.stock.virt?'-CHUTE':'');bad.push(...checkCnc(name,sh,r));out.push({name,text:r.text,sh,r,mat:'SOM'});});
   const A3=cp3All();A3.std.concat(A3.ext).forEach((sx,k)=>{const rx=cncText(sx,PM('PEAU'),'PEAU',A),nx=code+'-'+c3n(k);bad.push(...checkCnc(nx,sx,rx));out.push({name:nx,text:rx.text,sh:sx,r:rx,mat:'PEAU'});});
   return {L,sheets,out,bad,att:A};}
 /* étiquettes 60 × 40 de la carcasse, dans l'ordre de sortie de chaque plaque (table et guéridons : pas d'étiquette) */
@@ -415,7 +418,7 @@ function note(pg,code,nom,nEtq){const L=['PROGRAMMES CNC — salon '+code+(nom?'
   'Départ de chaque détourage du côté le plus éloigné de la dernière pièce découpée. Pièces logées dans une ouverture : coupées avant cette ouverture.',
   pg.att.on?'Attaches : '+pg.att.L+' mm (dernier passage), '+pg.att.H+' mm d’épaisseur laissée (1 mm sur le CP 3), '+(pg.att.small?'seulement sur les petites pièces (moins de '+Math.round(pg.att.small.a/100)+' cm² ou moins de '+Math.round(pg.att.small.w/10)+' cm de large).':'sur toutes les pièces.'):'Sans attaches.',
   'Étiquettes 60 × 40 : '+nEtq+' pour la carcasse, dans l’ordre de sortie de chaque plaque. '+(P&&P.nt?'Formule 1 : pas de table. Guéridons':'Table et guéridons')+' : pas d’étiquette, aucune gravure.',''];
-  for(const f of pg.out){const nc=f.sh.items.filter(i=>!i.p.tab).length;L.push(f.name+'.cnc  ←  '+(f.mat==='SOM'?'CP 15':'CP 3'+(f.sh.SL<c3B().SL?' DEMI-PLAQUE (couper une plaque CP 3 en 2, l’autre moitié sert au salon formule 1 suivant)':''))+', '+f.sh.SW+' × '+f.sh.SL+', profondeur '+f.r.D+' — '+f.sh.items.length+' pièces'+(nc&&(f.mat==='SOM'||nc<f.sh.items.length)?' dont '+nc+' étiquetées':nc?' étiquetées':'')+(f.r.nTab?', '+f.r.nTab+' attaches sur '+f.r.nTabP+' pièces':''));
+  for(const f of pg.out){const nc=f.sh.items.filter(i=>!i.p.tab).length;L.push(f.name+'.cnc  ←  '+(f.mat==='SOM'?(f.sh.stock&&f.sh.stock.virt?'CP 15 ZONE CHUTE (chercher une chute d’au moins '+f.sh.SW+' x '+f.sh.SL+', le 1220 en Y, origine au centre de la zone)':'CP 15'):'CP 3'+(f.sh.SL<c3B().SL?' DEMI-PLAQUE (couper une plaque CP 3 en 2, l’autre moitié sert au salon formule 1 suivant)':''))+', '+f.sh.SW+' × '+f.sh.SL+', profondeur '+f.r.D+' — '+f.sh.items.length+' pièces'+(nc&&(f.mat==='SOM'||nc<f.sh.items.length)?' dont '+nc+' étiquetées':nc?' étiquetées':'')+(f.r.nTab?', '+f.r.nTab+' attaches sur '+f.r.nTabP+' pièces':''));
     const k=Object.entries(f.r.skip);if(k.length)L.push('   à faire à part : '+k.map(([a,b])=>b+' × '+a).join(', '));}
   return L.join('\r\n')+'\r\n';}
 /* dossier CNC complet d'un salon : ZIP (programmes + étiquettes + note) ; refuse de sortir si le contrôle trouve une erreur */

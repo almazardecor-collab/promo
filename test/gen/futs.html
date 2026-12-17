@@ -327,7 +327,7 @@ function cncControle(txt,W,L){
   AVERT=[];const P=parse(txt),err=[];if(!P.ops.length)return['programme vide'];
   const A=Math.min(W||PANNEAU[0],L||PANNEAU[1]),B=Math.max(W||PANNEAU[0],L||PANNEAU[1]);
   // CP / HDF / MDF : stock 1220 × 2440. Seuls les formats de mélaminé des apps Dressing / Meuble TV / Cuisine restent admis (à trancher par Abdou).
-  const MELA=[[2070,2800],[930,2050],[1830,2750]];
+  const MELA=[[2070,2800],[930,2050],[1830,2750],[1220,3000]]; /* + peaux CP 3 : toujours 1220 × 3000 (règle 17/12/2026) */
   if((A>PANNEAU[0]+0.5||B>PANNEAU[1]+0.5)&&!MELA.some(m=>Math.abs(A-m[0])<0.5&&Math.abs(B-m[1])<0.5))err.push(`panneau ${A} × ${B} : le stock est en ${PANNEAU[0]} × ${PANNEAU[1]}`);
   let mx=0,my=0;for(const o of P.ops)for(const [x,y] of xyOf(o)){mx=Math.max(mx,Math.abs(x));my=Math.max(my,Math.abs(y));}
   if(!((2*mx<=A+0.05&&2*my<=B+0.05)||(2*mx<=B+0.05&&2*my<=A+0.05)))err.push(`trajectoire hors panneau (${Math.round(2*mx)} × ${Math.round(2*my)} pour un panneau ${A} × ${B})`);
@@ -9086,9 +9086,9 @@ const SCHEMA = [
   ["alt_percage","Percage : alternance en quinconce (mm)",8.0,"float"],
   ["bord_min","Percage : distance mini a tout bord (mm)",10.0,"float"],["jeu_outil","Jeu outil sur encoches (mm)",0.0,"float"],
   ["panneau_L","Longueur du panneau (Y machine) (mm)",2440.0,"float"],["panneau_H","Largeur du panneau (X machine) (mm)",1220.0,"float"],
-  ["marge","Marge de nesting (mm)",10.0,"float"],["cp_L","Longueur panneau CP (Y) (mm)",2440.0,"float"],["cp_W","Largeur panneau CP (X) (mm)",1220.0,"float"],
+  ["marge","Marge de nesting (mm)",10.0,"float"],["cp_L","Longueur panneau CP (Y) (mm)",3000.0,"float"],["cp_W","Largeur panneau CP (X) (mm)",1220.0,"float"],
   ["jeu_cote","Jeu d'assemblage par cote (mm)",0.7,"float"],
-  ["quantite","Quantite (exemplaires du modele calepines ensemble)",1,"int"],["demi_plaque","Derniere plaque en demi-plaque si possible",true,"bool"]]],
+  ["quantite","Quantite (exemplaires du modele calepines ensemble)",1,"int"],["demi_plaque","Derniere plaque en demi-plaque si possible",true,"bool"],["zone_chute","Reste du lot (dernier programme) : seulement la zone utile, longueur en Y, origine au centre - l'operateur la cale sur une chute",true,"bool"]]],
  ["socle","Socle (3 couches collees, optionnel)",[
   ["socle_actif","Socle active",false,"bool"],["contremarche","Contremarche : retrait / base (mm)",20.0,"float"],
   ["socle_ep_anneau","Epaisseur d'un anneau (mm) - 0 = socle une couche",15.0,"float"],["socle_ep_fond","Epaisseur du fond plein (mm)",8.0,"float"]]],
@@ -10384,11 +10384,19 @@ function ecrire_pdf(mod,plans){const p=mod.p,pdf=new MiniPDF();if(mod.t2){const 
  else{const data=mod.infos_nerv.map(([n,i,z,ri,re])=>[n,"N"+i,f1(z),f2(ri),f2(re)]).concat(mod.infos_lames.map(([i,z,ri,re])=>["L","N"+i,f1(z),f2(ri),f2(re)]));
  tableau(pg,535,["Ensemble","Nervure","Cote z (mm)","Rayon interieur (mm)","Rayon exterieur (mm)"],data,[100,100,150,200,200],7);}
  /* nesting */
- for(const l of (mod.lots||[]))l.panneaux.forEach((pn,idx)=>{const LL=l.Lp?l.Lp[idx]:l.L;pg=pdf.page();const util=Math.max(...pn.map(q=>q.y+q.H))+p.marge;
+ for(const l of (mod.lots||[]))l.panneaux.forEach((pn,idx)=>{const LL=l.Lp?l.Lp[idx]:l.L,WW=l.Wp?l.Wp[idx]:l.W;pg=pdf.page();const util=Math.max(...pn.map(q=>q.y+q.H))+p.marge;
   texte(pg,421,570,`${l.noms[idx]}.cnc - ${l.mat} - panneau ${idx+1}/${l.panneaux.length} - ${pn.length} pieces`,10,"#000000","c");
-  texte(pg,421,556,`panneau X ${f0(l.W)} x Y ${f0(LL)} - longueur utilisee ${f0(util)} mm sur ${f0(LL)} - origine CNC au centre`,9,"#333333","c");
-  const v=vue(pg,[-50,-50,l.W+50,LL+50],[20,20,802,525]);
-  v.poly([[0,0],[l.W,0],[l.W,LL],[0,LL]],{w:0.8});v.poly([[l.W/2-30,LL/2],[l.W/2+30,LL/2]],{close:false,stroke:"#c0392b",w:0.5});v.poly([[l.W/2,LL/2-30],[l.W/2,LL/2+30]],{close:false,stroke:"#c0392b",w:0.5});
+  texte(pg,421,556,`panneau X ${f0(WW)} x Y ${f0(LL)} - longueur utilisee ${f0(util)} mm sur ${f0(LL)} - origine CNC au centre`,9,"#333333","c");
+  const CHU=!!(l.chute&&l.chute[idx]);
+  const v=vue(pg,CHU?[-330,-200,WW+60,LL+40]:[-50,-50,WW+50,LL+50],[20,20,802,525]);
+  v.poly([[0,0],[WW,0],[WW,LL],[0,LL]],{w:CHU?1.6:0.8});
+  if(CHU){/* ZONE CHUTE : cotes de la plaque ecrites en gros sur ses cotes (17/12/2026) */
+   const C="#c0392b",P=(x,y)=>v.T(x,y).map(Number),k=26/v.s;
+   v.poly([[0,-90],[WW,-90]],{close:false,stroke:C,w:1.2});v.poly([[0,-60],[0,-120]],{close:false,stroke:C,w:1.2});v.poly([[WW,-60],[WW,-120]],{close:false,stroke:C,w:1.2});
+   v.poly([[-90,0],[-90,LL]],{close:false,stroke:C,w:1.2});v.poly([[-60,0],[-120,0]],{close:false,stroke:C,w:1.2});v.poly([[-60,LL],[-120,LL]],{close:false,stroke:C,w:1.2});
+   let [a,b]=P(WW/2,-100);texte(pg,a,b-30,`X ${f0(WW)}`,30,C,"c");
+   [a,b]=P(-110,LL/2);texte(pg,a,b-12,`Y ${f0(LL)}`,30,C,"r");
+   [a,b]=P(WW/2,LL);texte(pg,a,b+6,"ZONE CHUTE",12,C,"c");}v.poly([[WW/2-30,LL/2],[WW/2+30,LL/2]],{close:false,stroke:"#c0392b",w:0.5});v.poly([[WW/2,LL/2-30],[WW/2,LL/2+30]],{close:false,stroke:"#c0392b",w:0.5});
   const ord=(l.ordres&&l.ordres[idx])||pn;
   for(const q of pn){q.contours_places().forEach((c,ci)=>v.poly(c,{fill:ci?"#ffffff":"#eaf2f8",stroke:"#1b4f72",w:0.4}));
    for(const [x,y,r] of q.percages_places())v.circle(x,y,Math.max(r,4),{stroke:"#c0392b",w:0.4});
@@ -10779,13 +10787,13 @@ function ecrire_etiquettes(mod,plans,projet){const p=mod.p,pdf=new MiniPDF(),W=1
   for(const q of pn){if(q===cible)continue;v.poly([[q.x,q.y],[q.x+q.L,q.y],[q.x+q.L,q.y+q.H],[q.x,q.y+q.H]],{fill:cible?"#e3e6e5":"#d6e4ee",stroke:"#9aa5a2",w:0.25});}
   if(cible)for(const c of cible.contours_places().slice(0,1))v.poly(decime(c,60),{fill:"#1f2a2e",stroke:"#000000",w:0.3});};
  let total=0;(mod.lots||[]).forEach(l=>l.panneaux.forEach(pn=>total+=pn.length));let k=0;
- (mod.lots||[]).forEach(l=>l.panneaux.forEach((pn0,idx)=>{PW=l.W;PL=l.Lp?l.Lp[idx]:l.L;const pn=(l.ordres&&l.ordres[idx])||pn0;const pl={nom:l.mat,panneaux:l.panneaux};
+ (mod.lots||[]).forEach(l=>l.panneaux.forEach((pn0,idx)=>{PW=l.Wp?l.Wp[idx]:l.W;PL=l.Lp?l.Lp[idx]:l.L;const pn=(l.ordres&&l.ordres[idx])||pn0;const pl={nom:l.mat,panneaux:l.panneaux};
   const fic=l.noms[idx]+".cnc",mat=l.mat;
   /* carte panneau */
   let pg=pdf.page(W,H);rect(pg,2,2,W-4,H-4,{stroke:"#1f2a2e",lw:1.2});rect(pg,2,H-22,W-4,20,{fill:"#1f2a2e",stroke:null});
   texte(pg,8,H-15,`PANNEAU ${idx+1}/${pl.panneaux.length}`,10,"#ffffff");texte(pg,W-8-larg_helv(mat,7),H-15,mat,7,"#ffffff");
   texte(pg,8,H-32,tronque(pl.nom,34),7.5,"#1f2a2e");texte(pg,8,H-41,tronque(fic,40),5.5,"#555555");
-  texte(pg,8,H-50,`${pn.length} pièces  |  X ${f0(l.W)} x Y ${f0(PL)}${PL<l.L?" DEMI":""}${projet?"  |  "+tronque(projet,18):""}`,5.5,"#555555");
+  texte(pg,8,H-50,`${pn.length} pièces  |  X ${f0(PW)} x Y ${f0(PL)}${l.chute&&l.chute[idx]?" ZONE CHUTE":PL<l.L?" DEMI":""}${projet?"  |  "+tronque(projet,18):""}`,5.5,"#555555");
   mini(pg,pn,null,8,6,W-16,H-62);
   /* pieces dans l'ordre du fichier */
   pn.forEach((q,i)=>{k++;pg=pdf.page(W,H);rect(pg,2,2,W-4,H-4,{stroke:"#1f2a2e",lw:0.6});
@@ -11048,11 +11056,20 @@ function codeFichiers(projet,p){const ini=String(projet||"").normalize('NFD').re
  return ini||(p.symbole?String(p.symbole).toUpperCase().replace(/[^A-Z0-9]/g,""):"")||"FUT";}
 function nestSigne(txt){let h=2166136261;for(let i=0;i<txt.length;i++)h=Math.imul(h^txt.charCodeAt(i),16777619);return (h>>>0).toString(36)+"_"+txt.length;}
 async function lotsProductionOpt(mod,plans,code,opts){opts=opts||{};const p=mod.p,map=new Map(),Q=Math.max(1,Math.min(200,Math.round(p.quantite||1)));
+/* REGLE ZONE CHUTE (17/12/2026) : le reste du lot (dernier programme d'une matiere) ne prend pas un panneau entier.
+   Le cote 1220 est TOUJOURS en Y (longueur machine), la longueur du reste en X ; origine CNC au centre de la zone :
+   l'operateur cherche une chute de 1220 x (reste) et centre le programme dessus. */
+async function zoneChute(l,der,p,used0){const m=p.marge,pcs=l.panneaux[der];if(!pcs.length||l.cp)return; /* peaux CP 3 : toujours panneau entier 1220 x 3000 */
+ let Y=0;for(const q of pcs)Y=Math.max(Y,q.y+q.H);const h=Math.ceil(Y+m);
+ if(h>l.W)return; /* zone X au plus 1220 (largeur machine) */                      /* dernier panneau presque plein : panneau entier */
+ /* la zone est tournee : le cote 1220 passe en Y (longueur machine), la longueur du reste en X */
+ for(const q of pcs){const nx=h-(q.y+q.H),ny=q.x;q.tourner(90);q.place(nx,ny);}
+ l.Wp[der]=h;l.Lp[der]=l.W;l.chute[der]=true;}
  for(const pl of plans)for(const q0 of pl.pieces)for(let c=0;c<Q;c++){const q=c?Object.assign(Object.create(Piece.prototype),q0):q0;const cp=/^CP/i.test(q.matiere)&&q.ep<8,key=(cp?"C":"S")+"|"+g(q.ep);if(!map.has(key))map.set(key,{cp,ep:q.ep,pieces:[]});map.get(key).pieces.push(q);}
  for(const x of (opts.extra||[])){let m2;try{m2=new Modele(x.params);x.plans=m2.construire();}catch(e){err(`Lot - ${x.nom} : ${e.message}`);}x.mod=m2;
   for(const pl of x.plans)for(const q0 of pl.pieces)for(let c=0;c<x.q;c++){const q=Object.assign(Object.create(Piece.prototype),q0);q.desig=x.nom+" - "+q0.desig;q.lotNom=x.nom;
    const cp=/^CP/i.test(q.matiere)&&q.ep<8,key=(cp?"C":"S")+"|"+g(q.ep);if(!map.has(key))map.set(key,{cp,ep:q.ep,pieces:[]});map.get(key).pieces.push(q);}}
- const lots=[...map.values()].map(l=>Object.assign(l,{W:Math.min(1220,l.cp?p.cp_W:p.panneau_H),L:Math.min(2440,l.cp?p.cp_L:p.panneau_L),mat:l.cp?`CP ${g(l.ep)}`:`Panneau ${g(l.ep)}`,cm:(l.cp?"CP":"P")+g(l.ep).replace(".","_")}));
+ const lots=[...map.values()].map(l=>Object.assign(l,{W:Math.min(1220,l.cp?p.cp_W:p.panneau_H),L:l.cp?Math.min(3000,p.cp_L):Math.min(2440,p.panneau_L),mat:l.cp?`CP ${g(l.ep)}`:`Panneau ${g(l.ep)}`,cm:(l.cp?"CP":"P")+g(l.ep).replace(".","_")}));
  const rang=l=>l.cp?9:Math.abs(l.ep-p.ep_panneau)<1e-6?0:5;lots.sort((a,b)=>(rang(a)-rang(b))||(b.ep-a.ep));
  const N=lots.reduce((t,l)=>t+l.pieces.length,0);let num=0;
  const total=opts.budgetMs==="auto"?Math.min(30000,6000+40*N):(opts.budgetMs||0);
@@ -11061,8 +11078,10 @@ async function lotsProductionOpt(mod,plans,code,opts){opts=opts||{};const p=mod.
   const res=await nestResoudre(l.pieces,l.W,l.L,p.marge,l.cp,{budgetMs:bud,demi:!!p.demi_plaque,depart:memo,progres:opts.progres?t=>opts.progres(`${l.mat} : ${t}`):null});
   res.memo.opt=bud>0||!!(memo&&memo.opt);if(NEST.sols.size>40)NEST.sols.clear();NEST.sols.set(sig,res.memo);l.optimise=res.memo.opt;
   l.panneaux=res.plaques.map(x=>x.pieces);l.Lp=l.panneaux.map(()=>l.L);const der=res.plaques.length-1;
-  if(p.demi_plaque&&der>=0&&res.plaques[der].used<=l.L/2-p.marge+1e-6)l.Lp[der]=l.L/2;
-  l.noms=l.panneaux.map((_,i)=>{num++;return `${String(num).padStart(2,"0")}_${l.cm}${l.Lp[i]<l.L?"-DEMI":""}_${code}`;});
+  l.Wp=l.panneaux.map(()=>l.W);l.chute=l.panneaux.map(()=>false);
+  if(p.zone_chute!==false&&der>=0)await zoneChute(l,der,p,res.plaques[der].used);
+  else if(p.demi_plaque&&der>=0&&res.plaques[der].used<=l.L/2-p.marge+1e-6)l.Lp[der]=l.L/2;
+  l.noms=l.panneaux.map((_,i)=>{num++;return `${String(num).padStart(2,"0")}_${l.cm}${l.chute[i]?"-CHUTE":l.Lp[i]<l.L?"-DEMI":""}_${code}`;});
   for(const pn of l.panneaux){const ch=controle_chevauchement_formes(pn);if(ch)err(`Chevauchement de pieces detecte entre ${ch[0]} et ${ch[1]}.`);}}
  return lots;}
 /* ecart reel entre pieces et marge au bord, mesures sur les contours places */
@@ -11096,7 +11115,13 @@ function decaler(cont,delta){
 function horaire(c){return aireSignee(c)>0?c.slice().reverse():c;}
 function cercleP(x,y,r,n=32){const o=[];for(let i=0;i<n;i++){const a=2*Math.PI*i/n;o.push([x+r*Math.cos(a),y+r*Math.sin(a)]);}return o;}
 /* --- programme .cnc (format ArtCAM, post Lang mm) --- */
-function ecrire_cnc(pn,W,L,ep,p){const _r=ecrire_cnc0(pn,W,L,ep,p);_r.txt=cncValide('programme fûts',_r.txt,W,L);return _r;}
+/* micro-segments (< 0,01 mm, meme Z) : retires avant le controle - sinon ils comptent comme des traits recoupes (17/12/2026) */
+function cncSansMicro(txt){let x=0,y=0;const out=[];for(const l of txt.split('\r\n')){const m=/^G1(.*)$/.exec(l);
+ if(m){const X=/X(-?[\d.]+)/.exec(m[1]),Y=/Y(-?[\d.]+)/.exec(m[1]),Z=/Z(-?[\d.]+)/.exec(m[1]);const nx=X?+X[1]:x,ny=Y?+Y[1]:y;
+  if(!Z&&(X||Y)&&Math.hypot(nx-x,ny-y)<0.01){continue;}x=nx;y=ny;}
+ else{const X=/X(-?[\d.]+)/.exec(l),Y=/Y(-?[\d.]+)/.exec(l);if(X)x=+X[1];if(Y)y=+Y[1];}
+ out.push(l);}return out.join('\r\n');}
+function ecrire_cnc(pn,W,L,ep,p){const _r=ecrire_cnc0(pn,W,L,ep,p);_r.txt=cncValide('programme fûts',cncSansMicro(_r.txt),W,L);return _r;}
 function ecrire_cnc0(pn,W,L,ep,p){
  const RO=2.1,prof=ep+1,np=Math.max(1,Math.ceil(prof/8-1e-9)),passes=[];for(let i=1;i<=np;i++)passes.push(prof*i/np);
  const travaux=[],alertes=[],poches=[];
@@ -11219,20 +11244,20 @@ async function generer_tout(params,opts){const mod=new Modele(params),p=mod.p,pl
   "Machine : origine X0 Y0 au CENTRE du panneau, X = largeur, Y = longueur machine, Z0 = dessus du panneau.",
   "Fraise D4, sans attaches, vecteurs decales +0,1 mm. Plongee F3000, coupe F4560, securite Z8, S15000.",
   "Profondeur = epaisseur + 1, passes de 8 mm maxi. Ordre : gravures > pieces logees (du plus profond vers l'exterieur, a tous les niveaux) > interieurs en opposition > exterieurs en avalant.","",
-  "Calepinage optimise (edition 2) : pieces logees dans les ouvertures a tous les niveaux, ecart et marge "+g(p.marge)+" mm. Un programme ...-DEMI... se coupe sur une demi-plaque (origine au centre de la demi-plaque).","",
+  "Calepinage optimise (edition 2) : pieces logees dans les ouvertures a tous les niveaux, ecart et marge "+g(p.marge)+" mm. Un programme ...-DEMI... se coupe sur une demi-plaque (origine au centre de la demi-plaque). Un programme ...-CHUTE... (reste du lot) ne demande que sa ZONE X x Y, le cote 1220 toujours en Y : chercher une chute de 1220 x (X) au moins, poser le 1220 en Y et centrer l'origine sur la zone.","",
   "PROGRAMME          MATIERE        PANNEAU (X x Y)    PIECES   PASSES"];let tousOk=true;
- lots.forEach(l=>{l.ordres=[];l.panneaux.forEach((pn,idx)=>{const nom=l.noms[idx],LL=l.Lp?l.Lp[idx]:l.L;
-  const [txt,r]=ecrire_dxf(pn,l.W,LL,9.0,p.h_gravure,p.annoter);rates+=r;fichiers.push({nom:`1_FABRICATION/DXF/${nom}.dxf`,data:enc.encode(txt)});
-  let cnc=null;try{cnc=ecrire_cnc(pn,l.W,LL,l.ep,p);}catch(e){mod.alertes.push(`Programme ${nom}.cnc non genere : ${e.message}`);tousOk=false;ctrl.push(`${nom}.cnc : NON GENERE - ${e.message}`);}
+ lots.forEach(l=>{l.ordres=[];l.panneaux.forEach((pn,idx)=>{const nom=l.noms[idx],LL=l.Lp?l.Lp[idx]:l.L,WW=l.Wp?l.Wp[idx]:l.W,CH=!!(l.chute&&l.chute[idx]);
+  const [txt,r]=ecrire_dxf(pn,WW,LL,9.0,p.h_gravure,p.annoter);rates+=r;fichiers.push({nom:`1_FABRICATION/DXF/${nom}.dxf`,data:enc.encode(txt)});
+  let cnc=null;try{cnc=ecrire_cnc(pn,WW,LL,l.ep,p);}catch(e){mod.alertes.push(`Programme ${nom}.cnc non genere : ${e.message}`);tousOk=false;ctrl.push(`${nom}.cnc : NON GENERE - ${e.message}`);}
   if(cnc){l.ordres[idx]=cnc.ordre;
-   const c=controle_cnc(nom,pn,l.W,LL,l.ep,cnc);if(!c.ok)tousOk=false;const er=ecart_reel(pn,l.W,LL),okE=er.bord>=p.marge-0.06&&er.ecart>=p.marge-0.06;if(!okE)tousOk=false;
+   const c=controle_cnc(nom,pn,WW,LL,l.ep,cnc);if(!c.ok)tousOk=false;const er=ecart_reel(pn,WW,LL),okE=er.bord>=p.marge-0.06&&er.ecart>=p.marge-0.06;if(!okE)tousOk=false;
    ctrl.push(c.lignes[0]+` - ecart reel entre pieces ${er.ecart>1e8?"-":f1(er.ecart)} mm, marge au bord ${f1(er.bord)} mm ${okE?"OK":"INSUFFISANT"}`);
    if(c.bloque){mod.alertes.push(`Programme ${nom}.cnc BLOQUE (non ecrit) : ordre d'imbrication faux, une ouverture serait coupee avant la piece logee dedans.`);ctrl.push(`${nom}.cnc : BLOQUE - fichier non ecrit`);}
    else fichiers.push({nom:`1_FABRICATION/PROGS/${nom}.cnc`,data:enc.encode(cnc.txt)});
    if(cnc.chanf&&cnc.chanf.longueur>0){const mn=Math.round(cnc.chanf.longueur/4560*1.15);lis.push(`  ${nom}.cnc contient des CHANFREINS 3D (fraise D4, ${cnc.chanf.travaux.length} paliers, environ ${mn} min), chacun fait juste avant le contour exterieur de sa piece, apres ses interieurs et les pieces logees dedans.`);journal.push(`${nom}.cnc : chanfreins 3D ${cnc.chanf.travaux.length} paliers, environ ${mn} min avant la decoupe`);}
-   lis.push(`${(nom+".cnc").padEnd(19)}${l.mat.padEnd(15)}${(f0(l.W)+" x "+f0(LL)+(LL<l.L?" DEMI":"")).padEnd(19)}${String(pn.length).padStart(6)}   ${cnc.passes.map(v=>g(+v.toFixed(2))).join("/")}`);}
+   lis.push(`${(nom+".cnc").padEnd(19)}${l.mat.padEnd(15)}${(f0(WW)+" x "+f0(LL)+(CH?" CHUTE":LL<l.L?" DEMI":"")).padEnd(19)}${String(pn.length).padStart(6)}   ${cnc.passes.map(v=>g(+v.toFixed(2))).join("/")}`);}
   const util=Math.max(...pn.map(q=>q.y+q.H))+p.marge;
-  journal.push(`${(nom+".cnc").padEnd(22)} ${l.mat.padEnd(12)} ${String(pn.length).padStart(3)} pieces - longueur utilisee ${f0(util).padStart(5)} / ${f0(LL)} mm${LL<l.L?" (DEMI-PLAQUE)":""}`);});});
+  journal.push(`${(nom+".cnc").padEnd(22)} ${l.mat.padEnd(12)} ${String(pn.length).padStart(3)} pieces - longueur utilisee ${f0(util).padStart(5)} / ${f0(LL)} mm${CH?` (ZONE CHUTE ${f0(WW)} x ${f0(LL)})`:LL<l.L?" (DEMI-PLAQUE)":""}`);});});
  if(mod.t2)lis.push("","CÔNE + COU : P-C1 (plateau plein) se coupe FACE DESSOUS EN HAUT : les trous des inserts M6 sont sur la face dessous.");
  if(mod.sab)lis.push("","SABLIER : surfacer la table de la CNC avant de lancer les chanfreins (sinon la profondeur du chanfrein est fausse).","Les anneaux et le disque bas du cone haut se coupent FACE DU DESSOUS EN HAUT : la petite face (chanfrein) est en haut sur la machine.");
  ctrl.push("",tousOk?"RESULTAT : TOUS LES PROGRAMMES SONT OK":"RESULTAT : A CORRIGER AVANT DECOUPE");if(!tousOk)mod.alertes.push("Controle CNC : au moins un programme est a corriger (voir _CONTROLE.txt).");
@@ -11915,9 +11940,9 @@ async function optCalculer(budget){
     var lots=await lotsProductionOpt(mod,plans,codeFichiers(nomProjet(),pp),{budgetMs:budget,forcer:!!budget,extra:lotExtras(),progres:function(t){ if(job!==OPT.job) return false; r.textContent='Optimisation… '+Math.round((performance.now()-t0)/1000)+' / '+Math.round(budget/1000)+' s — '+t; }});
     if(job!==OPT.job) return;
     var liste=[];
-    lots.forEach(function(l){ l.panneaux.forEach(function(pn,idx){ var ord=pn, LL=l.Lp[idx]; try{ ord=ecrire_cnc(pn,l.W,LL,l.ep,pp).ordre; }catch(e){}
+    lots.forEach(function(l){ l.panneaux.forEach(function(pn,idx){ var ord=pn, LL=l.Lp[idx], WW=l.Wp?l.Wp[idx]:l.W; try{ ord=ecrire_cnc(pn,WW,LL,l.ep,pp).ordre; }catch(e){}
       var aire=0; pn.forEach(function(q){ var cs=q.contours; aire+=Math.abs(aireSignee(cs[0])); for(var i=1;i<cs.length;i++) aire-=Math.abs(aireSignee(cs[i])); });
-      liste.push({nom:l.noms[idx], mat:l.mat+(LL<l.L?' · demi-plaque':''), W:l.W, L:LL, pn:pn, ord:ord, util:aire/(l.W*LL), lg:Math.max.apply(null,pn.map(function(q){return q.y+q.H;}))+pp.marge}); }); });
+      liste.push({nom:l.noms[idx], mat:l.mat+(l.chute&&l.chute[idx]?' · zone chute':LL<l.L?' · demi-plaque':''), W:WW, L:LL, pn:pn, ord:ord, util:aire/(WW*LL), lg:Math.max.apply(null,pn.map(function(q){return q.y+q.H;}))+pp.marge}); }); });
     OPT.liste=liste; OPT.perime=false; if(OPT.sel>=liste.length) OPT.sel=0;
     var np=liste.length, npi=liste.reduce(function(a,b){return a+b.pn.length;},0), opt=lots.every(function(l){return l.optimise;});
     var parMat={}; liste.forEach(function(x){ parMat[x.mat]=(parMat[x.mat]||0)+1; });

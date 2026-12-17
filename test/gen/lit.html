@@ -176,7 +176,7 @@ function cncControle(txt,W,L){
   AVERT=[];const P=parse(txt),err=[];if(!P.ops.length)return['programme vide'];
   const A=Math.min(W||PANNEAU[0],L||PANNEAU[1]),B=Math.max(W||PANNEAU[0],L||PANNEAU[1]);
   // CP / HDF / MDF : stock 1220 × 2440. Seuls les formats de mélaminé des apps Dressing / Meuble TV / Cuisine restent admis (à trancher par Abdou).
-  const MELA=[[2070,2800],[930,2050],[1830,2750]];
+  const MELA=[[2070,2800],[930,2050],[1830,2750],[1220,3000]]; /* + peaux CP 3 : toujours 1220 × 3000 (règle 17/12/2026) */
   if((A>PANNEAU[0]+0.5||B>PANNEAU[1]+0.5)&&!MELA.some(m=>Math.abs(A-m[0])<0.5&&Math.abs(B-m[1])<0.5))err.push(`panneau ${A} × ${B} : le stock est en ${PANNEAU[0]} × ${PANNEAU[1]}`);
   let mx=0,my=0;for(const o of P.ops)for(const [x,y] of xyOf(o)){mx=Math.max(mx,Math.abs(x));my=Math.max(my,Math.abs(y));}
   if(!((2*mx<=A+0.05&&2*my<=B+0.05)||(2*mx<=B+0.05&&2*my<=A+0.05)))err.push(`trajectoire hors panneau (${Math.round(2*mx)} × ${Math.round(2*my)} pour un panneau ${A} × ${B})`);
@@ -437,6 +437,7 @@ function dxfSheet(sh,P,title){const r=P.fr/2+0.05;const L=[];const w=(...a)=>L.p
   const text=(x,y,h,s,rot)=>w('0','TEXT','8','TEXTE','10',x.toFixed(2),'20',y.toFixed(2),'30','0','40',h.toFixed(1),'1',s,'50',String(rot||0),'72','1','73','2','11',x.toFixed(2),'21',y.toFixed(2),'31','0');
   poly([{x:0,y:0,b:0},{x:sh.L,y:0,b:0},{x:sh.L,y:sh.W,b:0},{x:0,y:sh.W,b:0}],'PANNEAU');
   text(sh.L/2,-40,25,title,0);
+  if(sh.chute){text(sh.L/2,-160,90,'ZONE CHUTE  Y '+sh.L,0);text(sh.L/2,sh.W+160,90,'X '+sh.W,0);}
   for(const it of sh.items){const p=it.p;
     for(const h of p.holes)poly(vToSheet(it,dog(h,r,P.dog)),'CUT');
     for(const h of p.blind||[])poly(vToSheet(it,dog(h,r,false)),'TOURILLON_P12');
@@ -2011,13 +2012,14 @@ function noticePdf(){
 const $=id=>document.getElementById(id);
 const VERSION='v3.27 (têtes modèles 1 à 6)';const _V0='v3.5 (modèle 2 : zones G/D, miroir, console, coupe hauteur)';
 const DEF={tete:'0',murL:0,model:'MUR1',lit:'coffre',W:180,L:200,m8:0,mur:0,motif:'photo',Wt:220,Ht:270,ms:4,zl:80,nl:8,lw:8,le:1.6,lb:100,nc:4,jc:5,chW:0,chH:40,chZ:15,chD:40,thH:100,thE:6,cg:45,nc2:5,mi:120,zlD:0,lw2:6,c3w:60,c3b:0,c3e:5,c3d:5,c3p:10,c3f:3,c3z:0,c3r:1,soH:10,soR:10,hb:38,so:'0',zb2:0,mz:0,mxo:0,coW:0,chO:8,thW:0,bm:'cp15',gN:50,pxM:1,fdM:1,gvD:1,hm:25,jm:1,jl:3,
-  f_CP15_L:2440,f_CP15_W:1220,f_CP3_L:2440,f_CP3_W:1220,f_HDF8_L:2440,f_HDF8_W:1220,f_MDF8_L:2440,f_MDF8_W:1220,f_MDF10_L:2440,f_MDF10_W:1220,
+  f_CP15_L:2440,f_CP15_W:1220,f_CP3_L:3000,f_CP3_W:1220,f_HDF8_L:2440,f_HDF8_W:1220,f_MDF8_L:2440,f_MDF8_W:1220,f_MDF10_L:2440,f_MDF10_W:1220,
   fr:4,dog:1,mg:10,sp:12,cnZ:8,cnS:15000,cnF:4560,cnFz:3000,cnPa:10,att:1,attL:10,attH:2,cnDep:2,cncC:'',cli:'',refC:''};
 const LSK='ad-gen-lit';
 let P=Object.assign({},DEF);try{const sv0=JSON.parse(localStorage.getItem(LSK)||'{}');if(!sv0.v318){delete sv0.cnPa;sv0.v318=1;}Object.assign(P,sv0);if(sv0.so==null)P.so=P.model==='MUR3'?'1':'0';}catch(e){}
 Object.assign(P,{mur:0,model:'MUR1',bm:'cp15',m8:0});
 /* panneaux du stock 1220 x 2440 : jamais plus grand, même avec d'anciens réglages enregistrés */
 for(const k of Object.keys(P)){if(/^f_.*_L$/.test(k)&&+P[k]>2440)P[k]=2440;if(/^f_.*_W$/.test(k)&&+P[k]>1220)P[k]=1220;}
+P.f_CP3_L=3000;P.f_CP3_W=1220;   /* peaux CP 3 : toujours 1220 x 3000 (regle 17/12/2026) */
 let R=null,NEST={};
 const MATS_NEST=['HDF8','CP3','CP15'];
 const thkM=m=>MATDEF[m].e;
@@ -2069,7 +2071,15 @@ function nestMat(parts,mat,init){const F=FMT(mat),mg=+P.mg,sp=+P.sp;init=init||[
         const r=nestOne(o,FM,mg,sp,false,bh,init),sc=score(r);if(sc<=curSc){cur=o;curSc=sc;if(sc<bv.sc)bv={...r,sc};}}}
     if(bv){expandKids(bv.sheets);if(bv.sheets.some(sh=>nestCheck(sh,sp,mg).length))continue;   // securite : calepinage refuse si un ecart n'est pas respecte
       if(!best||bv.sc<best.sc-1e-6)best=bv;}}
-  if(!best&&init.length)best={sheets:init.map(sh=>({...sh,items:sh.items.slice()})),big:[]};if(best)best.sheets.forEach(sh=>{sh.mat=mat;sh.nIn=nestParents(sh).filter(Boolean).length;sh.fill=sh.items.reduce((a,i)=>a+Math.abs(sArea(i.p.out))-i.p.holes.reduce((s,h)=>s+Math.abs(sArea(h)),0),0)/(sh.L*sh.W);});
+  if(!best&&init.length)best={sheets:init.map(sh=>({...sh,items:sh.items.slice()})),big:[]};
+  /* REGLE ZONE CHUTE (17/12/2026) : le reste (dernier panneau) ne prend que la zone utile : L (Y machine) = 1220, W (X machine) reduit au plus juste ;
+     origine au centre de la zone ; cotes en gros sur le plan. Peaux CP 3 : toujours panneau entier 1220 x 3000. */
+  if(best&&mat!=='CP3'&&best.sheets.length>init.length){const last=best.sheets[best.sheets.length-1];
+    if(!last.cl&&last.items.length){const its0=last.items.map(i=>mk(i.p)),Y=FM.W;let done=false;
+      if(its0.every(i=>Math.min(i.w,i.h)+2*mg<=Y&&Math.max(i.w,i.h)+2*mg<=Y)){const wMin=Math.ceil((Math.max(...its0.map(i=>Math.min(i.w,i.h)))+2*mg)/10)*10;
+        for(let W=wMin;W<=Y&&!done;W+=10)for(const s of sorts){if(done)break;for(let h=0;h<5&&!done;h++){const r=nestOne(its0.slice().sort(s),{L:Y,W},mg,sp,false,h,[]);
+          if(r.big.length||r.sheets.length!==1||nestCheck(r.sheets[0],sp,mg).length)continue;const sh=r.sheets[0];sh.chute=1;best.sheets[best.sheets.length-1]=sh;done=true;}}}}}
+  if(best)best.sheets.forEach(sh=>{sh.mat=mat;sh.nIn=nestParents(sh).filter(Boolean).length;sh.fill=sh.items.reduce((a,i)=>a+Math.abs(sArea(i.p.out))-i.p.holes.reduce((s,h)=>s+Math.abs(sArea(h)),0),0)/(sh.L*sh.W);});
   return best||{sheets:[],big:[]};}
 function doNest(){NEST={};for(const m of MATS_NEST){const all=R.parts.filter(p=>p.mat===m&&!p.only3d),ps=all.filter(p=>!p.cl),CLS=[],BIG=[];
     // plaques de tete tapissee : panneaux poses a leur place, decoupe dans l'axe des traits
@@ -2101,7 +2111,9 @@ function renderNest(){const out=[];
       for(const it of sh.items){const p=it.p;const d=[p.out,...p.holes].map(r=>'M'+toSheet(it,r).map(q=>(q[0]*s).toFixed(1)+' '+((sh.W-q[1])*s).toFixed(1)).join('L')+'Z').join('');
         const lb=labelPos(it);const gd=(p.grav||[]).map(r=>'M'+toSheet(it,r).map(q=>(q[0]*s).toFixed(1)+' '+((sh.W-q[1])*s).toFixed(1)).join('L')).join('');g+=`<path d="${d}" class="pc c_${p.cat}"/>${gd?`<path d="${gd}" class="gv"/>`:''}<text x="${(lb.x*s).toFixed(1)}" y="${((sh.W-lb.y)*s).toFixed(1)}" ${lb.rot?`transform="rotate(-90 ${(lb.x*s).toFixed(1)} ${((sh.W-lb.y)*s).toFixed(1)})"`:''} font-size="${Math.max(5,Math.min(11,lb.h*s*1.1)).toFixed(1)}">${p.id}</text>`;}
       if(sh.cl){const ax=clLines(sh).map(pl=>'M'+pl.map(q=>(q[0]*s).toFixed(1)+' '+((sh.W-q[1])*s).toFixed(1)).join('L')).join('');g+=`<path d="${ax}" fill="none" stroke="#c00000" stroke-width="1"/>`;}
-      out.push(`<div class="sheet"><div class="sh">${MATDEF[m].n} — panneau ${i+1}/${N.sheets.length}${sh.cl?' · TÊTE TAPISSÉE '+sh.cl+' (découpe dans l\'axe)':''} · ${sh.L}×${sh.W} · ${sh.items.length} pièces${sh.nIn?' (dont '+sh.nIn+' logées dans les vides)':''} · remplissage ${fmt(sh.fill*100)} %</div><svg viewBox="0 0 ${(sh.L*s).toFixed(1)} ${(sh.W*s).toFixed(1)}"><rect width="${(sh.L*s).toFixed(1)}" height="${(sh.W*s).toFixed(1)}" class="pn"/>${g}</svg></div>`);});}
+      let vb=`0 0 ${(sh.L*s).toFixed(1)} ${(sh.W*s).toFixed(1)}`;
+      if(sh.chute){const fs=Math.max(14,sh.W*s*0.12);g+=`<line x1="0" y1="${(sh.W*s+10).toFixed(1)}" x2="${(sh.L*s).toFixed(1)}" y2="${(sh.W*s+10).toFixed(1)}" stroke="#c0392b" stroke-width="1.5"/><text x="${(sh.L*s/2).toFixed(1)}" y="${(sh.W*s+14+fs).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" fill="#c0392b" font-weight="700">Y ${sh.L}</text><line x1="-10" y1="0" x2="-10" y2="${(sh.W*s).toFixed(1)}" stroke="#c0392b" stroke-width="1.5"/><text x="-14" y="${(sh.W*s/2).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="end" dominant-baseline="middle" fill="#c0392b" font-weight="700">X ${sh.W}</text>`;vb=`${(-sh.L*s*0.45).toFixed(1)} -5 ${(sh.L*s*1.5).toFixed(1)} ${(sh.W*s+30+fs).toFixed(1)}`;}
+      out.push(`<div class="sheet"><div class="sh">${MATDEF[m].n} — panneau ${i+1}/${N.sheets.length}${sh.cl?' · TÊTE TAPISSÉE '+sh.cl+' (découpe dans l\'axe)':''}${sh.chute?' · ZONE CHUTE (côté 1220 en Y, origine au centre)':''} · ${sh.L}×${sh.W} · ${sh.items.length} pièces${sh.nIn?' (dont '+sh.nIn+' logées dans les vides)':''} · remplissage ${fmt(sh.fill*100)} %</div><svg viewBox="${vb}"><rect width="${(sh.L*s).toFixed(1)}" height="${(sh.W*s).toFixed(1)}" class="pn"/>${g}</svg></div>`);});}
   $('sheets').innerHTML=out.join('')||'<p class="mut">Aucune pièce CNC.</p>';}
 function dimOf(p){const b=bbox(p.out);return [b.w,b.h].sort((a,c)=>c-a);}
 function renderNom(){const grp={};for(const p of R.parts){if(p.only3d)continue;(grp[p.grp]=grp[p.grp]||[]).push(p);}

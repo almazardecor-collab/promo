@@ -247,7 +247,7 @@ function cncControle(txt,W,L){
   AVERT=[];const P=parse(txt),err=[];if(!P.ops.length)return['programme vide'];
   const A=Math.min(W||PANNEAU[0],L||PANNEAU[1]),B=Math.max(W||PANNEAU[0],L||PANNEAU[1]);
   // CP / HDF / MDF : stock 1220 × 2440. Seuls les formats de mélaminé des apps Dressing / Meuble TV / Cuisine restent admis (à trancher par Abdou).
-  const MELA=[[2070,2800],[930,2050],[1830,2750]];
+  const MELA=[[2070,2800],[930,2050],[1830,2750],[1220,3000]]; /* + peaux CP 3 : toujours 1220 x 3000 (regle 17/12/2026) */
   if((A>PANNEAU[0]+0.5||B>PANNEAU[1]+0.5)&&!MELA.some(m=>Math.abs(A-m[0])<0.5&&Math.abs(B-m[1])<0.5))err.push(`panneau ${A} × ${B} : le stock est en ${PANNEAU[0]} × ${PANNEAU[1]}`);
   let mx=0,my=0;for(const o of P.ops)for(const [x,y] of xyOf(o)){mx=Math.max(mx,Math.abs(x));my=Math.max(my,Math.abs(y));}
   if(!((2*mx<=A+0.05&&2*my<=B+0.05)||(2*mx<=B+0.05&&2*my<=A+0.05)))err.push(`trajectoire hors panneau (${Math.round(2*mx)} × ${Math.round(2*my)} pour un panneau ${A} × ${B})`);
@@ -14090,9 +14090,9 @@ const chips=L=>`<div class="fchips">${L.map(c=>`<span>${c}</span>`).join('')}</d
 /* 1 — CNC panneaux */
 const dP3=(D,cp3)=>(D.nt&&cp3.length&&cp3[0].SL<2000?'demi-plaque':'plaque')+(cp3.length>1?'s':'');
 function cnc(D){const col={c:'#b9cfe0',t:'#e9c99b',g:'#c6dcbc'},ring=r=>'M'+r.map(a=>a.join(' ')).join('L')+'Z',cp3=D.cp3||[],nP=D.plaques.reduce((t,p)=>t+p.np,0)+cp3.reduce((t,p)=>t+p.np,0);
-  const pl=(p,lab)=>`<div class="pl plz"><div class="plh"><span class="prog">${e(D.code)}-${e(p.prog)}</span><span class="muted">${lab} · ${p.np} pièces</span></div>
-    <div class="sv"><svg viewBox="-10 -10 ${p.SL+20} ${p.SW+20}" role="img" aria-label="Plaque ${e(p.prog)} : ${p.np} pièces"><rect x="0" y="0" width="${p.SL}" height="${p.SW}" fill="#fff" stroke="${INK}" stroke-width="10"/>
-    ${p.it.map(q=>`<path d="${ring(q.o)}${(q.h||[]).map(ring).join('')}" fill="${col[q.u]}" fill-rule="evenodd" stroke="${INK}" stroke-width="3"/>${(q.p||[]).map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" fill="${INK}"/>`).join('')}`).join('')}</svg></div></div>`;
+  const pl=(p,lab)=>`<div class="pl plz"><div class="plh"><span class="prog">${e(D.code)}-${e(p.prog)}</span><span class="muted">${lab}${p.ch?' · <b style="color:#c0392b">ZONE CHUTE '+p.SW+' × '+p.SL+' : 1220 en Y, origine au centre</b>':''} · ${p.np} pièces</span></div>
+    <div class="sv"><svg viewBox="${p.ch?`-20 -20 ${p.SL+520} ${p.SW+260}`:`-10 -10 ${p.SL+20} ${p.SW+20}`}" role="img" aria-label="Plaque ${e(p.prog)} : ${p.np} pièces"><rect x="0" y="0" width="${p.SL}" height="${p.SW}" fill="#fff" stroke="${INK}" stroke-width="10"/>
+    ${p.it.map(q=>`<path d="${ring(q.o)}${(q.h||[]).map(ring).join('')}" fill="${col[q.u]}" fill-rule="evenodd" stroke="${INK}" stroke-width="3"/>${(q.p||[]).map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" fill="${INK}"/>`).join('')}`).join('')}${p.ch?`<text x="${p.SL/2}" y="${p.SW+190}" font-size="150" font-weight="700" text-anchor="middle" fill="#c0392b">Y ${p.SL}</text><text x="${p.SL+40}" y="${p.SW/2+55}" font-size="150" font-weight="700" fill="#c0392b">X ${p.SW}</text>`:''}</svg></div></div>`;
   if(!D.plaques.length){const c=D.cal||{};return head(D,qui(D,'cnc','Abdellatif'),'CNC panneaux')+chips([`<b>${D.nPcs}</b> pièces`,`<b>${D.nEtq}</b> étiquettes (carcasse)`,`<b>${cp3.length}</b> ${dP3(D,cp3)} CP 3`])+
    `<div class="msg${c.err?' err':''}" id="calMsg">${e(c.msg||'Le plan des plaques CP 15 et les programmes .cnc se préparent dans la version en ligne de l’app.')}</div>`+cp3.map(p=>pl(p,`CP 3 · ${cm(p.SW,0)} × ${cm(p.SL,0)}`)+`<p class="fnote">${D.nt?'<b>Demi-plaque CP 3</b> : couper une plaque en 2, l’autre moitié sert au salon formule 1 suivant. Peaux des 2 guéridons':'Peaux de la table et des guéridons (les mêmes pour tous les salons)'} : hauteur dans la longueur de la plaque, 25 mm mini entre pièces.</p>`).join('');}
   return head(D,qui(D,'cnc','Abdellatif'),'CNC panneaux')+chips([`<b>${D.plaques.length}</b> plaques CP 15`,`<b>${cp3.length}</b> ${dP3(D,cp3)} CP 3`,`<b>${nP}</b> pièces`,`<b>${D.nEtq}</b> étiquettes`])+
@@ -14920,7 +14920,7 @@ function sheetProg(S,ops,outs){const SW=S.W,SH=S.H,X=q=>q[1]-SH/2,Y=q=>SW/2-q[0]
 // ---------- dossier complet ----------
 function build(dxfTxt,info){const {polys,circles}=parse(dxfTxt),R=P.fr/2,st=P.fr*0.75,alerts=[],skip={};
   const stock=polys.filter(p=>p.layer==='STOCK_NO_CUT').map(p=>bbox(p.pts)).sort((a,b)=>a.x0-b.x0);
-  const sheets=stock.map((b,i)=>{const sl=info.sheets[i]||{t:18};return {i,ox:b.x0,oy:b.y0,W:b.x1-b.x0,H:b.y1-b.y0,t:+sl.t||18,mat:sl.name||'',pre:sl.pre||'',ops:[],outs:[]};});
+  const sheets=stock.map((b,i)=>{const sl=info.sheets[i]||{t:18};return {i,ox:b.x0,oy:b.y0,W:b.x1-b.x0,H:b.y1-b.y0,t:+sl.t||18,mat:sl.name||'',pre:sl.pre||'',chute:!!sl.chute,ops:[],outs:[]};});
   const sheetOf=x=>sheets.find(s=>x>=s.ox-1&&x<=s.ox+s.W+1);
   const loc=(s,p)=>p.map(([x,y])=>[x-s.ox,y-s.oy]);
   const dep={LED_GROOVE_VERTICAL:info.ledDepth||8,BACK_GROOVE_INSIDE:info.backDepth||6,DRAWER_BOTTOM_GROOVE:info.bottomDepth||6,GLASS_RABBET_P6:6,HINGE_CUP_POCKET:13,HINGE_DRILL:11,SLAT_GROOVE:info.slatDepth||6},CIRC={HINGE_CUP_POCKET:1,HINGE_DRILL:1,CABLE_HOLE:1};
@@ -14941,10 +14941,10 @@ function build(dxfTxt,info){const {polys,circles}=parse(dxfTxt),R=P.fr/2,st=P.fr
     'Départ de chaque détourage : du côté le plus éloigné de la dernière pièce découpée.','Panneau posé face usinée vers le haut (faces intérieures des côtés, des séparations et des portes).',
     'ÉTIQUETAGE : imprimer les étiquettes 60 × 40 dans l’ordre ; coller chaque étiquette sur la pièce dès sa sortie.',''];
   const cnt={};
-  sheets.forEach(s=>{const pre=s.pre||(s.t<=8.5?'H':'D');cnt[pre]=(cnt[pre]||0)+1;const prg=pre+cnt[pre],r=sheetProg(s,s.ops,s.outs);s.prg=prg;
+  sheets.forEach(s=>{const pre=s.pre||(s.t<=8.5?'H':'D');cnt[pre]=(cnt[pre]||0)+1;const prg=pre+cnt[pre]+(s.chute?'-CHUTE':''),r=sheetProg(s,s.ops,s.outs);s.prg=prg;
     files.push({nom:prg+'.cnc',data:cncValide(prg+'.cnc',r.txt,s.W,s.H)});
     const pcs=info.pieces.filter(p=>p.s===s.i);
-    labels.push({hd:1,prg,t:s.t,mat:s.mat,W:s.W,H:s.H,n:r.order.length,client:info.client});
+    labels.push({hd:1,prg,t:s.t,mat:s.mat,W:s.W,H:s.H,n:r.order.length,client:info.client,chute:s.chute});
     r.order.forEach((o,k)=>{let best=null,bd=1e9;for(const p of pcs){const d=Math.hypot(p.x-o.bb.x0,p.y-o.bb.y0);if(d<bd){bd=d;best=p;}}
       if(!best||bd>3)alerts.push(prg+' : pièce '+(k+1)+' non reconnue pour l’étiquette.');
       labels.push({prg,k:k+1,n:r.order.length,p:best||{ref:'?',name:'Pièce',w:o.bb.x1-o.bb.x0,h:o.bb.y1-o.bb.y0,t:s.t,unit:''},bb:o.bb,all:s.outs.map(x=>x.bb),W:s.W,H:s.H,client:info.client});});
@@ -14960,7 +14960,7 @@ function labelsPdf(L){const {jsPDF}=window.jspdf,W=60,H=40,san=t=>String(t||'').
   const fitT=(t,x,y,sz,st,maxw,al)=>{t=san(t);let z=sz;doc.setFont('helvetica',st||'normal');doc.setFontSize(z);while(z>4&&doc.getTextWidth(t)>maxw){z-=0.25;doc.setFontSize(z);}doc.text(t,x,y,al?{align:al}:undefined);};
   L.forEach((e,i)=>{if(i)doc.addPage([W,H],'landscape');doc.setTextColor(0);doc.setDrawColor(0);doc.setLineWidth(0.2);
     if(e.hd){doc.setFillColor(0);doc.rect(0,0,W,H,'F');doc.setTextColor(255);fitT('PANNEAU '+e.prg,2,8,15,'bold',W-4);fitT((e.mat?e.mat+' ':(e.t<=8.5?'HDF ':''))+e.t+' mm  '+Math.round(e.H)+' x '+Math.round(e.W),2,14,8,'normal',W-4);
-      fitT(e.n+' pieces : '+e.prg+'-01 > '+e.prg+'-'+String(e.n).padStart(2,'0'),2,21,9,'bold',W-4);fitT('Coller les etiquettes dans l\'ordre',2,28,7,'normal',W-4);fitT('de sortie des pieces',2,32,7,'normal',W-4);fitT(e.client,2,H-2.5,6,'normal',W-4);return;}
+      fitT(e.n+' pieces : '+e.prg+'-01 > '+e.prg+'-'+String(e.n).padStart(2,'0'),2,21,9,'bold',W-4);if(e.chute){fitT('CHUTE X '+Math.round(e.H)+' x Y '+Math.round(e.W),2,30,14,'bold',W-4);fitT(e.client,2,H-2.5,6,'normal',W-4);return;}fitT('Coller les etiquettes dans l\'ordre',2,28,7,'normal',W-4);fitT('de sortie des pieces',2,32,7,'normal',W-4);fitT(e.client,2,H-2.5,6,'normal',W-4);return;}
     const p=e.p,dim=Math.round(Math.max(p.w,p.h))+' x '+Math.round(Math.min(p.w,p.h))+' x '+p.t;
     doc.setFillColor(0);doc.rect(0,0,W,8,'F');doc.setTextColor(255);fitT(e.prg+'-'+String(e.k).padStart(2,'0'),2,6.2,14,'bold',W*0.6);fitT(e.k+'/'+e.n,W-2,5.6,7,'normal',W*0.35,'right');doc.setTextColor(0);
     const lw=W*0.63-3;fitT(p.ref,2,15.5,16,'bold',lw);doc.setFont('helvetica','normal');doc.setFontSize(6);doc.splitTextToSize(san(p.name),lw).slice(0,2).forEach((t,j)=>doc.text(t,2,19.6+j*2.5));
@@ -15403,7 +15403,7 @@ const PATCHA_IMG=[{"w":817,"h":815,"d":"data:image/jpeg;base64,/9j/4AAQSkZJRgABA
 const PATCHA_META={"sangN":13,"sangML":7.1,"goujons":0,"W":697,"D":784};
 const PA_W=697,PA_D=784;
 const DEF={coinG:'F',coinD:'F',angS:1070,bd:0,bdT:100,bdH:300,bdR:80,bdL:1000,bdF:120,bdM:60,tiN:0,ti1S:'F',ti1X:0,ti2S:'F',ti2X:0,tiW:300,tiH:450,tiV:1,tiDos:1,tab:0,tW:300,tH:550,tR:150,tP:0,tSame:1,tW2:300,tH2:550,tR2:150,tP2:0,tV:1,inc:0,cof:0,npa:0,ePa:21,SL3:2440,SW3:1220,forme:'U',L1:2300,L2:3240,L3:3800,P:850,accG:0,accD:1,soc:1,hs:70,Hb:220,Hd:650,Dd:80,Da:200,Ha:620,Lmax:2400,
-  e:15,p:3,j:1.4,fr:4,pasT:450,pasN:450,pasF:400,SL:2440,SW:1220,SL2:2440,SW2:1220,SL3:2440,SW3:1220,mg:15,sp:12,pml:2400};
+  e:15,p:3,j:1.4,fr:4,pasT:450,pasN:450,pasF:400,SL:2440,SW:1220,SL2:3000,SW2:1220,SL3:2440,SW3:1220,mg:15,sp:12,pml:2400};
 // ---------- géométrie ----------
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -15752,9 +15752,9 @@ function nest(parts,P,extra){parts=parts.concat(extra||[]);const out={};for(cons
     const items0=all.filter(it=>{if((it.w<=BW&&it.h<=BH)||(it.h<=BW&&it.w<=BH))return true;big.push(it.pa.id);return false;});
     const ORD=[(a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h,(a,b)=>b.w*b.h-a.w*a.h,(a,b)=>Math.min(b.w,b.h)-Math.min(a.w,a.h)||b.w*b.h-a.w*a.h,(a,b)=>(b.w+b.h)-(a.w+a.h)];
     const SC=[(f,w,h)=>Math.min(f.w-w,f.h-h),(f,w,h)=>f.w*f.h-w*h,(f,w,h)=>f.y*1e4+f.x,(f,w,h)=>Math.max(f.w-w,f.h-h)];
-    const run=(ord,sc)=>{const items=items0.slice().sort(ord),sheets=[];
+    const run=(ord,sc,src,bw,bh)=>{const items=(src||items0).slice().sort(ord),sheets=[];
       for(const it of items){let best=null;sheets.forEach((sh,si)=>{if(best&&best.si<si)return;for(const f of sh.free)for(const rot of [0,1]){const w=rot?it.h:it.w,h=rot?it.w:it.h;if(w>f.w+1e-6||h>f.h+1e-6)continue;const v=sc(f,w,h);if(!best||si<best.si||(si===best.si&&v<best.sc))best={si,f,w,h,rot,sc:v,x:f.x,y:f.y};}});
-        if(!best){sheets.push({free:[{x:0,y:0,w:BW,h:BH}],items:[]});const f=sheets.at(-1).free[0];for(const rot of [0,1]){const w=rot?it.h:it.w,h=rot?it.w:it.h;if(w<=f.w&&h<=f.h){best={si:sheets.length-1,f,w,h,rot,x:0,y:0};break;}}}
+        if(!best){sheets.push({free:[{x:0,y:0,w:bw||BW,h:bh||BH}],items:[]});const f=sheets.at(-1).free[0];for(const rot of [0,1]){const w=rot?it.h:it.w,h=rot?it.w:it.h;if(w<=f.w&&h<=f.h){best={si:sheets.length-1,f,w,h,rot,x:0,y:0};break;}}}
         const sh=sheets[best.si];sh.items.push({pa:it.pa,x:best.x,y:best.y,rot:best.rot,b:it.b,w:best.w,h:best.h});
         const r={x:best.x,y:best.y,w:best.w,h:best.h},nf=[];for(const f of sh.free){if(r.x>=f.x+f.w||r.x+r.w<=f.x||r.y>=f.y+f.h||r.y+r.h<=f.y){nf.push(f);continue;}
           if(r.x>f.x)nf.push({x:f.x,y:f.y,w:r.x-f.x,h:f.h});if(r.x+r.w<f.x+f.w)nf.push({x:r.x+r.w,y:f.y,w:f.x+f.w-r.x-r.w,h:f.h});if(r.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});if(r.y+r.h<f.y+f.h)nf.push({x:f.x,y:r.y+r.h,w:f.w,h:f.y+f.h-r.y-r.h});}
@@ -15762,7 +15762,13 @@ function nest(parts,P,extra){parts=parts.concat(extra||[]);const out={};for(cons
       const last=sheets.length?sheets.at(-1).items.reduce((t,x)=>t+x.w*x.h,0):0;return {sheets,k:sheets.length*1e9+last};};
     let best=null;for(const o of ORD)for(const c of SC){const r=run(o,c);if(!best||r.k<best.k)best=r;}
     let sd=12345;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let t=0;t<60&&best;t++){const key=new Map(items0.map(it=>[it,Math.max(it.w,it.h)*(0.75+0.5*rnd())]));const r=run((a,b)=>key.get(b)-key.get(a),SC[t%SC.length]);if(r.k<best.k)best=r;}
-    out[mat]={SL,SW,sheets:best?best.sheets.map(s=>s.items):[],big};}
+    out[mat]={SL,SW,sheets:best?best.sheets.map(s=>s.items):[],big};
+    /* REGLE ZONE CHUTE (17/12/2026) : le reste (dernier panneau) ne prend que la zone utile ; un cote toujours 1220 en Y machine
+       (= x du DXF), l'autre (X machine) reduit ; origine au centre de la zone. Peaux CP 3 : toujours panneau entier 1220 x 3000. */
+    if(mat!=='PEAU'&&best&&best.sheets.length){const last=best.sheets.at(-1).items,src=last.map(x=>items0.find(it=>it.pa===x.pa)).filter(Boolean),bw=Math.min(SL,SW)-2*P.mg+g;
+      let ch=null;if(src.length===last.length&&src.every(it=>(it.w<=bw&&it.h<=BH)||(it.h<=bw&&it.w<=BH)))for(const o of ORD)for(const c of SC){let r;try{r=run(o,c,src,bw,BH);}catch(_){continue;}if(r.sheets.length!==1)continue;const it=r.sheets[0].items,H=Math.ceil(2*P.mg+Math.max(...it.map(x=>x.y+x.h))-g);
+        if(H<=Math.min(SL,SW)&&(!ch||H<ch.H))ch={H,items:it};}
+      if(ch){out[mat].sheets[out[mat].sheets.length-1]=ch.items;out[mat].chute={W:Math.min(SL,SW),H:ch.H};}}}
   return out;}
 // pièce → coordonnées panneau
 function toSheet(it,P,pts){const b=it.b,m=P.mg;return pts.map(([u,v])=>{const x=u-b[0],y=v-b[1];return it.rot?[m+it.x+(b[3]-b[1])-y,m+it.y+x]:[m+it.x+x,m+it.y+y];});}
@@ -15770,11 +15776,12 @@ const circ=(cx,cy,r)=>Array.from({length:36},(_,k)=>[cx+r*Math.cos(k*Math.PI/18)
 // DXF R12 (calques compris par DCNC) + infos d'étiquettes
 function dxf(N,P){const L=[],e=(...a)=>a.forEach(v=>L.push(String(v))),poly=(pts,lay)=>{e(0,'POLYLINE',8,lay,66,1,70,1,10,'0.0',20,'0.0',30,'0.0');for(const [x,y] of pts)e(0,'VERTEX',8,lay,10,x.toFixed(3),20,y.toFixed(3),30,'0.0');e(0,'SEQEND',8,lay);};
   const sheets=[],pieces=[];let k=0,X0=0;e(0,'SECTION',2,'ENTITIES');
-  for(const mat of ['CP','PEAU','CP21']){const n=N[mat];if(!n)continue;n.sheets.forEach(items=>{const ox=X0;X0+=n.SL+200;poly([[ox,0],[ox+n.SL,0],[ox+n.SL,n.SW],[ox,n.SW]],'STOCK_NO_CUT');
+  for(const mat of ['CP','PEAU','CP21']){const n=N[mat];if(!n)continue;n.sheets.forEach((items,si)=>{const CH=n.chute&&si===n.sheets.length-1,sw=CH?n.chute.W:n.SL,sh=CH?n.chute.H:n.SW,ox=X0;X0+=n.SL+200;poly([[ox,0],[ox+sw,0],[ox+sw,sh],[ox,sh]],'STOCK_NO_CUT');
+      if(CH){const T=(x,y,h,t)=>e(0,'TEXT',8,'COTES_CHUTE',10,x.toFixed(1),20,y.toFixed(1),30,'0.0',40,h,1,t);T(ox+sw/2-150,-160,110,'Y '+sw);T(ox+sw+40,sh/2,110,'X '+sh);T(ox,sh+40,60,'ZONE CHUTE');}
       for(const it of items){const pa=it.pa,S=q=>toSheet(it,P,q).map(([x,y])=>[ox+x,y]),o=S(pa.o);poly(o,'CUT_OUTER');
         for(const h of pa.h)poly(S(h),pa.hc?'CUT_INNER_CONTOUR':'CUT_INNER_THROUGH');for(const c of pa.c)poly(S(circ(c.u,c.v,c.r)),'TROU_D'+2*c.r);
         const bb=bboxOf(o);pieces.push({s:k,x:bb[0]-ox,y:bb[1],ref:pa.id,name:pa.name,w:bb[2]-bb[0],h:bb[3]-bb[1],t:pa.t,unit:pa.kind==='pa'?'Patcha '+pa.mod.slice(2):'Module '+(pa.mod||'')});}
-      sheets.push(mat==='CP21'?{t:P.ePa,name:'CP '+P.ePa+' patcha',pre:'P'}:{t:mat==='CP'?P.e:P.p,name:mat==='CP'?'CP '+P.e:'CP '+P.p+' peaux',pre:mat==='CP'?'D':'C'});k++;});}
+      sheets.push(Object.assign(mat==='CP21'?{t:P.ePa,name:'CP '+P.ePa+' patcha',pre:'P'}:{t:mat==='CP'?P.e:P.p,name:mat==='CP'?'CP '+P.e:'CP '+P.p+' peaux',pre:mat==='CP'?'D':'C'},CH?{chute:1}:{}));k++;});}
   e(0,'ENDSEC',0,'EOF');return {dxf:L.join('\r\n')+'\r\n',sheets,pieces};}
 // pièces 3D (même format que le contrôle de collisions du Salon Moderne)
 const xpand=pts=>pts.flatMap(x=>x.f3?x.f3.map((f,i)=>({...x,id:x.id+'.'+(i+1),O:f.O,U:f.U,V:f.V,N:f.N,o:f.o,h:[],t:f.t,f3:null})):[x]);
@@ -16338,9 +16345,9 @@ function nest(parts,P){const out={};for(const mat of ['CP','PEAU']){const SL=mat
     const items0=all.filter(it=>{if((it.w<=BW&&it.h<=BH)||(it.h<=BW&&it.w<=BH))return true;big.push(it.pa.id);return false;});
     const ORD=[(a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h,(a,b)=>b.w*b.h-a.w*a.h,(a,b)=>Math.min(b.w,b.h)-Math.min(a.w,a.h)||b.w*b.h-a.w*a.h,(a,b)=>(b.w+b.h)-(a.w+a.h)];
     const SC=[(f,w,h)=>Math.min(f.w-w,f.h-h),(f,w,h)=>f.w*f.h-w*h,(f,w,h)=>f.y*1e4+f.x,(f,w,h)=>Math.max(f.w-w,f.h-h)];
-    const run=(ord,sc)=>{const items=items0.slice().sort(ord),sheets=[];
+    const run=(ord,sc,src,bw,bh)=>{const items=(src||items0).slice().sort(ord),sheets=[];
       for(const it of items){let best=null;sheets.forEach((sh,si)=>{if(best&&best.si<si)return;for(const f of sh.free)for(const rot of [0,1]){const w=rot?it.h:it.w,h=rot?it.w:it.h;if(w>f.w+1e-6||h>f.h+1e-6)continue;const v=sc(f,w,h);if(!best||si<best.si||(si===best.si&&v<best.sc))best={si,f,w,h,rot,sc:v,x:f.x,y:f.y};}});
-        if(!best){sheets.push({free:[{x:0,y:0,w:BW,h:BH}],items:[]});const f=sheets.at(-1).free[0];for(const rot of [0,1]){const w=rot?it.h:it.w,h=rot?it.w:it.h;if(w<=f.w&&h<=f.h){best={si:sheets.length-1,f,w,h,rot,x:0,y:0};break;}}}
+        if(!best){sheets.push({free:[{x:0,y:0,w:bw||BW,h:bh||BH}],items:[]});const f=sheets.at(-1).free[0];for(const rot of [0,1]){const w=rot?it.h:it.w,h=rot?it.w:it.h;if(w<=f.w&&h<=f.h){best={si:sheets.length-1,f,w,h,rot,x:0,y:0};break;}}}
         const sh=sheets[best.si];sh.items.push({pa:it.pa,x:best.x,y:best.y,rot:best.rot,b:it.b,w:best.w,h:best.h});
         const r={x:best.x,y:best.y,w:best.w,h:best.h},nf=[];for(const f of sh.free){if(r.x>=f.x+f.w||r.x+r.w<=f.x||r.y>=f.y+f.h||r.y+r.h<=f.y){nf.push(f);continue;}
           if(r.x>f.x)nf.push({x:f.x,y:f.y,w:r.x-f.x,h:f.h});if(r.x+r.w<f.x+f.w)nf.push({x:r.x+r.w,y:f.y,w:f.x+f.w-r.x-r.w,h:f.h});if(r.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:r.y-f.y});if(r.y+r.h<f.y+f.h)nf.push({x:f.x,y:r.y+r.h,w:f.w,h:f.y+f.h-r.y-r.h});}
@@ -16348,17 +16355,24 @@ function nest(parts,P){const out={};for(const mat of ['CP','PEAU']){const SL=mat
       const last=sheets.length?sheets.at(-1).items.reduce((t,x)=>t+x.w*x.h,0):0;return {sheets,k:sheets.length*1e9+last};};
     let best=null;for(const o of ORD)for(const c of SC){const r=run(o,c);if(!best||r.k<best.k)best=r;}
     let sd=12345;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let t=0;t<60&&best;t++){const key=new Map(items0.map(it=>[it,Math.max(it.w,it.h)*(0.75+0.5*rnd())]));const r=run((a,b)=>key.get(b)-key.get(a),SC[t%SC.length]);if(r.k<best.k)best=r;}
-    out[mat]={SL,SW,sheets:best?best.sheets.map(s=>s.items):[],big};}
+    out[mat]={SL,SW,sheets:best?best.sheets.map(s=>s.items):[],big};
+    /* REGLE ZONE CHUTE (17/12/2026) : le reste (dernier panneau) ne prend que la zone utile ; un cote toujours 1220 en Y machine
+       (= x du DXF), l'autre (X machine) reduit ; origine au centre de la zone. Peaux CP 3 : toujours panneau entier 1220 x 3000. */
+    if(mat!=='PEAU'&&best&&best.sheets.length){const last=best.sheets.at(-1).items,src=last.map(x=>items0.find(it=>it.pa===x.pa)).filter(Boolean),bw=Math.min(SL,SW)-2*P.mg+g;
+      let ch=null;if(src.length===last.length&&src.every(it=>(it.w<=bw&&it.h<=BH)||(it.h<=bw&&it.w<=BH)))for(const o of ORD)for(const c of SC){let r;try{r=run(o,c,src,bw,BH);}catch(_){continue;}if(r.sheets.length!==1)continue;const it=r.sheets[0].items,H=Math.ceil(2*P.mg+Math.max(...it.map(x=>x.y+x.h))-g);
+        if(H<=Math.min(SL,SW)&&(!ch||H<ch.H))ch={H,items:it};}
+      if(ch){out[mat].sheets[out[mat].sheets.length-1]=ch.items;out[mat].chute={W:Math.min(SL,SW),H:ch.H};}}}
   return out;}
 function toSheet(it,P,pts){const b=it.b,m=P.mg;return pts.map(([u,v])=>{const x=u-b[0],y=v-b[1];return it.rot?[m+it.x+(b[3]-b[1])-y,m+it.y+x]:[m+it.x+x,m+it.y+y];});}
 const circ=(cx,cy,r)=>Array.from({length:36},(_,k)=>[cx+r*Math.cos(k*Math.PI/18),cy+r*Math.sin(k*Math.PI/18)]);
 function dxf(N,P){const L=[],e=(...a)=>a.forEach(v=>L.push(String(v))),poly=(pts,lay)=>{e(0,'POLYLINE',8,lay,66,1,70,1,10,'0.0',20,'0.0',30,'0.0');for(const [x,y] of pts)e(0,'VERTEX',8,lay,10,x.toFixed(3),20,y.toFixed(3),30,'0.0');e(0,'SEQEND',8,lay);};
   const sheets=[],pieces=[];let k=0,X0=0;e(0,'SECTION',2,'ENTITIES');
-  for(const mat of ['CP','PEAU']){const n=N[mat];if(!n)continue;n.sheets.forEach(items=>{const ox=X0;X0+=n.SL+200;poly([[ox,0],[ox+n.SL,0],[ox+n.SL,n.SW],[ox,n.SW]],'STOCK_NO_CUT');
+  for(const mat of ['CP','PEAU']){const n=N[mat];if(!n)continue;n.sheets.forEach((items,si)=>{const CH=n.chute&&si===n.sheets.length-1,sw=CH?n.chute.W:n.SL,sh=CH?n.chute.H:n.SW,ox=X0;X0+=n.SL+200;poly([[ox,0],[ox+sw,0],[ox+sw,sh],[ox,sh]],'STOCK_NO_CUT');
+      if(CH){const T=(x,y,h,t)=>e(0,'TEXT',8,'COTES_CHUTE',10,x.toFixed(1),20,y.toFixed(1),30,'0.0',40,h,1,t);T(ox+sw/2-150,-160,110,'Y '+sw);T(ox+sw+40,sh/2,110,'X '+sh);T(ox,sh+40,60,'ZONE CHUTE');}
       for(const it of items){const pa=it.pa,S=q=>toSheet(it,P,q).map(([x,y])=>[ox+x,y]),o=S(pa.o);poly(o,'CUT_OUTER');
         for(const h of pa.h)poly(S(h),'CUT_INNER_THROUGH');for(const c of pa.c)poly(S(circ(c.u,c.v,c.r)),'TROU_D'+Math.round(2*c.r));
         const bb=bboxOf(o);pieces.push({s:k,x:bb[0]-ox,y:bb[1],ref:pa.id,name:pa.name,w:bb[2]-bb[0],h:bb[3]-bb[1],t:pa.t,unit:pa.unit});}
-      sheets.push({t:mat==='CP'?P.e:P.cp,name:mat==='CP'?'CP '+P.e:'CP '+P.cp+' peaux',pre:mat==='CP'?'D':'C'});k++;});}
+      sheets.push(Object.assign({t:mat==='CP'?P.e:P.cp,name:mat==='CP'?'CP '+P.e:'CP '+P.cp+' peaux',pre:mat==='CP'?'D':'C'},CH?{chute:1}:{}));k++;});}
   e(0,'ENDSEC',0,'EOF');return {dxf:L.join('\r\n')+'\r\n',sheets,pieces};}
 // ---------- coût et prix ----------
 const CACHE=new Map();

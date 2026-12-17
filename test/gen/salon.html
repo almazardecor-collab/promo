@@ -342,7 +342,7 @@ function cncControle(txt,W,L){
   AVERT=[];const P=parse(txt),err=[];if(!P.ops.length)return['programme vide'];
   const A=Math.min(W||PANNEAU[0],L||PANNEAU[1]),B=Math.max(W||PANNEAU[0],L||PANNEAU[1]);
   // CP / HDF / MDF : stock 1220 × 2440. Seuls les formats de mélaminé des apps Dressing / Meuble TV / Cuisine restent admis (à trancher par Abdou).
-  const MELA=[[2070,2800],[930,2050],[1830,2750]];
+  const MELA=[[2070,2800],[930,2050],[1830,2750],[1220,3000]]; /* + peaux CP 3 : toujours 1220 × 3000 (règle 17/12/2026) */
   if((A>PANNEAU[0]+0.5||B>PANNEAU[1]+0.5)&&!MELA.some(m=>Math.abs(A-m[0])<0.5&&Math.abs(B-m[1])<0.5))err.push(`panneau ${A} × ${B} : le stock est en ${PANNEAU[0]} × ${PANNEAU[1]}`);
   let mx=0,my=0;for(const o of P.ops)for(const [x,y] of xyOf(o)){mx=Math.max(mx,Math.abs(x));my=Math.max(my,Math.abs(y));}
   if(!((2*mx<=A+0.05&&2*my<=B+0.05)||(2*mx<=B+0.05&&2*my<=A+0.05)))err.push(`trajectoire hors panneau (${Math.round(2*mx)} × ${Math.round(2*my)} pour un panneau ${A} × ${B})`);
@@ -409,7 +409,7 @@ const $=id=>document.getElementById(id);
 const DEF={cli:'',refC:'',forme:3,ang:0,c:400,L1:2600,L2:3800,L3:2600,P:700,Lmax:2400,fMin:1500,endG:0,endD:0,
   F:220,fm:0,hP:60,pE:8,accG:0,accD:0,acP:0,acPD:0,acDc:0,acDcD:0,acSame:1,acT:0,acW:0,acH:0,acTD:0,acWD:0,acHD:0,acDi:600,acDiD:600,vS:0.8,tPl:15,hPl:100,ndB:0,mB0:0,mB1:0,mB2:0,ndG:0,mG0:0,mG1:0,mG2:0,ndD:0,mD0:0,mD1:0,mD2:0,tolM:5,jD:3,dosB:0,dosL:0,dosR:0,hDo:850,eDo:120,doTB:0,doTL:0,doTR:0,hDoB:0,hDoL:0,hDoR:0,eDoB:0,eDoL:0,eDoR:0,aDoB:0,zDoB:0,aDoL:0,zDoL:0,aDoR:0,zDoR:0,pasN:400,p:3,jm:10,ef:22,jt:15,dR:120,deg:0,pasT:450,ms:20,Hp:120,rg:0,bf:100,bfA:80,pr:15,wr:20,pd:10,tmin:80,td:0,
   em:150,dAs:35,Lmat:3400,ecd:180,hcd:480,Lcd:1000,cdMin:750,cdMax:950,dDo:25,laize:1400,chute:15,tMot:4,tAngM:1,bLg:300,rap:320,cou:15,laizeT:1600,mPL:2000,mPW:1600,
-  hT:15,hN:3,hSL:2440,hSW:1220,pTo:300,eS:15,fr:4,j:0.3,jA:0.9,jv:1,jC:2,SL:2440,SW:1220,cSL:2440,cSW:1220,mDe:0,eDe:10,dSL:2440,dSW:1220,cDe:0,mg:15,sp:8,dog:1,aer:1,dxV:1,nIt:400,useCh:0,cnCh:1,cnChC:1,cMinL:400,cMinW:200,cMg:8,cLast:10,pSp:1,sV:10,vis:1,frs:1,etW:60,etH:40,etA4:0,etHd:1,cncC:'',cnOv:1,cnPa:8,cnF:4560,cnFz:3000,cnS:15000,cnZ:8,cnO:0.1,pCo:0,pSol:2,lPa:60,rSo:8,hV:40,rM:0,rDe:3,rLi:3,dTb:30,rDm:3,mAe:40,dIns:12,cAn:60,cVe:18,sty:0,mbH:360,mbS:60,mbRS:30,mbRH:130,mbRB:90,mbMD:100,mbMA:25,mbPas:0,mbSg:70,mbSgW:50,mbSgP:100,mbRail:80,mbTW:300,mbTH:550,mbTR:150,mbSoE:30,mbSoP:700,mbSoPB:700,mbTg:30,mbTbH:1,mbFdB:100,mbFdC:0,mbFI:566,mbPasT:0,mbNV:2,mbPLs:1,mbMo:0,mbDM:33,mbAbs:20,mbMoL:2400,mbSoFM:20,mbSoPM:300,mbSoT:1,mbDep:800,mbJA:1,mbDepA:1};
+  hT:15,hN:3,hSL:2440,hSW:1220,pTo:300,eS:15,fr:4,j:0.3,jA:0.9,jv:1,jC:2,SL:2440,SW:1220,cSL:2440,cSW:1220,mDe:0,eDe:10,dSL:2440,dSW:1220,cDe:0,mg:15,sp:8,dog:1,aer:1,dxV:1,nIt:400,useCh:0,cnCh:1,cnChC:1,cMinL:400,cMinW:200,cMg:8,cLast:50,pSp:1,sV:10,vis:1,frs:1,etW:60,etH:40,etA4:0,etHd:1,cncC:'',cnOv:1,cnPa:8,cnF:4560,cnFz:3000,cnS:15000,cnZ:8,cnO:0.1,pCo:0,pSol:2,lPa:60,rSo:8,hV:40,rM:0,rDe:3,rLi:3,dTb:30,rDm:3,mAe:40,dIns:12,cAn:60,cVe:18,sty:0,mbH:360,mbS:60,mbRS:30,mbRH:130,mbRB:90,mbMD:100,mbMA:25,mbPas:0,mbSg:70,mbSgW:50,mbSgP:100,mbRail:80,mbTW:300,mbTH:550,mbTR:150,mbSoE:30,mbSoP:700,mbSoPB:700,mbTg:30,mbTbH:1,mbFdB:100,mbFdC:0,mbFI:566,mbPasT:0,mbNV:2,mbPLs:1,mbMo:0,mbDM:33,mbAbs:20,mbMoL:2400,mbSoFM:20,mbSoPM:300,mbSoT:1,mbDep:800,mbJA:1,mbDepA:1};
 const pid=p=>p.oid||p.id;// repère d’origine (les morceaux d’une pièce coupée gardent sa logique)
 const FMH=()=>Math.round(+P.fm||0)===3,FMP=()=>{const v=Math.round(+P.fm||0);return v===1||v===2;},REM=()=>Math.round(+P.fm||0)===2,EF=()=>FMP()?P.eS:FMH()?P.hN*P.hT:P.ef,FNM=()=>FMH()?'HDF '+P.hN+' × '+P.hT+' contrecollé (bombé CNC)':FMP()?'en panneau '+P.eS+' (CNC)'+(REM()?', à rembourrer':''):'en bois massif';
 const ACN=['Box tablette','Box tiroir','Rectangle mince','Disque'];
@@ -1740,7 +1740,7 @@ const matTxt=m=>m==='MAS'?'Bois massif (menuisier)':m==='SGL'?'Sangle':m==='MOU'
 const matCode=m=>m==='DES'?'DS'+P.eDe:m==='SOM'?'PN'+P.eS:m==='CP'?'CP'+P.e:m==='HDF'?'HDF'+P.hT:'CP'+P.p;
 const matLet=m=>m==='DES'?'T':m==='SOM'?'S':m==='CP'?'A':m==='HDF'?'H':'B';
 // format de panneau propre à chaque matière (HDF : panneau réglable)
-const PMx=(Q,m)=>{const r=m==='DES'?{...Q,SL:+Q.dSL||2440,SW:+Q.dSW||1220}:m==='HDF'?{...Q,SL:+Q.hSL||2440,SW:+Q.hSW||1220}:(m==='CP'||m==='PEAU')?{...Q,SL:+Q.cSL||2440,SW:+Q.cSW||1220}:Q;return {...r,SL:Math.min(+r.SL||2440,2440),SW:Math.min(+r.SW||1220,1220)};};const PM=m=>PMx(P,m);
+const PMx=(Q,m)=>{const r=m==='DES'?{...Q,SL:+Q.dSL||2440,SW:+Q.dSW||1220}:m==='HDF'?{...Q,SL:+Q.hSL||2440,SW:+Q.hSW||1220}:m==='PEAU'?{...Q,SL:3000,SW:1220}:m==='CP'?{...Q,SL:+Q.cSL||2440,SW:+Q.cSW||1220}:Q;if(m==='PEAU')return r;/* peaux CP 3 : toujours 1220 x 3000 (regle 17/12/2026) */return {...r,SL:Math.min(+r.SL||2440,2440),SW:Math.min(+r.SW||1220,1220)};};const PM=m=>PMx(P,m);
 /* ===== Pièces plus longues que le panneau : coupe automatique en 2 (ou plus) =====
    Au lieu de demander de réduire la longueur, la pièce est coupée en travers, là où la section est simple
    (pas de mortaise ni d'encoche dans la zone du joint), avec un tenon « puzzle » (queue d'aronde arrondie)
@@ -1981,19 +1981,14 @@ function rescueLast(sheets,P,sp){// renvoie la liste des panneaux sans le dernie
 /* ===== v16 — dernier panneau presque vide : petit programme à découper dans une chute =====
    Si les pièces du dernier panneau neuf tiennent dans un rectangle ≤ pct % d'un panneau, on ne compte plus de panneau neuf :
    le programme est écrit pour une chute de ce format (origine au centre de la chute), à prendre dans le stock de l'atelier. */
+/* REGLE ZONE CHUTE (17/12/2026) : le reste (dernier panneau neuf) passe sur une chute « à fournir » : un cote toujours 1220 en Y (longueur machine),
+   l'autre cote (X) reduit au plus juste, 1220 maxi ; origine au centre de la zone ; cotes ecrites en gros sur le plan. */
 function lastOnChute(sheets,P,sp,pct){const nw=sheets.filter(s=>!s.stock),L=nw[nw.length-1];if(!L||!L.items.length||!(pct>0))return null;
-  const cm=+P.cMg||8,its=L.items.map(i=>({p:i.p,w:i.w,h:i.h,bb:i.bb})).sort((a,b)=>b.w*b.h-a.w*a.h),aMax=pct/100*P.SL*P.SW;
-  if(its.reduce((s,i)=>s+(i.w+sp)*(i.h+sp),0)>aMax)return null;
-  const lMin=Math.ceil((Math.max(...its.map(i=>Math.min(i.w,i.h)))+2*cm)/10)*10,lMax=Math.min(P.SL,Math.ceil((its.reduce((s,i)=>s+Math.max(i.w,i.h)+sp,0)+2*cm)/10)*10),st=Math.max(10,Math.ceil((lMax-lMin)/60/10)*10);
-  let best=null;
-  const Ls=[];for(let Lc=lMin;Lc<lMax;Lc+=st)Ls.push(Lc);Ls.push(lMax);
-  for(const Lc of Ls)for(const o of [0,1]){if(o&&Lc>P.SW)continue;for(const h of [0,3,4]){const r=mrRun(its,h,P,[o?{id:'x',L:P.SL,W:Lc}:{id:'x',L:Lc,W:P.SW}]);if(r.big.length||r.sheets.length!==1||!r.sheets[0].stock)continue;
-    const sh=r.sheets[0];let mx=0,my=0;for(const it of sh.items){mx=Math.max(mx,it.x+(it.rot?it.h:it.w));my=Math.max(my,it.y+(it.rot?it.w:it.h));}
-    const a=Math.ceil((mx+cm)/10)*10,b=Math.ceil((my+cm)/10)*10;if(a*b>aMax)continue;if(!best||a*b<best.a*best.b-1||(Math.abs(a*b-best.a*best.b)<=1&&Math.max(a,b)<Math.max(best.a,best.b)))best={a,b};}}
-  if(!best)return null;
-  for(let k=0;k<4;k++){const Lf=Math.max(best.a,best.b)+10*k,Wf=Math.min(best.a,best.b)+10*k;if(Lf>P.SL||Wf>P.SW||Lf*Wf>aMax*1.15)break;
-    for(const h of [0,3,4,1,2]){const r=mrRun(its,h,P,[{id:'À FOURNIR',L:Lf,W:Wf,virt:1}]);if(r.big.length||r.sheets.length!==1||!r.sheets[0].stock)continue;
-      const sh=r.sheets[0];if(nestCheck(sh,sp).length)continue;return sheets.map(s=>s===L?sh:s);}}
+  const cm=+P.cMg||8,its=L.items.map(i=>({p:i.p,w:i.w,h:i.h,bb:i.bb})).sort((a,b)=>b.w*b.h-a.w*a.h),Y=Math.min(P.SL,P.SW);
+  if(its.reduce((s,i)=>s+(i.w+sp)*(i.h+sp),0)>Y*Y)return null;
+  const wMin=Math.ceil((Math.max(...its.map(i=>Math.min(i.w,i.h)))+2*cm)/10)*10;
+  for(let W=wMin;W<=Y;W+=10)for(const h of [0,3,4,1,2]){const r=mrRun(its,h,P,[{id:'À FOURNIR',L:Y,W,virt:1}]);if(r.big.length||r.sheets.length!==1||!r.sheets[0].stock)continue;
+    const sh=r.sheets[0];if(nestCheck(sh,sp).length)continue;return sheets.map(s=>s===L?sh:s);}
   return null;}
 /* pour chaque pièce posée : {j,hi} = pièce hôte et ouverture qui la contient (null si pièce libre) */
 function nestParents(sh){const HS=sh.items.map(it=>(it.p.holes||[]).map(h=>{const S=toSheet(it,h),b=bbox(S);return b.w>35&&b.h>35?{S,b,a:Math.abs(area(S))}:null;}));
@@ -2100,7 +2095,7 @@ function nest(parts,P0,nIt,ST){const res={},deep=!!P0._full;
       for(const g of (P0.tsG?[+P0.tsG]:[8,6])){let r=null;try{r=tsNest(its,P,sp,g,dl);}catch(e){r=null;}if(r&&!r.big.length&&(!ts||r.sheets.length<ts.sheets.length||(r.sheets.length===ts.sheets.length&&lu(r.sheets)<lu(ts.sheets))))ts=r;}
       if(ts&&!ts.big.length&&(ts.sheets.length<nw.length||(ts.sheets.length===nw.length&&lu(ts.sheets)<lu(nw)-1))&&ts.sheets.every(s=>!nestCheck(s,sp).length))best={sheets:ts.sheets,big:[],tries:best.tries,ts:1};}
     if(+P0.nResR!==0&&(deep||+P0.nResR===1)&&!best.big.length){let r=null;try{r=rescueLast(best.sheets,{...P,rG:P0.rG,cMinL:P0.cMinL,cMinW:P0.cMinW},sp);}catch(e){r=null;}if(r){best={...best,sheets:r,resc:1};}}
-    if(+P0.cLast!==0&&!best.big.length){let r=null;try{r=lastOnChute(best.sheets,{...P,cMg:P0.cMg},sp,P0.cLast==null?10:+P0.cLast);}catch(e){r=null;}if(r)best={...best,sheets:r};}
+    if(+P0.cLast!==0&&mat!=='PEAU'&&!best.big.length){let r=null;try{r=lastOnChute(best.sheets,{...P,cMg:P0.cMg},sp,P0.cLast==null?10:+P0.cLast);}catch(e){r=null;}if(r)best={...best,sheets:r};}
     for(const sh of best.sheets){sh.chutes=(sh.stock&&sh.stock.virt)?[]:(P0.cnCh||P0.cnCh===undefined)?chutesOf(sh,P):[];sh.nIn=nestParents(sh).filter(Boolean).length;}
     res[mat]={sheets:best.sheets,big:best.big.flatMap(id=>id.startsWith('GRP[')?id.slice(4,-1).split(','):[id]),tries};}
   return res;}
@@ -2132,6 +2127,7 @@ function dxfSheet(sh,P,title){if(sh.SL)P={...P,SL:sh.SL,SW:sh.SW};const r=P.fr/2
   const text=(x0,y0,h,s,rot)=>{const x=TX(x0,y0),y=TY(x0,y0),ro=((rot||0)-(vt?90:0)+360)%360;w('0','TEXT','8','TEXTE','10',x.toFixed(2),'20',y.toFixed(2),'30','0','40',h.toFixed(1),'1',s,'50',String(ro),'72','1','73','2','11',x.toFixed(2),'21',y.toFixed(2),'31','0');};
   poly([{x:0,y:0,b:0},{x:P.SL,y:0,b:0},{x:P.SL,y:P.SW,b:0},{x:0,y:P.SW,b:0}],'PANNEAU');
   text(P.SL/2,-40,25,title,0);
+  if(sh.stock&&sh.stock.virt){text(P.SL/2,-160,90,'ZONE CHUTE  Y '+P.SL,0);text(P.SL/2,P.SW+160,90,'X '+P.SW,0);}
   for(const it of sh.items){const p=it.p;
     for(const h of p.holes)poly(vToSheet(it,dog(h,r,P.dog)),'CUT');
     for(const l of (p.fold||[])){const V=vToSheet(it,l.map(q=>({x:q[0],y:q[1],b:0})));w('0','LINE','8','PLIAGE_V90_'+(+p.foldD).toFixed(1).replace('.','_')+'MM','10',TX(V[0].x,V[0].y).toFixed(3),'20',TY(V[0].x,V[0].y).toFixed(3),'30','0','11',TX(V[1].x,V[1].y).toFixed(3),'21',TY(V[1].x,V[1].y).toFixed(3),'31','0');}
@@ -2371,7 +2367,10 @@ function renderNest(){const n=R.nest,LST=nestList();const r=P.fr/2+0.05;
     for(const h of (it.p.pk||[])){const f=flat(vToSheet(it,h.map(q=>({x:q[0],y:q[1],b:0}))));g+=`<path d="M${f.map(q=>q[0].toFixed(1)+' '+(P2.SW-q[1]).toFixed(1)).join('L')}Z" fill="#1f5f8b" fill-opacity=".25" stroke="#1f5f8b" stroke-width="2" stroke-dasharray="12 8" pointer-events="none"/>`;}
     const lb=labelPos(it);g+=`<text x="${lb.x.toFixed(0)}" y="${(P2.SW-lb.y).toFixed(0)}" font-size="${Math.max(lb.h*1.1,22).toFixed(0)}" text-anchor="middle" dominant-baseline="middle" fill="var(--ink)" font-family="JetBrains Mono,monospace" pointer-events="none" ${lb.rot?`transform="rotate(-90 ${lb.x.toFixed(0)} ${(P2.SW-lb.y).toFixed(0)})"`:''}><tspan font-weight="700" fill="#b3372a">${k}</tspan> ${it.p.id} ${grainOf(it)}</text>`;}
   for(const c of (sh.chutes||[]))g+=`<rect x="${c.x}" y="${P2.SW-c.y-c.h}" width="${c.w}" height="${c.h}" fill="#2f8f5b" fill-opacity=".10" stroke="#2f8f5b" stroke-width="5" stroke-dasharray="24 12" pointer-events="none"/><text x="${c.x+c.w/2}" y="${P2.SW-c.y-c.h/2}" font-size="${Math.max(22,Math.min(60,Math.min(c.w,c.h)*0.14)).toFixed(0)}" text-anchor="middle" dominant-baseline="middle" fill="#2f8f5b" font-family="JetBrains Mono,monospace" pointer-events="none">CHUTE ${Math.round(Math.max(c.w,c.h))} × ${Math.round(Math.min(c.w,c.h))}</text>`;
-  $('sheets').innerHTML=`<div class="opt-h"><span>${nm}</span><span>${sh.items.length} pièces${DL?'':` · <a href="#" data-dxf="${mat}|${si}">DXF</a> · <a href="#" data-cnc="${mat}|${si}">CNC ${cncName(mat,si)}</a>`}</span></div><svg viewBox="-10 -10 ${P2.SL+20} ${P2.SW+20}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${nm}">${g}</svg>`;
+  const CHV=!!(sh.stock&&sh.stock.virt);
+  if(CHV){const fs=Math.max(70,Math.min(P2.SL,P2.SW)*0.09);g+=`<line x1="0" y1="${P2.SW+70}" x2="${P2.SL}" y2="${P2.SW+70}" stroke="#c0392b" stroke-width="5"/><text x="${P2.SL/2}" y="${P2.SW+80+fs}" font-size="${fs}" text-anchor="middle" fill="#c0392b" font-weight="700" font-family="JetBrains Mono,monospace">Y ${P2.SL}</text><line x1="-70" y1="0" x2="-70" y2="${P2.SW}" stroke="#c0392b" stroke-width="5"/><text x="-90" y="${P2.SW/2}" font-size="${fs}" text-anchor="end" dominant-baseline="middle" fill="#c0392b" font-weight="700" font-family="JetBrains Mono,monospace">X ${P2.SW}</text>`;}
+  const VB=CHV?`-${Math.round(P2.SL*0.45)} -20 ${Math.round(P2.SL*1.5)} ${P2.SW+300}`:`-10 -10 ${P2.SL+20} ${P2.SW+20}`;
+  $('sheets').innerHTML=`<div class="opt-h"><span>${nm}</span><span>${sh.items.length} pièces${DL?'':` · <a href="#" data-dxf="${mat}|${si}">DXF</a> · <a href="#" data-cnc="${mat}|${si}">CNC ${cncName(mat,si)}</a>`}</span></div><svg viewBox="${VB}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${nm}">${g}</svg>`;
   const items=[...num.entries()].sort((a,b)=>a[1]-b[1]);
   $('optList').innerHTML='<h4>Ordre de coupe · '+cncName(mat,si)+'</h4>'+items.map(([it,k])=>{const bb=bbox(it.p.out);return `<div class="li" data-k="${k}"><b>${k}</b><span>${it.p.id}<small>${it.p.name} · ${Math.round(bb.w)} × ${Math.round(bb.h)}${it.rot?' · tourné':''}</small></span></div>`;}).join('');
   const sv=$('sheets'),li=$('optList'),hl=(k,on)=>{const pth=sv.querySelector('path[data-k="'+k+'"]');if(pth){pth.setAttribute('fill-opacity',on?'.95':'.55');pth.setAttribute('stroke-width',on?'7':'2');}const it=li.querySelector('.li[data-k="'+k+'"]');if(it)it.classList.toggle('hl',on);};
@@ -3042,11 +3041,14 @@ function makePdf(){const {jsPDF}=window.jspdf;const d=new jsPDF({orientation:'la
     v.forEach((t,k)=>d.text(t,cols[k],y));y+=4.6;}
   // panneaux
   const r0=P.fr/2+0.05;
-  for(const m of MATS)R.nest[m].sheets.forEach((sh,si)=>{const P=sh.SL?{...PM(m),SL:sh.SL,SW:sh.SW}:PM(m);d.addPage();head(sheetTitle(m,si));const sc=Math.min(270/P.SL,180/P.SW),ox=12,oy=22;
+  for(const m of MATS)R.nest[m].sheets.forEach((sh,si)=>{const P=sh.SL?{...PM(m),SL:sh.SL,SW:sh.SW}:PM(m);d.addPage();head(sheetTitle(m,si));const CH=!!(sh.stock&&sh.stock.virt),sc=CH?Math.min(200/P.SL,140/P.SW):Math.min(270/P.SL,180/P.SW),ox=12,oy=22;
     d.setDrawColor(120);d.setFillColor(243,234,217);d.rect(ox,oy,P.SL*sc,P.SW*sc,'FD');d.setDrawColor(20);d.setLineWidth(0.15);
     for(const it of sh.items){for(const V of [dog(it.p.out,r0,P.dog),...it.p.holes.map(h=>dog(h,r0,P.dog))]){const f=flat(vToSheet(it,V));
         for(let k=0;k<f.length;k++){const a=f[k],b=f[(k+1)%f.length];d.line(ox+a[0]*sc,oy+(P.SW-a[1])*sc,ox+b[0]*sc,oy+(P.SW-b[1])*sc);}}
-      const lb=labelPos(it);d.setFontSize(Math.max(4,Math.min(9,lb.h*sc*2.6)));d.text(it.p.id+' '+grainOf(it),ox+lb.x*sc,oy+(P.SW-lb.y)*sc,{align:'center',baseline:'middle',angle:lb.rot});}});
+      const lb=labelPos(it);d.setFontSize(Math.max(4,Math.min(9,lb.h*sc*2.6)));d.text(it.p.id+' '+grainOf(it),ox+lb.x*sc,oy+(P.SW-lb.y)*sc,{align:'center',baseline:'middle',angle:lb.rot});}
+    if(CH){d.setTextColor(192,57,43);d.setDrawColor(192,57,43);d.setLineWidth(0.6);d.line(ox,oy+P.SW*sc+5,ox+P.SL*sc,oy+P.SW*sc+5);d.line(ox+P.SL*sc+5,oy,ox+P.SL*sc+5,oy+P.SW*sc);
+      d.setFont('helvetica','bold');d.setFontSize(30);d.text('Y '+P.SL,ox+P.SL*sc/2,oy+P.SW*sc+17,{align:'center'});d.text('X '+P.SW,ox+P.SL*sc+9,oy+P.SW*sc/2,{baseline:'middle'});
+      d.setFontSize(12);d.text('ZONE CHUTE - cote 1220 en Y, origine au centre',ox,oy+P.SW*sc+28);d.setFont('helvetica','normal');d.setTextColor(0);d.setDrawColor(20);}});
   // montage
   d.addPage();head('Montage');d.setFontSize(9);y=25;
   for(const [t,l] of montSteps()){if(y>185){d.addPage();head('Montage (suite)');y=25;}d.setFont('helvetica','bold');d.text(t,12,y);y+=6;d.setFont('helvetica','normal');
@@ -3120,5 +3122,5 @@ $('hCnc').onclick=()=>$('bCnc').click();$('hZip').onclick=()=>$('bZip').click();
 </script>
 
 <script src="promo_data.js?v=1"></script>
-<script src="promo.js?v=11"></script>
+<script src="promo.js?v=12"></script>
 </body></html>
