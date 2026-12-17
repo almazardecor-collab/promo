@@ -242,6 +242,25 @@ function cncPropre(txt,opt){
       return Math.hypot(p[0]-c[0],p[1]-c[1])<0.05&&Math.max(...R.map(r=>Math.hypot(r[0]-c[0],r[1]-c[1])))<=Rf+0.25&&zmin(q)<=zmin(o)+1e-6;});});
   return emit(P);}
 let AVERT=[];
+/* REGLE ORDRE POCHES / CHANFREINS / TROUS (17/12/2026) : une operation partielle (poche, lamage, chanfrein, gravure) ne passe jamais
+   APRES une coupe traversante qu'elle touche (traces de fraise D4 qui se chevauchent > 0,5 mm2) ; deux coupes traversantes ne repassent pas au meme endroit (< 0,5 mm). */
+function ordreProfondeur(P){
+  const out={p:0,d:0,det:[]};if(!P.ops.length)return out;const Zf=Math.min(...P.ops.map(zmin)),RF=R_FR,G=8,H=new Map();
+  const segs=o=>{const a=xyOf(o),s=[];for(let i=1;i<a.length;i++)if(Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1])>1e-4)s.push([a[i-1],a[i]]);if(!s.length)s.push([a[0],a[0]]);return s;};
+  const dPS=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let u=l>0?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;u=Math.max(0,Math.min(1,u));return Math.hypot(p[0]-a[0]-u*dx,p[1]-a[1]-u*dy);};
+  const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const dSS=(a,b,c,d)=>{const d1=cr(a,b,c),d2=cr(a,b,d),d3=cr(c,d,a),d4=cr(c,d,b);if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0)))return 0;return Math.min(dPS(a,c,d),dPS(b,c,d),dPS(c,a,b),dPS(d,a,b));};
+  const cells=(s,m)=>{const x0=Math.floor((Math.min(s[0][0],s[1][0])-m)/G),x1=Math.floor((Math.max(s[0][0],s[1][0])+m)/G),y0=Math.floor((Math.min(s[0][1],s[1][1])-m)/G),y1=Math.floor((Math.max(s[0][1],s[1][1])+m)/G),r=[];for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++)r.push(i+','+j);return r;};
+  const proches=(S,lim,k)=>{const r=[];for(const s of S){const vu=new Set();for(const c of cells(s,lim))for(const e of (H.get(c)||[])){if(e.k===k||vu.has(e))continue;vu.add(e);if(dSS(s[0],s[1],e.s[0],e.s[1])<lim)r.push([s,e]);}}return r;};
+  P.ops.forEach((o,k)=>{const S=segs(o),trav=zmin(o)<=Zf+0.1;
+    if(!trav){const pr=proches(S,2*RF,k);if(pr.length){const A=new Set(),B=new Set();for(const [s,e] of pr){A.add(s);B.add(e.s);}const As=[...A],Bs=[...B],K=new Set(),st=0.2;
+        for(const s of As){const x0=Math.min(s[0][0],s[1][0])-RF,x1=Math.max(s[0][0],s[1][0])+RF,y0=Math.min(s[0][1],s[1][1])-RF,y1=Math.max(s[0][1],s[1][1])+RF;
+          for(let x=Math.floor(x0/st);x<=Math.ceil(x1/st);x++)for(let y=Math.floor(y0/st);y<=Math.ceil(y1/st);y++){const kk=x+','+y;if(K.has(kk))continue;const p=[(x+0.5)*st,(y+0.5)*st];
+            if(As.some(a=>dPS(p,a[0],a[1])<=RF)&&Bs.some(b=>dPS(p,b[0],b[1])<=RF))K.add(kk);}}
+        const a=K.size*st*st;if(a>0.5){out.p++;const b=bb(xyOf(o));out.det.push(`operation ${k+1} (Z ${zmin(o).toFixed(1)}, vers X${((b.x0+b.x1)/2).toFixed(0)} Y${((b.y0+b.y1)/2).toFixed(0)}) apres la coupe traversante qu'elle touche (${a.toFixed(1)} mm2)`);}}}
+    else{if(proches(S,0.5,k).length){out.d++;const b=bb(xyOf(o));out.det.push(`coupe traversante ${k+1} (vers X${((b.x0+b.x1)/2).toFixed(0)} Y${((b.y0+b.y1)/2).toFixed(0)}) repasse sur une coupe deja faite`);}
+      for(const s of S)for(const c of cells(s,0)){if(!H.has(c))H.set(c,[]);H.get(c).push({s,k});}}});
+  return out;}
 function cncControle(txt,W,L){
   AVERT=[];const P=parse(txt),err=[];if(!P.ops.length)return['programme vide'];
   const A=Math.min(W||PANNEAU[0],L||PANNEAU[1]),B=Math.max(W||PANNEAU[0],L||PANNEAU[1]);
@@ -265,6 +284,7 @@ function cncControle(txt,W,L){
   if(ret)err.push(ret+' trait(s) recoupé(s) deux fois à la même profondeur');
   const thin=P.ops.filter(o=>{const R=ringOf(o);if(!R)return false;const b=bb(R);return Math.min(b.w,b.h)<1&&Math.max(b.w,b.h)>2;}).length;
   if(thin)err.push(thin+' anneau(x) aplati(s) qui double(nt) une ligne');
+  {const r=ordreProfondeur(P);if(r.p)err.push(r.p+' poche(s) / lamage(s) / chanfrein(s) usine(s) APRES une coupe traversante qu’ils touchent (la fraise revient dans un trou deja coupe) : '+r.det.filter(t=>/^operation/.test(t)).slice(0,3).join(' ; '));if(r.d)err.push(r.d+' coupe(s) traversante(s) qui repasse(nt) au meme endroit : '+r.det.filter(t=>/^coupe/.test(t)).slice(0,3).join(' ; '));}
   const Zf=Math.min(...P.ops.map(zmin));
   const grands=P.ops.filter(o=>{const R=ringOf(o);return R&&zmin(o)<=Zf+1e-6&&area(R)>20000;});
   if(grands.length&&!P.ops.some(hasTabs))AVERT.push('aucune attache sur les pièces');
@@ -276,7 +296,7 @@ function cncValide(nom,txt,W,L,opt){
   const out=cncPropre(txt,opt),e=cncControle(out,W,L);
   if(e.length){const m='⛔ CONTRÔLE CNC — '+nom+' REFUSÉ, aucun fichier ne sort :\n• '+e.join('\n• ');try{if(typeof alert==='function')alert(m);}catch(_){}throw new Error(m);}
   return out;}
-G.cncAvert=()=>AVERT.slice();G.cncPropre=cncPropre;G.cncControle=cncControle;G.cncValide=cncValide;G.CNC_PANNEAU=PANNEAU;
+G.cncAvert=()=>AVERT.slice();G.cncPropre=cncPropre;G.cncControle=cncControle;G.cncOrdre=(t)=>ordreProfondeur(parse(t));G.cncValide=cncValide;G.CNC_PANNEAU=PANNEAU;
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
