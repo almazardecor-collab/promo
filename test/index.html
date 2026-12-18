@@ -18226,11 +18226,11 @@ const mkFJ=(C)=>{
 // Modèle 3 (Omar) : double bombé + jonc doré · Modèle 4 (Ismail, 18/12/2026) : arcs égaux R 42 flèche 22 + jonc Ø 12 sculpté dans la masse, nez à 3 mm, arête du haut cassée R 3
 const FJN=mkFJ({SB:20,BANDES:[[0,50],[62.2,160]],JONC:[56.1,6,12],JB:[62.2,12.2]});
 const FJ6=mkFJ({SB:22,BANDES:[[0,74],[86,160]],JONC:[80,6,9],TOPR:3});
-const FJMOD={'ban-jonc':{fj:FJN,pre:['JP','JT'],titre:'FACES MODELE 3 - DOUBLE BOMBE + JONC DORE',zip:'faces-jonc-dore',def:'placage'},'ban-arcs':{fj:FJ6,pre:['M4P','M4T'],titre:'FACES MODELE 4 - ARCS EGAUX + JONC SCULPTE DORE',zip:'faces-modele4-arcs',def:'placage'},'ban-abstrait':{fj:FJN,static:'/promo/gen/cnc/M5T-300.cnc',nom:'M5T-300.cnc',min:163,titre:'FACES MODELE 5 - BOMBE 14 CM + MOTIF ABSTRAIT GRAVE',zip:'faces-modele5-abstrait',def:'teinte'}};
+const FJMOD={'ban-jonc':{fj:FJN,pre:['JP','JT'],titre:'FACES MODELE 3 - DOUBLE BOMBE + JONC DORE',zip:'faces-jonc-dore',def:'placage'},'ban-arcs':{fj:FJ6,pre:['M4P','M4T'],titre:'FACES MODELE 4 - ARCS EGAUX + JONC SCULPTE DORE',zip:'faces-modele4-arcs',def:'placage'},'ban-abstrait':{fj:FJN,static:'/promo/gen/cnc/M5T-300.cnc',nom:'M5T-300.cnc',min:163,titre:'FACES MODELE 5 - BOMBE 13 CM + MOTIF ABSTRAIT GRAVE',zip:'faces-modele5-abstrait',def:'teinte'}};
 async function fjnZip(W,f,code,say,fin,ban){const M=FJMOD[ban]||FJMOD['ban-jonc'],FJ=M.fj;
   if(M.static){const P=FJ.plan(f.faces||[]),R=FJ.passages(P),z=new W.JSZip();say('Faces modèle 5 : programme sur 300 cm…');
     const rs=await fetch(M.static);if(!rs.ok)throw new Error('Programme de faces introuvable : '+M.static);z.file(M.nom,await rs.text());const tot=M.min*R.length;
-    z.file('_LISEZMOI_FACES.txt',[M.titre+' - '+code,'Barres bois massif 14 x 3 cm, fil en longueur, longueur brute = cote + 1 cm par bout.',
+    z.file('_LISEZMOI_FACES.txt',[M.titre+' - '+code,'Barres bois massif 13 x 3 cm, fil en longueur, longueur brute = cote + 1 cm par bout.',
       'UN SEUL PROGRAMME POUR TOUTES LES BARRES, sur 300 cm (machine multi-tetes : toutes les barres du salon a la fois). Motif abstrait continu : couper les barres a la cote apres usinage.',
       'Origine : X0 = milieu de la largeur des barres, Y0 = bout des barres (butee), Z0 = dessus des barres. Fraise boule D6, passes en travers (X) tous les 0,6 mm le long de Y, entree douce hors du bois.',
       M.nom+'  face TEINTEE  -  ~'+Math.floor(M.min/60)+' h '+String(M.min%60).padStart(2,'0')+' par passage de 300 cm','',
