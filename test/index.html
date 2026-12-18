@@ -17937,10 +17937,10 @@ const mkFJ=(C)=>{
         `<text x="${y0+p.Lb/2}" y="${y+60}" font-size="44" font-weight="700" text-anchor="middle" fill="#3b230d">${tag}</text><text x="${y0+p.Lb/2}" y="${y+W+60}" font-size="40" text-anchor="middle">${cm(p.Lb)}</text><text x="${y0}" y="${y-50}" font-size="38" fill="#c0392b" text-anchor="middle">${cm(y0)}</text>`);});});
     o.push('</svg>');return o.join('');}
   return {prog,plan,croquis,passages,lines,trace,prof,W,E,SB,JONC,BANDES,MRG,LMAX,PAS_FIN};};
-// Modèle 5 (Omar) : double bombé + jonc doré · Modèle 6 (Ismail, 18/12/2026) : arcs égaux R 42 flèche 22 + jonc Ø 12 sculpté dans la masse, nez à 3 mm, arête du haut cassée R 3
+// Modèle 3 (Omar) : double bombé + jonc doré · Modèle 4 (Ismail, 18/12/2026) : arcs égaux R 42 flèche 22 + jonc Ø 12 sculpté dans la masse, nez à 3 mm, arête du haut cassée R 3
 const FJN=mkFJ({SB:20,BANDES:[[0,50],[62.2,160]],JONC:[56.1,6,12],JB:[62.2,12.2]});
 const FJ6=mkFJ({SB:22,BANDES:[[0,74],[86,160]],JONC:[80,6,9],TOPR:3});
-const FJMOD={'ban-jonc':{fj:FJN,pre:['JP','JT'],titre:'FACES MODELE 5 - DOUBLE BOMBE + JONC DORE',zip:'faces-jonc-dore',def:'placage'},'ban-arcs':{fj:FJ6,pre:['M6P','M6T'],titre:'FACES MODELE 6 - ARCS EGAUX + JONC SCULPTE DORE',zip:'faces-modele6-arcs',def:'teinte'}};
+const FJMOD={'ban-jonc':{fj:FJN,pre:['JP','JT'],titre:'FACES MODELE 3 - DOUBLE BOMBE + JONC DORE',zip:'faces-jonc-dore',def:'placage'},'ban-arcs':{fj:FJ6,pre:['M4P','M4T'],titre:'FACES MODELE 4 - ARCS EGAUX + JONC SCULPTE DORE',zip:'faces-modele4-arcs',def:'teinte'}};
 async function fjnZip(W,f,code,say,fin,ban){const M=FJMOD[ban]||FJMOD['ban-jonc'],FJ=M.fj;fin=fin==='teinte'||fin==='placage'?fin:M.def;const P=FJ.plan(f.faces||[]),R=FJ.passages(P),z=new W.JSZip(),L=[];
   say('Faces jonc doré : programme sur 300 cm…');await new Promise(r=>setTimeout(r,20));
   const nm=(fin==='teinte'?M.pre[1]:M.pre[0])+'-300.cnc',r=FJ.prog(fin);z.file(nm,r.txt);const tot=r.min*R.length;
