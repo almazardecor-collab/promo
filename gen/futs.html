@@ -9128,11 +9128,22 @@ const SCHEMA = [
   ["sb_flare","Cone haut : evasement (1 = droit, 1,5 = trompette)",1.0,"float"],["sb_nband","Cone haut : bandes de peau (facettes)",1,"int"],
   ["sb_verre","Verre pose (sinon miroir colle)",false,"bool"],["sb_dome","Arrondi en haut du cone bas : hauteur (mm, 0 = sans)",0.0,"float"],
   ["sb_kanx","Joints de peau sur les anneaux",false,"bool"],
-  ["ch_pxy","Chanfrein 3D : pas maxi en largeur (mm)",3.2,"float"],["ch_pz","Chanfrein 3D : pas maxi en profondeur (mm)",1.5,"float"]]],
+  ["ch_pxy","Chanfrein 3D : pas maxi en largeur (mm)",1.5,"float"],["ch_pz","Chanfrein 3D : pas maxi en profondeur (mm)",1.0,"float"],
+["entretoises","Structure : petites nervures (entretoises a tenons) entre les cerces au lieu des montants + cerces chanfreinees en escalier",false,"bool"],
+["n_entretoises","Entretoises : nombre par etage",4,"int"],
+["cerces_chanf","Cerces chanfreinees en escalier (aussi avec les montants d'une seule piece)",false,"bool"],
+["n_montants","Montants : nombre (0 = automatique)",0,"int"],
+["ch_pz_cerce","Cerces : hauteur des marches du chanfrein (mm)",5,"float"],
+["attaches","Attaches (ponts) sur le contour de chaque piece - sinon les petites pieces sautent",true,"bool"],["att_h","Attaches : hauteur (mm)",2.0,"float"],["att_l","Attaches : longueur du pont au centre de fraise (mm)",10.0,"float"],
+["tout_cp15","Structure en contreplaque CP 15 (au lieu de MDF) : nom de matiere",false,"bool"],
+["peau_anneaux","Peau en anneaux fermes : joints horizontaux au milieu des cerces, un seul joint vertical derriere une entretoise",false,"bool"],
+["sb_npeau_b","Peau cone haut en anneaux : nombre de pieces par bande (du bas), ex. 1,2","1,2","text"],
+["mixte_cp15","Matiere mixte : pieces visibles (plateau, socle, support, bague) en CP 15, structure en MDF 15",false,"bool"],
+["cp15_L","CP 15 : longueur de plaque (mm)",2440,"float"],["cp15_W","CP 15 : largeur de plaque (mm)",1220,"float"]]],
  ["t2","Table cone + cou (T3 / S3)",[
   ["t2","Cone + cou cylindrique + plateau (T3 / S3)",false,"bool"],["t2_dcou","Cou : diametre fini (mm)",240.0,"float"],
   ["t2_hcou","Cou : hauteur visible (mm)",180.0,"float"],["t2_dpl","Plateau : diametre (mm)",1200.0,"float"],
-  ["t2_nc","Plateau : nombre de couches CP (C1 plein + anneaux)",4,"int"],["t2_lan","Plateau : largeur des anneaux (mm)",100.0,"float"],
+  ["t2_nc","Plateau : nombre de couches CP (C1 plein + anneaux)",4,"int"],["t2_lan","Plateau : largeur des anneaux (mm)",100.0,"float"],["t2_narc","Plateau : anneaux coupes en arcs (0 = auto : 4 arcs si plateau > 1000 mm)",0,"int"],
   ["t2_npeau","Peau du cou : nombre de secteurs",2,"int"],["t2_dfix","Disque de fixation : debord autour du cou (mm)",90.0,"float"],
   ["t2_nvis","Plateau : nombre de vis M6 / inserts",6,"int"],["t2_mplein","Montants pleins (encoche dans la cerce)",false,"bool"],
   ["t2_cerce","Cerces : bois garde derriere les montants (mm)",25.0,"float"]]],
@@ -9286,11 +9297,16 @@ class Piece{constructor(rep,desig,matiere,ep,grain,contours,percages,famille,inf
  tourner(deg){if(!deg)return;const a=deg*Math.PI/180,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a)),R=([x,y])=>[x*c-y*s,x*s+y*c];
   const cs=this.contours.map(cc=>cc.map(R)),ps=this.percages.map(([x,y,...k])=>[...R([x,y]),...k]),[x0,y0,x1,y1]=bbox(cs.flat());
   this.contours=cs.map(cc=>translate(cc,-x0,-y0));this.percages=ps.map(([x,y,...k])=>[x-x0,y-y0,...k]);this.L=x1-x0;this.H=y1-y0;this.rot=deg;
+  if(this.paliers)this.paliers=this.paliers.map(pl=>Object.assign({},pl,{c:translate(pl.c.map(R),-x0,-y0)}));
   if(deg%180)this.grain=this.grain==="H"?"V":this.grain==="V"?"H":this.grain;}
  place(x,y){this.x=x;this.y=y;}
  contours_places(){return this.contours.map(c=>translate(c,this.x,this.y));}
  percages_places(){return this.percages.map(([x,y,...k])=>[x+this.x,y+this.y,...k]);}}
 
+/* piece BRUTE (modele hors generateur, ex. pied a facettes) : contours tels quels + paliers d'escalier (polygones a une profondeur donnee) */
+function pieceBrute(o){const tous=o.contours.flat(),bb=bbox(tous),q=new Piece(o.rep,o.desig,o.mat,o.ep,o.grain||"H",o.contours,o.percages||[],o.famille,o.info||"");
+ if(o.paliers&&o.paliers.length)q.paliers=o.paliers.map(pl=>({z:pl.z,offs:pl.offs||[0],c:translate(pl.c,-bb[0],-bb[1])}));
+ if(o.ep<8)q.rotLibre=true;return q;}
 class Modele{
  constructor(p){this.p=normalise(p);if(this.p.sablier)this._prepS();else if(this.p.t2)this._prepT();this.p.jeu_outil=2*Math.max(0,this.p.jeu_cote)+0.2;/* fente coupee = ep + 2 x jeu ; +0,2 compense le decalage +0,1 des vecteurs CNC */this.alertes=[];this._calc();}
  _calc(){const p=this.p;
@@ -9350,7 +9366,7 @@ class Modele{
     if(hes>H-3*e)err(`Epaulement a ${f0(hes)} mm : trop pres du haut (${f0(H)} mm), laissez au moins ${f0(3*e)} mm au-dessus.`);
     if(hes<3*e)err(`Epaulement a ${f0(hes)} mm : trop pres du bas.`);
     const rt=this.ov?Math.min(...this.semi(H)):this.r_cone(H),ri=rt-Math.max(p.ep_coque,p.ep_coque+ret);
-    if(ri<30)err(`Retrait de l'epaulement ${f0(ret)} mm trop grand : il ne reste que ${f0(ri)} mm de rayon au centre de l'etage haut (maxi ${f0(rt-p.ep_coque-30)} mm).`);
+    if(ri<20)err(`Retrait de l'epaulement ${f0(ret)} mm trop grand : il ne reste que ${f0(ri)} mm de rayon au centre de l'etage haut (maxi ${f0(rt-p.ep_coque-20)} mm).`);
     if(ret<0&&p.ep_coque+ret-p.ep_cp<20)err(`Retrait negatif ${f0(ret)} mm trop grand pour une structure de ${f0(p.ep_coque)} mm : le montant ne passerait plus d'une piece (mini ${f0(-(p.ep_coque-p.ep_cp-20))} mm).`);
     if(ret<-p.ep_coque)this.alertes.push(`Retrait negatif ${f0(ret)} mm : l'etage haut deborde de plus que l'epaisseur de structure (porte-a-faux).`);}
    
@@ -9565,7 +9581,10 @@ class Modele{
    const u=[Math.cos(th),Math.sin(th)],v=[-Math.sin(th),Math.cos(th)];
    pc.pts3d=pts.map(([x,z])=>[x*u[0]-e/2*v[0],x*u[1]-e/2*v[1],z]);pc.vec3d=[v[0],v[1],0];pc.ep3d=e;pieces.push(pc);}
   return pieces;}
- construire(){if(this.sab)return this.construireS();if(this.t2)return this.construireT();if(this.ov)return this.construireO();return this.construireC();}
+ construire(){const pl=this.sab?this.construireS():this.t2?this.construireT():this.ov?this.construireO():this.construireC();
+  /* tout en CP 15 : le panneau de structure est du contreplaque (nom de matiere sur les etiquettes, nomenclatures et plans) */
+  if(this.p.tout_cp15)for(const x of pl)for(const q of x.pieces)if(/^(MDF|Panneau)/.test(q.matiere)&&q.ep>=12)q.matiere=`CP ${g(q.ep)}`;
+  return pl;}
  construireO(){const p=this.p,cp=p.ep_cp,n_sect=p.n_pieces;if(n_sect<2)err("Le fut doit compter au moins 2 pieces.");
   if(this.grilleTot)return this._construireGrille(p.n_lames>0?this.secteurs_lames(p.n_lames,p.larg_lisere):[]);
   const sp=2*Math.PI/n_sect,sects=[];for(let i=0;i<n_sect;i++)sects.push([i*sp,(i+1)*sp]);
@@ -9640,12 +9659,12 @@ class Modele{
   const ajM=(c,th,front,sg)=>{for(const m of mont)if(adist(m.c,c)<1.5*t/Rz(zm,c,0))return;mont.push({c,th,front,sg});};
   if(nl){sl.forEach(([a,b])=>{const dA=t/Rz(zm,a,-w/2),dB=t/Rz(zm,b,-w/2);ajM(a+dA/2,a,1,1);ajM(b-dB/2,b,1,-1);
     const larg=(b-a)*Rz(zm,(a+b)/2,-w/2),nm=Math.max(0,Math.round(larg/pasM)-1);for(let k=1;k<=nm;k++){const th=a+(b-a)*k/(nm+1);ajM(th,th,0);}});}
-  else{const per=2*Math.PI*Rz(zm,0,0),m0=Math.max(np,Math.round(per/pasM)),m=np*Math.ceil(m0/np);for(let i=0;i<m;i++){const th=2*Math.PI*i/m;ajM(th,th,0);}}
+  else{const per=2*Math.PI*Rz(zm,0,0),m0=Math.max(np,Math.round(per/pasM)),m=(+p.n_montants>=3)?Math.round(+p.n_montants):np*Math.ceil(m0/np);for(let i=0;i<m;i++){const th=2*Math.PI*i/m;ajM(th,th,0);}}
   mont.sort((u,v)=>N2(u.c)-N2(v.c));
   /* montants du fut haut : repartis regulierement (multiple du nombre de peaux), sans se toucher en haut */
   const montH=[];let jointsH=[];
   if(he){const zmH=(he+H)/2,dmH=ret+(cp+ec)/2,per=2*Math.PI*Math.max(20,Rz(zmH,0,dmH)),phi=nl?(sl[0][0]+sl[0][1])/2:0;
-   let n=np*Math.ceil(Math.max(np,Math.round(per/pasM))/np);
+   let n=(+p.n_montants>=3)?Math.round(+p.n_montants):np*Math.ceil(Math.max(np,Math.round(per/pasM))/np);
    const ok=n=>(2*Math.PI/n)*Rz(H-e,0,ec+ret)>=t+jeu+10;
    while(n>np&&!ok(n))n-=np;
    if(!ok(n))this.alertes.push(`Fut haut : montants tres serres en haut (rayon interieur ${f0(Rz(H-e,0,ec+ret))} mm). Reduisez le retrait ou la profondeur de structure.`);
@@ -9669,21 +9688,36 @@ class Modele{
   const noms=he?{PB:["S-PB","Plateau bas du fut bas"],EP:["S-EP","Plateau haut du fut bas"],EB:["S-EB","Plateau bas du fut haut"],PH:["S-PH","Plateau haut du fut haut"]}
    :{PB:["S-PB","Plateau bas du fut"],PH:["S-PH","Plateau haut du fut"],LH:["S-LH","Cerce haut des lames"]};
   let nCE=0,nCH=0;
-  niv.forEach((nv,i)=>{const z0=nv.z0,z1=z0+e,zc=z0+e/2,enc=!plaque(nv),MM=MZ(nv);
+  /* ENTRETOISES : petites nervures a tenons entre les cerces (au lieu des montants), cerces chanfreinees en escalier */
+  const ENT=!!p.entretoises,nE=Math.max(3,Math.round(+p.n_entretoises||np)),angE=ENT?Array.from({length:nE},(_,k)=>N2(2*Math.PI*k/nE)):[];
+  const angN=nv=>nl?MZ(nv).filter(m=>!m.front).map(m=>m.c):angE;
+  const bandL=nv=>{const zc=nv.z0+e/2;return Math.min(...angN(nv).map(c=>Rz(zc,c,dOut(zc,c))-Rz(zc,c,dIn(zc))));};
+  const rmL=(nv,c)=>{const zc=nv.z0+e/2;return (Rz(zc,c,dIn(zc))+Rz(zc,c,dOut(zc,c)))/2;};
+  const bandMin=ENT?Math.min(...niv.map(bandL)):0,LtE=ENT?Math.max(10,Math.min(40,bandMin-(bandMin<40?12:20))):0,fenteE=t+jeu,teE=e/2-0.5;
+  const mortE=(r,ang,l)=>{const Rd=2.15,w=l+jeu,hh=fenteE,c=[[-w/2,-hh/2],[w/2,-hh/2],[w/2,hh/2],[-w/2,hh/2]],o=[];
+   for(let k=0;k<4;k++){const [cx,cy]=c[k],sx=Math.sign(cx),sy=Math.sign(cy),Px=cx-sx*Rd/Math.SQRT2,Py=cy-sy*Rd/Math.SQRT2,tc=Math.atan2(sy,sx);
+    for(let q=0;q<=8;q++){const tt=tc-Math.PI/2+Math.PI*q/8;o.push([Px+Rd*Math.cos(tt),Py+Rd*Math.sin(tt)]);}}
+   const ca=Math.cos(ang),sa=Math.sin(ang);return o.map(([x,y])=>{x+=r;return [x*ca-y*sa,x*sa+y*ca];});};
+  if(ENT&&bandMin-LtE<10)this.alertes.push(`Entretoises : bande de structure trop etroite pour des tenons (bande ${f1(bandMin)} mm).`);
+  niv.forEach((nv,i)=>{const z0=nv.z0,z1=z0+e,zc=z0+e/2,MM0=MZ(nv),MM=ENT?(nl?MM0.filter(m=>m.front):[]):MM0,enc=!plaque(nv)&&MM.length>0;
    const ev=[];if(nl&&zc<h)sl.forEach(([a,b])=>ev.push([a,"la"],[b,"lb"]));
    const dnF=m=>(t+jeu)/2/Rz(zc,m.c,dOut(zc,m.c)/2);
    if(enc)MM.forEach((m,k)=>{const dn=dnF(m);ev.push([m.c-dn,"na",k],[m.c+dn,"nb",k]);});
    const pts=ev.map(([x,k,i2])=>[N2(x),k,i2]).sort((u,v)=>u[0]-v[0]);
    let lame=nl&&zc<h&&inLame(1e-7),cran=-1;
    if(enc)MM.forEach((m,k)=>{if(adist(m.c,0)<dnF(m))cran=k;});
-   pts.push([2*Math.PI,"fin"]);let cur=0;const out=[];
-   for(const [x,k,i2] of pts){if(x>cur+1e-9){const d=cran>=0?dmidN(nv,MM[cran]):(nl&&zc<h?(lame?-w:cp):retZ(zc)+cp);out.push(...C(z1,d,cur,x));cur=x;}
+   pts.push([2*Math.PI,"fin"]);let cur=0;const out=[],outT=[];
+   const dN=retZ(zc)+cp,rBc=ov?0:Rz(z0,0,dN),rTc=ov?0:Rz(z1,0,dN),chC=(ENT||!!p.cerces_chanf)&&!ov&&!(nl&&zc<h)&&rBc-rTc>0.3;
+   for(const [x,k,i2] of pts){if(x>cur+1e-9){const d=cran>=0?dmidN(nv,MM[cran]):(nl&&zc<h?(lame?-w:cp):retZ(zc)+cp);out.push(...C((chC&&cran<0)?z0:z1,d,cur,x));outT.push(...C(z1,d,cur,x));cur=x;}
     if(k==="la")lame=true;else if(k==="lb")lame=false;else if(k==="na")cran=i2;else if(k==="nb")cran=-1;}
    /* S-EP : trou au nu interieur du fut haut -> S-EB porte sur toute sa bande */
    const ext=sans_doublons(out),trou=C(z0,nv.type==="EP"?Math.max(ec,ec+ret):dIn(zc)+dCe(nv),0,2*Math.PI).slice(0,-1);
    const [rep,desig]=noms[nv.type]||(nv.type==="CH"?[`S-CH${++nCH}`,`Cerce ${nCH} du fut haut`]:[`S-CE${++nCE}`,he?`Cerce ${nCE} du fut bas`:`Cerce ${nCE}`]);
-   const pc=new Piece(rep,desig,mat,e,"H",[ext,trou],null,rep,enc?`${MM.length} encoches mi-bois`:(nl&&zc<h?`entailles de ${f0(w+cp)} mm aux liseres`:nv.type==="EB"?`retrait ${f0(ret)} mm - vissé sur S-EP`:""));
-   pc.anneau3d={ext,int:trou,z:z0,ep:e};pieces.push(pc);nv.rep=rep;nv.ang=MM.map(m=>m.c);nv.hd=nv.type==="EP"?Math.max(ec,ec+ret):dIn(zc)+dCe(nv);
+   const mortsN=ENT?angN(nv).map(c=>mortE(rmL(nv,c),c,LtE)):[];
+   const pc=new Piece(rep,desig,mat,e,"H",[ext,trou,...mortsN],null,rep,[enc?`${MM.length} encoches mi-bois${ENT?" (lattes de front)":""}`:"",(nl&&zc<h)?`entailles de ${f0(w+cp)} mm aux liseres`:nv.type==="EB"?`retrait ${f0(ret)} mm - vissé sur S-EP`:"",ENT?`${mortsN.length} mortaises d'entretoises`:""].filter(Boolean).join(" - ")+(chC?` - chant chanfreine en escalier (R${f0(rBc)} dessous -> R${f0(rTc)} dessus) : marches EN HAUT au montage`:""));
+   pc.anneau3d={ext:chC?sans_doublons(outT):ext,int:trou,z:z0,ep:e};
+   if(chC){pc.chanf={pts:[[0,rTc],[e,rBc]],rF:rBc,parTrou:true,pz:+p.ch_pz_cerce||5,pxy:99};pc.faces3d=revol3d([[rTc,z1],[rTc,z0],[rBc,z0]],96);pc.dalleEtFaces=true;pc.chCerce=true;}
+   pieces.push(pc);nv.rep=rep;nv.ang=ENT?angN(nv):MM.map(m=>m.c);nv.hd=nv.type==="EP"?Math.max(ec,ec+ret):dIn(zc)+dCe(nv);
    infos.push(ov?["S",i,zc,Rz(zc,0,dIn(zc)),Rz(zc,0,dOut(zc,0)),Rz(zc,Math.PI/2,dIn(zc)),Rz(zc,Math.PI/2,dOut(zc,Math.PI/2))]:["S",i,zc,Rz(zc,0,dIn(zc)),Rz(zc,0,dOut(zc,0))]);});
   {let col=1e9;for(const nv of niv){if(plaque(nv))continue;const zc=nv.z0+e/2;for(const m of MZ(nv))col=Math.min(col,Rz(nv.z0+e,m.c,dmidN(nv,m))-Rz(nv.z0,m.c,dIn(zc)+dCe(nv)));}
    if(col<7)this.alertes.push(`Cerces : il ne reste que ${f1(col)} mm de bois au fond des encoches (mini 7 mm). Mettez la profondeur de structure a ${f0(Math.ceil(ec+(7-col)/0.4))} mm au moins.`);}
@@ -9700,8 +9734,17 @@ class Modele{
    const pc=new Piece(rep,desig,mat,e,"H",[redresse(pts,zA)],null,fam,`${ceN.length} encoche(s) mi-bois`);
    if(m.front){pc.pts3d=to3d(pts,m.th,0);pc.vec3d=[-Math.sin(m.th)*m.sg,Math.cos(m.th)*m.sg,0];}else{pc.pts3d=to3d(pts,m.c,-t/2);pc.vec3d=[-Math.sin(m.c),Math.cos(m.c),0];}
    pc.ep3d=t;pieces.push(pc);};
-  mont.forEach((m,k)=>{const typ=m.front?"F":(nl&&inLame(m.c))?"ML":"M";posM(m,`S-${typ}${k+1}`,m.front?"Latte de front (montant)":"Montant"+(he?" du fut bas":""),ov?`S-${typ}${k+1}`:`S-${typ}`);});
-  montH.forEach((m,k)=>posM(m,`S-MH${k+1}`,"Montant du fut haut",ov?`S-MH${k+1}`:"S-MH"));
+  if(!ENT){mont.forEach((m,k)=>{const typ=m.front?"F":(nl&&inLame(m.c))?"ML":"M";posM(m,`S-${typ}${k+1}`,m.front?"Latte de front (montant)":"Montant"+(he?" du fut bas":""),ov?`S-${typ}${k+1}`:`S-${typ}`);});
+  montH.forEach((m,k)=>posM(m,`S-MH${k+1}`,"Montant du fut haut",ov?`S-MH${k+1}`:"S-MH"));}
+  else{/* lames : les lattes de front (joues des lames) restent d'une piece sur toute la hauteur, a mi-bois dans les cerces */
+   mont.forEach((m,k)=>{if(m.front)posM(m,`S-F${k+1}`,"Latte de front (montant)",ov?`S-F${k+1}`:"S-F");});
+   /* entretoises : une par angle et par intervalle entre 2 niveaux d'un meme fut ; tenons dans les mortaises traversantes des cerces */
+   const L=[...niv].sort((a,b)=>a.z0-b.z0);let ig=0;
+   for(let i=0;i+1<L.length;i++){const A=L[i],B=L[i+1];if(haut(A)!==haut(B))continue;const zA=A.z0+e,zB=B.z0;if(zB-zA<10)continue;ig++;
+    angN(A).forEach((c,k)=>{const ri=z=>Rz(z,c,dIn(z)),ro=z=>Rz(z,c,dOut(z,c)),rA=rmL(A,c),rB=rmL(B,c),l=LtE/2;
+     const pts=[[ri(zA),zA],[rA-l,zA],[rA-l,zA-teE],[rA+l,zA-teE],[rA+l,zA],[ro(zA),zA],[ro(zB),zB],[rB+l,zB],[rB+l,zB+teE],[rB-l,zB+teE],[rB-l,zB],[ri(zB),zB]];
+     const NH=haut(A)?"S-NH":"S-N",rep=`${NH}${ig}-${k+1}`,pc=new Piece(rep,`Entretoise etage ${ig}${haut(A)?" (fut haut)":""}`,mat,e,"H",[pts],null,ov?rep:`${NH}${ig}`,`tenons ${f0(LtE)} x ${f1(teE)} mm haut et bas`);
+     pc.pts3d=to3d(pts,c,-t/2);pc.vec3d=[-Math.sin(c),Math.cos(c),0];pc.ep3d=t;pieces.push(pc);});}}
   /* controle : aucune zone de montant plus etroite que 12 mm */
   if(typeof ClipperLib!=="undefined"){const fr=[];for(const pc of pieces){if(!/^S-/.test(pc.rep)||pc.contours.length!==1)continue;
     const Sc=100,co=new ClipperLib.ClipperOffset(),sol=new ClipperLib.Paths();co.AddPaths(pc.contours.map(c=>c.map(([x,y])=>({X:Math.round(x*Sc),Y:Math.round(y*Sc)}))),ClipperLib.JoinType.jtMiter,ClipperLib.EndType.etClosedPolygon);
@@ -9714,7 +9757,7 @@ class Modele{
    for(const th of angT)if(Rz(Lh[i].z0,th,Lh[i].hd)-jc<Rz(Lh[j].z0,th,Lh[j].hd)+o2+1)return false;}return true;};
   let tabs=false;if(p.croix_active&&!(p.t2&&p.t2_mplein))for(let o2=ovC;o2>=6-1e-9;o2-=1)if(passeC(o2)){ovC=o2;tabs=true;break;}
   if(p.croix_active&&!tabs&&!(p.t2&&p.t2_mplein)&&niv.some(n=>/^(CE|LH|CH)$/.test(n.type)))this.alertes.push("Fut trop droit : les appuis de la croix ne laissent pas passer les cerces ; cales S-CA a utiliser.");
-  this._grille={niv,Hs:H,Rz,dIn,tabs,ovC,he,ret,ec,angles:[...mont,...montH].map(m=>m.c),e,sup};
+  this._grille={niv,Hs:H,Rz,dIn,tabs,ovC,he,ret,ec,angles:(p.entretoises&&!nl)?Array.from({length:Math.max(3,Math.round(+p.n_entretoises||np))},(_,k)=>2*Math.PI*k/Math.max(3,Math.round(+p.n_entretoises||np))):[...mont,...montH].map(m=>m.c),e,sup};
   if(sup){const sc=0.5,ext=this.plC(this.d_plateau).map(([x,y])=>[x*sc,y*sc]),rT=th=>Rz(H,th,0),perc=[];
    /* assemblage boulonne : inserts M8 (trous D12) dans le plateau, trous de passage D9 dans le support, vis M8 par en dessous */
    const pip=(P,x,y)=>{let c=false;for(let a=0,b=P.length-1;a<P.length;b=a++){const [xa,ya]=P[a],[xb,yb]=P[b];if((ya>y)!==(yb>y)&&x<(xb-xa)*(y-ya)/(yb-ya)+xa)c=!c;}return c;};
@@ -9756,9 +9799,15 @@ class Modele{
     pc.pts3d=[[px-tx,py-ty,z0],[px+tx,py+ty,z0],[px+tx,py+ty,z1],[px-tx,py-ty,z1]];pc.vec3d=[-nx,-ny,0];pc.ep3d=e;pieces.push(pc);});}
   /* peaux du fut (hors lames) */
   const sect=J=>J.map((a,i)=>[a,i+1<J.length?J[i+1]:J[0]+2*Math.PI]);let peaux=[];
-  if(he){if(!nl)peaux=peaux.concat(this._peauxO("CB",0,he,()=>0,sect(joints),"EXT",`CP ${g(cp)}`,cp,"V"));
-   peaux=peaux.concat(this._peauxO("CH",he,H,()=>ret,sect(jointsH),"EXT",`CP ${g(cp)}`,cp,"V"));}
-  else{const zbas=nl?h:0;if(zbas<H-1e-6)peaux=peaux.concat(this._peauxO(nl?"CH":"C",zbas,H,()=>0,sect(joints),"EXT",`CP ${g(cp)}`,cp,"V"));}
+  const AN=!!p.peau_anneaux,zJ=(za,zb)=>[za,...niv.filter(nv=>/^(CE|CH|LH)$/.test(nv.type)).map(nv=>nv.z0+e/2).filter(z=>z>za+e&&z<zb-e).sort((a,b)=>a-b),zb];
+  const PA=(pre,za,zb,dref,J)=>{if(!AN)return this._peauxO(pre,za,zb,dref,sect(J),"EXT",`CP ${g(cp)}`,cp,"V");
+   const jA=(ENT&&!nl&&angE.length>1)?angE[1]:J[0],Z=zJ(za,zb),out=[];
+   for(let k=0;k+1<Z.length;k++){const q=this._peauxO(pre,Z[k],Z[k+1],dref,[[jA,jA+2*Math.PI]],"EXT",`CP ${g(cp)}`,cp,"V")[0];
+    q.rep=q.famille=`${pre}${k+1}-PEAU-EXT`;q.desig=`Peau anneau ${k+1}/${Z.length-1} (du bas)`;q.info=`anneau ferme, de ${f0(Z[k])} a ${f0(Z[k+1])} mm - joints horizontaux au milieu des cerces - joint vertical derriere une entretoise`;q.rotLibre=true;out.push(q);}
+   return out;};
+  if(he){if(!nl)peaux=peaux.concat(PA("CB",0,he,()=>0,joints));
+   peaux=peaux.concat(PA("CH",he,H,()=>ret,jointsH));}
+  else{const zbas=nl?h:0;if(zbas<H-1e-6)peaux=peaux.concat(PA(nl?"CH":"C",zbas,H,()=>0,joints));}
   return [pieces,infos,peaux];}
  _lamesGrille(sects){/* zone des lames en UNE couche : plateaux bas/haut + cerces intermediaires (anneaux entailles aux liseres) + montants et lattes de front ; peaux CP clouees (lames + liseres) */
   const p=this.p,ov=this.ov,e=p.ep_panneau,cp=p.ep_cp,w=p.ep_lame-cp,h=p.h_lame,jeu=p.jeu_outil,t=e,mat=`MDF ${g(e)}`,ec=p.ep_coque,band=ec+w;
@@ -9802,7 +9851,10 @@ class Modele{
   return [pieces,infos];}
  _construireGrille(sl){const p=this.p,cp=p.ep_cp;
   const [pcs,infos,peaux]=this._structure(sl);this.infos_nerv=infos;this.infos_lames=[];let peaux_lames=[];
-  if(sl.length){const h=Math.min(p.h_lame,this._grille?this._grille.Hs:this.H);peaux_lames=this._peauxO("L",0,h,()=>-p.ep_lame,sl,"EXT",`CP ${g(cp)}`,cp,"V");
+  if(sl.length){const h=Math.min(p.h_lame,this._grille?this._grille.Hs:this.H);
+   if(p.peau_anneaux&&this._grille){const e=this._grille.e,Z=[0,...this._grille.niv.filter(nv=>/^(CE|LH)$/.test(nv.type)).map(nv=>nv.z0+e/2).filter(z=>z>e&&z<h-e).sort((a,b)=>a-b),h];
+    for(let k=0;k+1<Z.length;k++)this._peauxO("L",Z[k],Z[k+1],()=>-p.ep_lame,sl,"EXT",`CP ${g(cp)}`,cp,"V").forEach((q,j)=>{q.rep=q.famille=`L${j+1}-PEAU-EXT-A${k+1}`;q.desig=`Peau de lame ${j+1} - bande ${k+1}/${Z.length-1} (du bas)`;q.info=`de ${f0(Z[k])} a ${f0(Z[k+1])} mm - joints horizontaux au milieu des cerces`;q.rotLibre=true;peaux_lames.push(q);});}
+   else peaux_lames=this._peauxO("L",0,h,()=>-p.ep_lame,sl,"EXT",`CP ${g(cp)}`,cp,"V");
    const lis=sl.map(([a,b],j)=>[b,j+1<sl.length?sl[j+1][0]:sl[0][0]+2*Math.PI]);peaux_lames=peaux_lames.concat(this._peauxO("L",0,h,()=>0,lis,"LIS",`CP ${g(cp)}`,cp,"V"));}
   return this._finir(pcs,peaux,[],peaux_lames);}
  _finir(carc_cone,peaux_cone,carc_lames,peaux_lames){const p=this.p,cp=p.ep_cp;
@@ -9928,8 +9980,15 @@ Modele.prototype.construireT=function(){const p=this.p,T=this.t2,e=T.e,cp=p.ep_c
  /* ---- plateau : C1 plein (inserts M6 dessous) + anneaux ---- */
  const c1=new Piece("P-C1","Plateau C1 plein (dessus)",CP15,e,"-",[cer(R)],visF.map(([x,y])=>[x,y,4,11]),"P-C1",`${nF} trous D8 borgnes prof. 11 (inserts M6) - COUPER C1 FACE DESSOUS EN HAUT - face dessus a plaquer`);
  c1.anneau3d={ext:cer(R),int:null,z:zC1,ep:e};c1.cat3d="plateau";c1.gravure="";plat.push(c1);
- for(let j=2;j<=nc;j++){const q=new Piece(`P-C${j}`,`Plateau C${j} anneau`,CP15,e,"-",[cer(R),cer(ri)],[],"P-CA",`anneau largeur ${f0(R-ri)} - coller sous ${j===2?"C1":"C"+(j-1)}`);
-  q.anneau3d={ext:cer(R),int:cer(ri),z:zC1-(j-1)*e,ep:e};q.cat3d="plateau";q.gravure="";plat.push(q);}
+ const narc=Math.round(+p.t2_narc||0)>0?Math.max(1,Math.min(8,Math.round(+p.t2_narc))):(2*R>1000?4:1);
+ for(let j=2;j<=nc;j++){
+  if(narc<=1){const q=new Piece(`P-C${j}`,`Plateau C${j} anneau`,CP15,e,"-",[cer(R),cer(ri)],[],"P-CA",`anneau largeur ${f0(R-ri)} - coller sous ${j===2?"C1":"C"+(j-1)}`);
+   q.anneau3d={ext:cer(R),int:cer(ri),z:zC1-(j-1)*e,ep:e};q.cat3d="plateau";q.gravure="";plat.push(q);continue;}
+  /* anneau coupe en narc arcs ; joints decales d'une demi-portion d'une couche a l'autre (comme des briques) */
+  const da=2*Math.PI/narc,dec=(j%2)*da/2;
+  for(let k=0;k<narc;k++){const a0=dec+k*da,a1=a0+da,sect=arc(R,a0,a1,0,0,2.0,6.0).concat(arc(ri,a0,a1,0,0,2.0,6.0).slice().reverse());
+   const q=new Piece(`P-C${j}-${k+1}`,`Plateau C${j} arc ${k+1}/${narc}`,CP15,e,"-",[sect],[],"P-CA",`arc d'anneau largeur ${f0(R-ri)} - coller sous ${j===2?"C1":"C"+(j-1)} - joints decales de ${f0(180/narc)} deg par rapport a la couche voisine`);
+   q.anneau3d={ext:sect,int:null,z:zC1-(j-1)*e,ep:e};q.cat3d="plateau";q.gravure="";plat.push(q);}}
  const u=v=>g(v).replace(".","_");
  plans.push({nom:"Cou",fichier:`CNC_cou_CP${u(e)}.dxf`,pieces:cou});
  plans.push({nom:"Plateau",fichier:`CNC_plateau_CP${u(e)}.dxf`,pieces:plat});
@@ -9945,7 +10004,7 @@ Modele.prototype._prepS=function(){const p=this.p,e=p.ep_panneau,n=Math.round(p.
  const hs=p.socle_actif?(p.socle_ep_anneau>0?p.socle_ep_fond+2*p.socle_ep_anneau:p.socle_ep_fond):0;/* socle sous le cone bas, compris dans la hauteur totale */
  const nbg=Math.max(1,Math.round(p.sb_nbag||1)),hd=Math.max(0,Math.round((+p.sb_dome||0)/e))*e,hb=p.sb_H-p.sb_mir-nbg*e-n*e-hs-hd;
  if(hb<150)err(`Sablier : il reste ${f0(hb)} mm pour le cone bas (hauteur totale trop petite ou trop de couches au cone haut).`);
- if(p.sb_d0<=p.d_haut-1&&!((+p.sb_flare||1)>1&&p.sb_d0>=p.sb_dbag-1))this.alertes_pre=[`Sablier : le bas du cone haut (Ø${f0(p.sb_d0)}) est plus petit que le haut du cone bas (Ø${f0(p.d_haut)}).`];
+ if(p.sb_d0<=p.d_haut-1&&!(p.sb_d0>=p.sb_dbag-1&&((+p.sb_flare||1)>1||(+p.sb_nbag||1)>1)))this.alertes_pre=[`Sablier : le bas du cone haut (Ø${f0(p.sb_d0)}) est plus petit que le haut du cone bas (Ø${f0(p.d_haut)}).`];
  Object.assign(p,{hauteur:hb,n_lames:0,h_epaulement:0,pl_ep1:0,pl_ep2:0,pl_ep3:0,pl_ep4:0,pl_de1:0,ovale:false,carre:false,oeuf:false,deux_futs:false,fut_suit:false,lame_grille:true,ep_verre:0,ep_croix:e,symbole:""});
  this.sab={n,e,hb,nbg,hd,hs};};
 Modele.prototype._geoS=function(){const p=this.p,S=this.sab,e=S.e,n=S.n,cp=p.ep_cp;
@@ -9954,7 +10013,7 @@ Modele.prototype._geoS=function(){const p=this.p,S=this.sab,e=S.e,n=S.n,cp=p.ep_
  const k=(R-r0)/(z1-zb);if(!(k>0.05))err("Sablier : le plateau doit etre plus large que le bas du cone haut.");
  const pf=Math.max(1,+p.sb_flare||1),nb=Math.max(1,Math.round(p.sb_nband||1));
  const anxG=[...new Set(String(p.sb_anx||"").split(/[^0-9]+/).map(Number).filter(j=>j>=2&&j<=n-2))].sort((a,b)=>a-b);
- const tK=p.sb_kanx&&pf>1?[0,...anxG.map(j=>(zb+(j-1)*e+e/2-zb)/(z1-zb)).filter(t=>t>0.02&&t<0.98),1]:[...Array(nb+1)].map((_,j)=>j/nb);
+ const tK=p.sb_kanx&&(pf>1||p.peau_anneaux)?[0,...anxG.map(j=>(zb+(j-1)*e+e/2-zb)/(z1-zb)).filter(t=>t>0.02&&t<0.98),1]:[...Array(nb+1)].map((_,j)=>j/nb);
  const kn=tK.map(t=>[zb+(z1-zb)*t,r0+(R-r0)*Math.pow(t,pf)]);/* noeuds (z,r) du profil exterieur */
  const NK=kn.length-1,seg=z=>{let j=0;while(j<NK-1&&z>kn[j+1][0])j++;return j;},kS=j=>(kn[j+1][1]-kn[j][1])/(kn[j+1][0]-kn[j][0]);
  for(let j=0;j<NK;j++)if(!(kS(j)>0.05))err("Sablier : cone haut trop raide en bas (facette presque verticale), baissez l'evasement.");
@@ -9982,7 +10041,7 @@ Modele.prototype.construireS=function(){const p=this.p,G=this._geoS(),{e,n,cp,zb
  /* fixation : tiges filetees M8 (ecrous a griffes dans H-D) a travers bague, arrondi, cone bas et socle, ecrous dans des lamages sous le socle */
  const sph=plans.flatMap(pl=>pl.pieces).find(q=>q.rep==="S-PH"),rS=sph?sph.L0/2:p.d_haut/2-cp,rSi=sph&&sph.contours[1]?(bbox(sph.contours[1])[2]-bbox(sph.contours[1])[0])/2:0;
  const croixBas=!!p.croix_active,rbg0=(p.sb_dbag-2*(+p.sb_rbag||0))/2,a0=(croixBas||p.sb_demi)?Math.PI/8:Math.PI/4,
-  rv=croixBas?Math.min(0.75*rSi,rSi-14,rbg0-13):rbg0-13,nT=Math.max(2,Math.min(4,Math.round(+p.sb_ntige||3))),
+  rvS=!croixBas&&sph&&(rbg0-13)>rS-12,rv=croixBas?Math.min(0.75*rSi,rSi-14,rbg0-13):rvS?Math.max(rSi+10,Math.min((rSi+rS)/2,rS-14,Math.min(...plans.flatMap(pl=>pl.pieces).filter(q=>/^S-CE\d*$/.test(q.rep)&&q.contours[1]).map(q=>(bbox(q.contours[1])[2]-bbox(q.contours[1])[0])/2),1e9)-12)):rbg0-13,nT=Math.max(2,Math.min(4,Math.round(+p.sb_ntige||3))),
   pas0=(croixBas||p.sb_demi)?Math.PI/4:Math.PI/2,angT=[];
  /* tiges : reparties au mieux sur le tour, chacune au milieu entre deux bras de croix / demi-nervures */
  for(let i=0;i<nT;i++){const t=a0+2*Math.PI*i/nT,k=Math.round((t-a0)/pas0);let a=a0+k*pas0;while(angT.some(b=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))<1e-6))a+=pas0;angT.push(a);}
@@ -9990,7 +10049,7 @@ Modele.prototype.construireS=function(){const p=this.p,G=this._geoS(),{e,n,cp,zb
  /* tiges filetees M8 : ecrou a griffes dans H-D, traversent bague, arrondi, S-PH, cerces, S-PB et socle ; ecrou + rondelle dans un lamage sous le socle */
  if(rv*Math.sin(a0)-(e+p.jeu_outil)/2<11)this.alertes.push(`Sablier : tiges filetees trop pres des bras de la croix (${f0(rv*Math.sin(a0)-(e+p.jeu_outil)/2)} mm, mini 11) : agrandir la bague.`);
  if(croixBas&&rSi<30)this.alertes.push("Sablier : trou de S-PH trop petit pour passer les tiges M8 entre les bras de la croix.");
- const rgB=(p.sb_dbag-2*(+p.sb_rbag||0))/2,rT0=rSi>0?(rSi+rS)/2:rS*0.6,rT=Math.min(rT0,rgB-12),tour=(rT>=Math.max(rSi,0)+8)?(p.sb_demi?[22.5,112.5,247.5]:[45,135,315]).map(a=>pol(rT,a*Math.PI/180)):[];
+ const rgB=(p.sb_dbag-2*(+p.sb_rbag||0))/2,rT0=rSi>0?(rSi+rS)/2:rS*0.6,rT=Math.min(rT0,rgB-12),tour=(!rvS&&rT>=Math.max(rSi,0)+8)?(p.sb_demi?[22.5,112.5,247.5]:[45,135,315]).map(a=>pol(rT,a*Math.PI/180)):[];
  if(!tour.length)this.alertes_t="Bague trop petite pour les tourillons : centrage par les tiges M8.";
  /* dome (arrondi en haut du cone bas) : couches CP chanfreinees CNC entre S-PH et la bague */
  const domeP=[],hdm=this.sab.hd,zD=this.sab.hb;
@@ -10015,8 +10074,9 @@ Modele.prototype.construireS=function(){const p=this.p,G=this._geoS(),{e,n,cp,zb
   for(let k=0;k<4;k++){const [cx,cy]=c[k],sx=Math.sign(cx),sy=Math.sign(cy),Px=cx-sx*R/Math.SQRT2,Py=cy-sy*R/Math.SQRT2,tc=Math.atan2(sy,sx);
    for(let i=0;i<=8;i++){const t=tc-Math.PI/2+Math.PI*i/8;out.push([Px+R*Math.cos(t),Py+R*Math.sin(t)]);}}
   const ca=Math.cos(ang),sa=Math.sin(ang);return out.map(([x,y])=>{x+=r;return [x*ca-y*sa,x*sa+y*ca];});};
- const angC=[0,1,2,3].map(i=>i*Math.PI/2),angD=p.sb_demi?[0,1,2,3].map(i=>Math.PI/4+i*Math.PI/2):[];
- const mortB=[...angC.map(a=>mort(TB.x,a,TB.l)),...angD.map(a=>mort(DB.x,a,DB.l))],mortT=[...angC.map(a=>mort(TT.x,a,TT.l)),...angD.map(a=>mort(DT.x,a,DT.l))];
+ const angC=[0,1,2,3].map(i=>i*Math.PI/2),angD=p.sb_demi?[0,1,2,3].map(i=>Math.PI/4+i*Math.PI/2):[],demiTB=DB.l>=10;
+ /* tenon bas des demi-nervures : seulement s'il fait 10 mm au moins (sinon la mortaise est plus etroite que la fraise) - la demi-nervure est alors collee a plat sur H-D */
+ const mortB=[...angC.map(a=>mort(TB.x,a,TB.l)),...(demiTB?angD.map(a=>mort(DB.x,a,DB.l)):[])],mortT=[...angC.map(a=>mort(TT.x,a,TT.l)),...angD.map(a=>mort(DT.x,a,DT.l))];
  if(p.sb_bmir>0&&Math.max(TT.x+TT.l/2,p.sb_demi?DT.x+DT.l/2:0)>p.sb_dpl/2-p.sb_bmir-10)this.alertes.push("Sablier : des mortaises du plateau depassent sous le bord bois (hors du miroir).");
  const rings=[];let rPrev=rI(zb+e);
  const mkCouche=(rep,desig,j,ri,info,ex=[])=>{const za=zb+(j-1)*e,pr=profilCouche(G,za),rF=Math.max(...pr.map(v=>v[1])),cont=[cer(rF)];if(ri>0.5)cont.push(cer(ri));cont.push(...ex);
@@ -10047,17 +10107,18 @@ Modele.prototype.construireS=function(){const p=this.p,G=this._geoS(),{e,n,cp,zb
  G.polyNA=[[-rc,z0],...tB(-TB.x,TB.l),...tB(TB.x,TB.l),...droite,...tT(TT.x,TT.l),[fente/2,zp],[fente/2,zm],[-fente/2,zm],[-fente/2,zp],...tT(-TT.x,TT.l),...gauche];mkN("H-NA","Croix etagee A (fente en haut)",0,G.polyNA,`fente ${f1(fente)} x ${f0(hc/2)} en haut - 4 tenons - marches sous chaque anneau`);
  mkN("H-NB","Croix etagee B (fente en bas)",Math.PI/2,[[-rc,z0],...tB(-TB.x,TB.l),[-fente/2,z0],[-fente/2,zm],[fente/2,zm],[fente/2,z0],...tB(TB.x,TB.l),...droite,...tT(TT.x,TT.l),...tT(-TT.x,TT.l),...gauche],`fente ${f1(fente)} x ${f0(hc/2)} en bas - 4 tenons - marches sous chaque anneau`);
  if(p.sb_demi){const rd=Math.max(p.sb_rdemi,fente);if(rd>=rc-20)this.alertes.push("Sablier : demi-nervures trop courtes sur le disque bas.");
-  for(let i=0;i<4;i++)mkN(`H-ND${i+1}`,"Demi-nervure etagee (x4)",Math.PI/4+i*Math.PI/2,[[rd,z0],...tB(DB.x,DB.l),...droite,...tT(DT.x,DT.l),[rd,zp]],"tenons dans H-D et le plateau");}
+  for(let i=0;i<4;i++)mkN(`H-ND${i+1}`,"Demi-nervure etagee (x4)",Math.PI/4+i*Math.PI/2,[[rd,z0],...(demiTB?tB(DB.x,DB.l):[]),...droite,...tT(DT.x,DT.l),[rd,zp]],demiTB?"tenons dans H-D et le plateau":"tenon dans le plateau, pied colle a plat sur H-D");}
  /* peaux CP du cone haut : secteurs developpes (joints sur les bras de la croix) + bandes de chant */
- const np=Math.max(2,Math.round(p.sb_npeau)),KN=G.kn,NB=KN.length-1;
- for(let b=0;b<NB;b++){const [zA,rA]=KN[b],[zB,rBb]=KN[b+1],kb=(rBb-rA)/(zB-zA),s=kb/Math.sqrt(1+kb*kb),rho1=rA/s,rho2=rBb/s,th=2*Math.PI/np*s;
-  for(let i=0;i<np;i++){const rep=NB>1?`PH${b+1}${String.fromCharCode(65+i)}`:`PH${i+1}`,c=[...arc(rho2,0,th),...arc(rho1,th,0)];
+ const np0=Math.max(2,Math.round(p.sb_npeau)),KN=G.kn,NB=KN.length-1,ANh=!!p.peau_anneaux,npB=String(p.sb_npeau_b||"1,2").split(/[^0-9]+/).map(Number).filter(v=>v>=1);
+ for(let b=0;b<NB;b++){const np=ANh?(npB[Math.min(b,npB.length-1)]||1):np0;const [zA,rA]=KN[b],[zB,rBb]=KN[b+1],kb=(rBb-rA)/(zB-zA),s=kb/Math.sqrt(1+kb*kb),rho1=rA/s,rho2=rBb/s,th=2*Math.PI/np*s;
+  for(let i=0;i<np;i++){const rep=ANh?(np>1?`PH${b+1}${String.fromCharCode(65+i)}`:`PH${b+1}`):NB>1?`PH${b+1}${String.fromCharCode(65+i)}`:`PH${i+1}`,c=[...arc(rho2,0,th),...arc(rho1,th,0)];
    const q=new Piece(rep,NB>1?`Peau cone haut bande ${b+1}/${NB} - ${i+1}/${np}`:`Peau cone haut ${i+1}/${np} (fil dans la pente)`,`CP ${g(cp)}`,cp,"V",[c],[],NB>1?`PH${b+1}`:"PH",NB>1?`bande ${b+1} (du bas) - plaquer a plat puis coller, joints sur les bras de la croix, joints de bande decales`:`plaquer a plat puis coller, joints sur les bras de la croix`);
+   if(ANh){q.rotLibre=true;q.desig=np>1?`Peau cone haut anneau ${b+1}/${NB} - moitie ${i+1}/${np}`:`Peau cone haut anneau ${b+1}/${NB} (ferme)`;q.famille=np>1?`PH${b+1}`:rep;q.info=`anneau ${b+1} (du bas) - joints horizontaux au milieu des anneaux, joints verticaux sur les bras de la croix`;}
    q.gravure="";const dec=NB>1&&b%2?Math.PI/np:0,a0=2*Math.PI*i/np+dec,a1=a0+2*Math.PI/np,f=[],ns=24;
    for(let j=0;j<ns;j++){const t0=a0+(a1-a0)*j/ns,t1=a0+(a1-a0)*(j+1)/ns,P=(r,z,t)=>[r*Math.cos(t),r*Math.sin(t),z];f.push([P(rA,zA,t0),P(rBb,zB,t0),P(rBb,zB,t1),P(rA,zA,t1)]);
     if(b===NB-1&&p.sb_pc)f.push([P(R,z1,t0),P(R,zT,t0),P(R,zT,t1),P(R,z1,t1)]);}
    q.faces3d=f;q.cat3d="peau";peaux.push(q);}}
- const lc=Math.PI*2*R/np+2;if(p.sb_pc)for(let i=0;i<np;i++){const q=new Piece(`PC${i+1}`,`Bande de chant ${i+1}/${np}`,`CP ${g(cp)}`,cp,"H",[[[0,0],[lc,0],[lc,p.sb_chant],[0,p.sb_chant]]],[],"PC","cintree sur le chant du plateau");q.gravure="";peaux.push(q);}
+ const lc=Math.PI*2*R/np0+2;if(p.sb_pc)for(let i=0;i<np0;i++){const q=new Piece(`PC${i+1}`,`Bande de chant ${i+1}/${np0}`,`CP ${g(cp)}`,cp,"H",[[[0,0],[lc,0],[lc,p.sb_chant],[0,p.sb_chant]]],[],"PC","cintree sur le chant du plateau");q.gravure="";peaux.push(q);}
  const u=v=>g(v).replace(".","_");
  /* passages des tiges filetees dans le cone bas et le socle */
  {const pip=(P,x,y)=>{let c=false;for(let a=0,b=P.length-1;a<P.length;b=a++){const [xa,ya]=P[a],[xb,yb]=P[b];if((ya>y)!==(yb>y)&&x<(xb-xa)*(y-ya)/(yb-ya)+xa)c=!c;}return c;},
@@ -10082,13 +10143,18 @@ Modele.prototype.construireS=function(){const p=this.p,G=this._geoS(),{e,n,cp,zb
 /* ---- chanfreins 3D (meme fraise D4, avant la decoupe) : cercles concentriques espaces du pas en largeur,
    chacun descendu a la profondeur ou la pente passe sous le bord interieur de la fraise (escalier en surepaisseur, jamais dans la pente) ---- */
 function chanfreinsCNC(pn,p,RO){const out=[];let longueur=0;
- for(const q of pn){if(!q.chanf)continue;const pts=q.chanf.pts,rF=q.chanf.rF,cx=q.x+q.L/2,cy=q.y+q.H/2,D=pts[pts.length-1][0];
+ for(const q of pn){
+  if(q.paliers){for(const pl of q.paliers){const base=translate(pl.c,q.x,q.y),np=Math.max(1,Math.ceil(pl.z/8-1e-9));
+    for(const of of (pl.offs||[0]))for(const t of decaler(base,RO+of)){if(t.length<3)continue;const path=horaire(t);path.push(path[0]);
+     for(let k=1;k<=np;k++){out.push({type:"B",c:path,q,z:pl.z*k/np,poly:base});let lg=0;for(let i=1;i<path.length;i++)lg+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);longueur+=lg;}}}
+   continue;}
+  if(!q.chanf)continue;const pts=q.chanf.pts,rF=q.chanf.rF,bT=(q.chanf.parTrou&&q.contours[1])?bbox(q.contours[1]):null,cx=q.x+(bT?(bT[0]+bT[2])/2:q.L/2),cy=q.y+(bT?(bT[1]+bT[3])/2:q.H/2),D=pts[pts.length-1][0];
   const dAt=r=>{if(r<=pts[0][1])return 0;for(let i=1;i<pts.length;i++)if(r<=pts[i][1]+1e-9){const [da,ra]=pts[i-1],[db,rb]=pts[i];return da+(db-da)*(r-ra)/((rb-ra)||1);}return D;};
   let pente=0;for(let i=1;i<pts.length;i++)pente=Math.max(pente,(pts[i][1]-pts[i-1][1])/((pts[i][0]-pts[i-1][0])||1e-9));
-  const sxy=Math.max(0.3,Math.min(p.ch_pxy,p.ch_pz*pente)),rb0=pts[0][1];
-  let prem=true;for(let re=rF-sxy;re>rb0+0.05;re-=sxy){const d=dAt(re);if(d<0.05)break;const rc=re+RO,np=(prem||sxy>2)?Math.max(1,Math.ceil(d/8-1e-9)):1,nseg=Math.max(48,Math.ceil(2*Math.PI*rc/Math.sqrt(8*rc*0.05)));
+  const sxy=Math.max(0.3,Math.min(q.chanf.pxy||p.ch_pxy,(q.chanf.pz||p.ch_pz)*pente)),rb0=pts[0][1];
+  for(let re=rF-sxy;re>rb0+0.05;re-=sxy){const d=dAt(re);if(d<0.05)break;const rc=re+RO,np=Math.max(1,Math.ceil(d/8-1e-9)),nseg=Math.max(48,Math.ceil(2*Math.PI*rc/Math.sqrt(8*rc*0.05)));
    const path=[];for(let i=0;i<=nseg;i++){const a=-2*Math.PI*i/nseg;path.push([cx+rc*Math.cos(a),cy+rc*Math.sin(a)]);}
-   for(let k=1;k<=np;k++){out.push({type:"B",c:path,q,z:d*k/np,re,lie:!(prem&&k===1)});longueur+=2*Math.PI*rc;}prem=false;}}
+   for(let k=1;k<=np;k++){out.push({type:"B",c:path,q,z:d*k/np,re});longueur+=2*Math.PI*rc;}}}
  return {travaux:out,longueur};}
 
 
@@ -10417,10 +10483,14 @@ function ecrire_pdf(mod,plans){const p=mod.p,pdf=new MiniPDF();if(mod.t2){const 
    let [a,b]=P(WW/2,-100);texte(pg,a,b-30,`X ${f0(WW)}`,30,C,"c");
    [a,b]=P(-110,LL/2);texte(pg,a,b-12,`Y ${f0(LL)}`,30,C,"r");
    [a,b]=P(WW/2,LL);texte(pg,a,b+6,"ZONE CHUTE",12,C,"c");}v.poly([[WW/2-30,LL/2],[WW/2+30,LL/2]],{close:false,stroke:"#c0392b",w:0.5});v.poly([[WW/2,LL/2-30],[WW/2,LL/2+30]],{close:false,stroke:"#c0392b",w:0.5});
-  const ord=(l.ordres&&l.ordres[idx])||pn;
-  for(const q of pn){q.contours_places().forEach((c,ci)=>v.poly(c,{fill:ci?"#ffffff":"#eaf2f8",stroke:"#1b4f72",w:0.4}));
-   for(const [x,y,r] of q.percages_places())v.circle(x,y,Math.max(r,4),{stroke:"#c0392b",w:0.4});
-   v.text(q.x+q.L/2,q.y+q.H/2,`${ord.indexOf(q)+1}. ${q.rep}`,4.5,"#222222","c");}});
+  const ord=(l.ordres&&l.ordres[idx])||pn,arts=articlesLot(mod.lots);
+  /* une couleur par article ; les grandes pieces d'abord, pour que les pieces logees restent visibles */
+  for(const q of [...pn].sort((a,b)=>b.L*b.H-a.L*a.H)){q.contours_places().forEach((c,ci)=>v.poly(c,{fill:ci?"#ffffff":couleurArticle(arts,q),stroke:"#1f2a2e",w:0.4}));
+   for(const [x,y,r] of q.percages_places())v.circle(x,y,Math.max(r,4),{stroke:"#c0392b",w:0.4});}
+  for(const q of pn)v.text(q.x+q.L/2,q.y+q.H/2,`${ord.indexOf(q)+1}. ${q.rep}`,4.5,"#111111","c");
+  /* legende : articles presents sur ce panneau */
+  {const ici=arts.filter(a=>pn.some(q=>articleDe(q)===a));let lx=24;for(const a of ici){const n=pn.filter(q=>articleDe(q)===a).length,t=`${nomArticle(a)} (${n})`;
+    rect(pg,lx,8,10,8,{fill:COUL_ART[arts.indexOf(a)%COUL_ART.length],stroke:"#1f2a2e",lw:0.4});texte(pg,lx+13,10,t,7,"#111111");lx+=13+larg_helv(t,7)+12;}}});
  return pdf.build();}
 
 /* ===================== NOTICE DE MONTAGE + ETIQUETTES ===================== */
@@ -10516,7 +10586,9 @@ function ecrire_notice(mod,plans,params,projet){
    o=>RX.peauC.test(o.rep)&&/^C[BHM]?1-/.test(o.rep)?"on":(new RegExp("^"+etages.map(e=>e+"1-").join("|^"))).test(o.rep)?"fait":null,/^C[BHM]?-PEAU/);
  /* 3 - assemblage des secteurs */
  if(GT){const EPx=mod.etages.length>1,G=mod._grille||{},TB=!!G.tabs,SUP=!!G.sup,nCH=piecesDe(plans,q=>/^S-CH/.test(q.rep)).length;
-  const reB=/^S-(PB|CE|EP|LH|F|ML|M(?!H)|CA(?!H))|^CROIX/,reH=/^S-(EB|CH|MH|PH|CAH|SP)/;
+  const reB=/^S-(PB|CE|EP|LH|F|ML|M(?!H)|N(?!H)|CA(?!H))|^CROIX/,reH=/^S-(EB|CH|MH|NH|PH|CAH|SP)/;
+  const ENTn=!!p.entretoises,ANn=!!p.peau_anneaux;
+  const entTxt=(ce,pl)=>`Monter étage par étage, de bas en haut : coller les entretoises ${ce==="S-CH"?"S-NH":"S-N"} (tenons) debout dans les mortaises du niveau posé, puis descendre la cerce ${ce} suivante sur leurs tenons du haut - cerces chanfreinées : marches EN HAUT. Finir par ${pl}.`;
   const croixTxt=pb=>aCroix?[`Emboîter CROIX-A (fente en haut) dans CROIX-B (fente en bas) à mi-bois et la dresser au centre, dans le trou de ${pb}.`]:[];
   const cerTxt=(ce,ca)=>TB?`Descendre les cerces ${ce} par le haut autour de la croix : chacune se pose toute seule sur les appuis de la croix, à sa hauteur exacte, encoches vers l'extérieur et alignées. Les appuis de la croix remplacent les cales.`
    :`Cales ${ca} (en rouge) : 3 planchettes de 60 mm par niveau, coupées à la hauteur exacte. Dresser les 3 cales ${ca}1 debout à 120°, au milieu de la bande ; poser la 1re cerce ${ce} dessus, encoches vers l'extérieur ; puis les cales ${ca}2, la cerce suivante, etc.`;
@@ -10525,23 +10597,26 @@ function ecrire_notice(mod,plans,params,projet){
   const num=L=>L.map((t,k)=>/^[#-]/.test(t)?t:`${k+1}. ${t}`);
   if(EPx){
    S("Monter le fût bas (avec les lames)",`Fût bas : 0 à ${f0(p.h_epaulement)} mm${aLames?` - ${p.n_lames} lames de la même hauteur, liseré ${f0(p.larg_lisere)} mm`:""}`,[
-    "#Fût bas",...num(["Poser le plateau bas S-PB à plat, face gravée dessous.",...croixTxt("S-PB"),cerTxt("S-CE","S-CA"),
-    `Pousser les montants${aLames?" (S-ML, et les lattes de front S-F au bord des lames)":" S-M"} de l'EXTÉRIEUR vers le centre : leurs encoches s'emboîtent dans toutes les cerces en même temps.`,
-    "Descendre le plateau S-EP par le haut, puis coller et clouer tous les montants sur les plateaux et les cerces."+(TB?"":" Retirer les cales.")]),
-    "#Contrôle","- Aplomb des montants, cerces de niveau, encoches alignées."],
+    "#Fût bas",...num(["Poser le plateau bas S-PB à plat"+(ENTn?".":"."),...croixTxt("S-PB"),
+    ...(ENTn?[entTxt("S-CE","S-EP"),...(aLames?["Pousser les lattes de front S-F (au bord des lames) de l'EXTÉRIEUR vers le centre : leurs encoches s'emboîtent dans toutes les cerces."]:[]),"Coller et clouer : chaque tenon dans sa mortaise, entretoises d'aplomb."]
+    :[cerTxt("S-CE","S-CA"),`Pousser les montants${aLames?" (S-ML, et les lattes de front S-F au bord des lames)":" S-M"} de l'EXTÉRIEUR vers le centre : leurs encoches s'emboîtent dans toutes les cerces en même temps.`,
+    "Descendre le plateau S-EP par le haut, puis coller et clouer tous les montants sur les plateaux et les cerces."+(TB?"":" Retirer les cales.")])]),
+    "#Contrôle",ENTn?"- Entretoises d'aplomb, cerces de niveau, marches des chanfreins en haut.":"- Aplomb des montants, cerces de niveau, encoches alignées."],
     st(reB),reB);
    S("Monter le fût haut sur le fût bas",`Fût haut : ${f0(p.h_epaulement)} à ${f0(p.hauteur)} mm - retrait ${f0(p.retrait_haut)} mm`,[
     "#Fût haut",...num(["Descendre S-EB autour de la croix, le centrer sur S-EP (même retrait tout autour), coller et visser dans S-EP.",
-    nCH?cerTxt("S-CH","S-CAH"):"Pas de cerce intermédiaire : les montants vont directement de S-EB à S-PH.",
+    ...(ENTn?[entTxt("S-CH","le plateau haut S-PH"),"Coller et clouer."]
+    :[nCH?cerTxt("S-CH","S-CAH"):"Pas de cerce intermédiaire : les montants vont directement de S-EB à S-PH.",
     "Pousser les montants S-MH de l'EXTÉRIEUR vers le centre (ou les dresser sur S-EB s'il n'y a pas de cerce).",
-    "Descendre le plateau haut S-PH, coller et clouer.",...supTxt]),
-    "#Contrôle","- Fût haut bien centré : même retrait tout autour. Montants d'aplomb."],
+    "Descendre le plateau haut S-PH, coller et clouer."]),...supTxt]),
+    "#Contrôle",ENTn?"- Fût haut bien centré : même retrait tout autour. Entretoises d'aplomb.":"- Fût haut bien centré : même retrait tout autour. Montants d'aplomb."],
     st(reH,reB),reH);}
-  else S("Monter la structure du fût (cerces + montants)",`Cerces + montants${aLames?` - ${p.n_lames} lames, liseré ${f0(p.larg_lisere)} mm`:""}`,[
-   "#Structure",...num(["Poser le plateau bas S-PB à plat, face gravée dessous.",...croixTxt("S-PB"),cerTxt("S-CE","S-CA"),
-   `Pousser les montants${aLames?" (S-ML, lattes de front S-F au bord des lames)":" S-M"} de l'EXTÉRIEUR vers le centre : leurs encoches s'emboîtent dans toutes les cerces en même temps.`,
-   "Descendre le plateau haut S-PH, coller et clouer tous les montants."+(TB?"":" Retirer les cales."),...supTxt]),
-   "#Contrôle","- Aplomb des montants, cerces de niveau, encoches alignées."],
+  else S(ENTn?"Monter la structure du fût (cerces + entretoises)":"Monter la structure du fût (cerces + montants)",`Cerces + ${ENTn?"entretoises":"montants"}${aLames?` - ${p.n_lames} lames, liseré ${f0(p.larg_lisere)} mm`:""}`,[
+   "#Structure",...num(["Poser le plateau bas S-PB à plat"+(ENTn?".":"."),...croixTxt("S-PB"),
+   ...(ENTn?[entTxt("S-CE","le plateau haut S-PH"),"Coller et clouer : chaque tenon dans sa mortaise, entretoises d'aplomb."]
+   :[cerTxt("S-CE","S-CA"),`Pousser les montants${aLames?" (S-ML, lattes de front S-F au bord des lames)":" S-M"} de l'EXTÉRIEUR vers le centre : leurs encoches s'emboîtent dans toutes les cerces en même temps.`,
+   "Descendre le plateau haut S-PH, coller et clouer tous les montants."+(TB?"":" Retirer les cales.")]),...supTxt]),
+   "#Contrôle",ENTn?"- Entretoises d'aplomb, cerces de niveau, marches des chanfreins en haut.":"- Aplomb des montants, cerces de niveau, encoches alignées."],
    o=>(RX.struct.test(o.rep)||RX.croix.test(o.rep))?(/^S-CA/.test(o.rep)?"cale":"on"):null,/^S-|^CROIX/);}
  else S(deux?"Assembler les secteurs et les étages":"Assembler les secteurs",`Coque complète : ${np} secteurs${deux?" x 2 étages":""}`,[
    "#Assemblage",
@@ -10554,9 +10629,11 @@ function ecrire_notice(mod,plans,params,projet){
  /* 4 - lames */
  if(GT)S("Clouer les peaux",`Peaux CP ${g(p.ep_cp)} - fil vertical (V) - collées et clouées`,[
    "#Peaux",
-   ...(aLames?[`1. Lames : peau Lx-PEAU-EXT sur les lattes de front, les montants et les cerces, du bas au haut des lames.`,
+   ...(aLames?[p.peau_anneaux?"1. Lames : bandes Lx-PEAU-EXT-A1, A2, A3 (du bas vers le haut) sur les lattes de front et les cerces ; les joints horizontaux tombent au milieu des cerces."
+     :`1. Lames : peau Lx-PEAU-EXT sur les lattes de front, les montants et les cerces, du bas au haut des lames.`,
     "2. Lisérés : bande Lx-PEAU-LIS au fond de chaque liséré, sur les entailles des cerces."]:[]),
-   `${aLames?"3":"1"}. Fût : peaux ${mod.etages.length>1?"de chaque étage ":""}(Cx-PEAU-EXT) ; chaque joint tombe sur un montant.`,
+   p.peau_anneaux?`${aLames?"3":"1"}. Fût : anneaux Cx-PEAU-EXT du BAS vers le HAUT (1, 2, 3...). Chaque anneau fait le tour complet : le rouler autour du fût, joints horizontaux au milieu des cerces, UN seul joint vertical, derrière une entretoise. Colle PU sur les marches des cerces, pointer dans les cerces.`
+   :`${aLames?"3":"1"}. Fût : peaux ${mod.etages.length>1?"de chaque étage ":""}(Cx-PEAU-EXT) ; chaque joint tombe sur un montant.`,
    `${aLames?"4":"2"}. Affleurer les chants des peaux.`,
    "- Pas de coque en double : les peaux sont clouées directement sur la structure."],
    o=>(RX.peauL.test(o.rep)||RX.peauC.test(o.rep))?"on":RX.struct.test(o.rep)?"fait":null,/^L\d*-PEAU|^C[BHM]?-PEAU|^C-PEAU/);
@@ -10579,13 +10656,13 @@ function ecrire_notice(mod,plans,params,projet){
  /* 6 - socle */
  if(aSocle)S("Coller le socle et poser le fût",`Socle ${mod.socle.length===1?"une couche "+g(p.socle_ep_fond)+" mm":mod.socle.length+" couches"} - contremarche ${f0(p.contremarche)} mm (gravure ${grav(RX.socle)})`,mod.socle.length===1?[
    "#Socle",
-   `1. Poser le disque SO-C1 (${g(p.socle_ep_fond)} mm) à plat, face gravée dessous.`,
+   `1. Poser le disque SO-C1 (${g(p.socle_ep_fond)} mm) à plat.`,
    "2. Tracer au crayon le cercle de pose de la coque (retrait "+f0(p.contremarche)+" mm).",
    "#Pose du fût",
    `3. Poser le fût sur le socle : la coque vient sur le tracé, avec ${f0(p.contremarche)} mm de retrait tout autour.`,
    "4. Coller / visser le socle sous la coque."]:[
    "#Collage du socle",
-   `1. Poser le fond plein SO-C3 (${g(p.socle_ep_fond)} mm) à plat, face gravée dessous.`,
+   `1. Poser le fond plein SO-C3 (${g(p.socle_ep_fond)} mm) à plat.`,
    `2. Coller dessus les anneaux SO-C2 puis SO-C1 (${g(p.socle_ep_anneau)} mm), bien concentriques. Serrer.`,
    "#Pose du fût",
    `3. Poser le fût sur le socle : la coque vient au droit de l'anneau, avec ${f0(p.contremarche)} mm de retrait tout autour.`,
@@ -10608,7 +10685,7 @@ function ecrire_notice(mod,plans,params,projet){
  texte(pg,28,510,mod.t2?`Cône Ø ${cmS(p.d_bas)} > Ø ${cmS(p.d_haut)} cm  |  cou Ø ${cmS(p.t2_dcou)}  |  plateau Ø ${cmS(p.t2_dpl)} x ${cmS(mod.infoT.nc*mod.infoT.e)}`:mod.sab?`Cône bas Ø ${cmS(p.d_bas)} > Ø ${cmS(p.d_haut)} cm  |  bague Ø ${cmS(p.sb_dbag-2*(+p.sb_rbag||0))}  |  cône haut Ø ${cmS(p.sb_d0)} > Ø ${cmS(p.sb_dpl)}  |  ${p.sb_verre?"verre":"miroir"} ${g(p.sb_mir)} mm`:`Ø bas ${mod.ov?f0(p.d_bas)+" x "+f0(p.d_bas_y):f0(p.d_bas)}  |  Ø haut ${f0(p.d_haut)}  |  hauteur fût ${f0(p.hauteur)}  |  hauteur totale ${f0(p.hauteur-(mod.z_plateau_dec||0)+mod.ep_plateau+mod.h_socle)} mm`,9,"#555555");
  poserImage(pdf,pg,imageNotice(M,()=>"on",IW,IH),20,40,430,455);
  let y=526;texte(pg,470,y,"CONTENU DU LOT",9,BLEU);y-=8;
- const ensL=[["Structure (cerces + montants)",RX.struct],["Coque (carcasse)",RX.coque],["Peaux de coque",RX.peauC],["Lames (carcasse)",RX.lames],["Peaux de lames",RX.peauL],["Croix de renfort",RX.croix],["Socle",RX.socle],["Plateau",RX.plateau]].concat(mod.sab?[["Bague",/^BG$/],["Cône haut",/^H-(D|A|PL)/],["Croix cône haut",/^H-N/],["Peaux cône haut",/^P[HC][0-9]/]]:[]).concat(mod.t2?[["Cou",/^K-/],["Peaux cou",/^KP[0-9]/],["Plateau couches",/^P-C/]]:[])
+ const ensL=[[mod.p.entretoises?"Structure (cerces + entretoises)":"Structure (cerces + montants)",RX.struct],["Coque (carcasse)",RX.coque],["Peaux de coque",RX.peauC],["Lames (carcasse)",RX.lames],["Peaux de lames",RX.peauL],["Croix de renfort",RX.croix],["Socle",RX.socle],["Plateau",RX.plateau]].concat(mod.sab?[["Bague",/^BG$/],["Cône haut",/^H-(D|A|PL)/],["Croix cône haut",/^H-N/],["Peaux cône haut",/^P[HC][0-9]/]]:[]).concat(mod.t2?[["Cou",/^K-/],["Peaux cou",/^KP[0-9]/],["Plateau couches",/^P-C/]]:[])
   .map(([n,re])=>{const ps=piecesDe(plans,q=>re.test(q.rep));return ps.length?[n,ps.length,grav(re),[...new Set(ps.map(q=>q.matiere))].join(", ")]:null;}).filter(Boolean);
  y=petitTableau(pg,470,y,["Ensemble","Pièces","Gravure","Matière"],ensL,[120,45,70,115]);
  y-=14;texte(pg,470,y,"ORDRE DE MONTAGE",9,BLEU);y-=14;
@@ -10623,7 +10700,7 @@ function ecrire_notice(mod,plans,params,projet){
   ...(mod.d_poche>0&&p.ep_verre>0?[`- Verre ${mod.pl_ov?"ovale "+mod.plLab(mod.d_poche):"Ø"+f0(mod.d_poche)} ép. ${g(p.ep_verre)} mm.`]:[]),
   ...(mod.t2?[`- ${mod.infoT.nF} inserts M6 + ${mod.infoT.nF} vis M6 x 30 + rondelles, 8 vis 4 x 30.`]:[]),
   ...(mod.sab?[`- ${mod.infoS.vis} tiges filetées M8 x ${mod.infoS.tigeL} + écrous et rondelles larges, ${mod.infoS.vis} écrous à griffes M8${mod.infoS.ntour?", 3 tourillons Ø8 x "+(15*(mod.infoS.nbg||1)+15+(mod.infoS.hd||0)):""}.`,`- Feuillard laiton ${cmS(mod.infoS.feuillard+20)} x ${cmS(mod.sab.e*(mod.infoS.nbg||1))} cm, ${mod.infoS.verre?"verre trempé fumé":"miroir bronze"} Ø ${cmS(mod.infoS.dm)} cm.`]:[])],9,62);
- y-=4;texte(pg,470,y,`Repérage : chaque pièce porte son repère (étiquette) et la gravure ${sym}1, ${sym}2... de son ensemble.`,8,"#555555");
+ y-=4;texte(pg,470,y,(plans.some(pl=>pl.pieces.some(q=>q.gravure))?`Repérage : chaque pièce porte son repère (étiquette) et la gravure ${sym}1, ${sym}2... de son ensemble.`:"Repérage : par les étiquettes (aucune gravure sur les pièces)."),8,"#555555");
  /* ---- etapes ---- */
  etapes.forEach((e,i)=>{pg=pdf.page();entete(pdf,pg,`ÉTAPE ${i+1} / ${etapes.length}  -  ${e.t.toUpperCase()}`,sous,projet);
   texte(pg,28,528,e.sous,10.5,"#1f2a2e");
@@ -10712,11 +10789,11 @@ function etapesSab(S,mod,plans){const p=mod.p,I=mod.infoS,G=mod.sab.G,LV=15*(I.n
   `${p.sb_demi?6:5}. Mettre ${I.vis>1?"les "+I.vis+" écrous":"l'écrou"} à griffes M8 dans H-D (côté intérieur), puis enfiler H-D sur les tenons du bas des nervures, coller et pointer.`,
   "#Contrôle","- Chaque anneau porte sur toutes ses marches. Rien ne dépasse de la pente."],
   Object.assign(o=>/^H-(PL|A|N|D)/.test(o.rep)?"on":null,{dessous:true}),/^H-/);
- S("Plaquer et poser la peau du cône haut",((+p.sb_nband||1)>1?`${Math.round(p.sb_nband)} bandes PH en CP ${g(p.ep_cp)}`:`${Math.round(p.sb_npeau)} secteurs PH en CP ${g(p.ep_cp)}`)+(p.sb_pc?" + bandes de chant PC":""),[
+ S("Plaquer et poser la peau du cône haut",((+p.sb_nband||1)>1?`${Math.round(p.sb_nband)} bandes PH en CP ${g(p.ep_cp)}`:p.peau_anneaux?`Anneaux PH en CP ${g(p.ep_cp)}`:`${Math.round(p.sb_npeau)} secteurs PH en CP ${g(p.ep_cp)}`)+(p.sb_pc?" + bandes de chant PC":""),[
   "#Peau",
-  "1. Plaquer les secteurs PH à plat (noyer, fil dans la pente) avant de les cintrer.",
+  p.peau_anneaux?"1. Plaquer les anneaux PH à plat (noyer) avant de les cintrer.":"1. Plaquer les secteurs PH à plat (noyer, fil dans la pente) avant de les cintrer.",
   "2. Poncer les marches des anneaux et des nervures au ras de la pente.",
-  ((+p.sb_nband||1)>1?`3. Coller les bandes de bas en haut (PH1, puis PH2...) : joints horizontaux au milieu des anneaux ${anx.slice(0,-1).join(", ")}, joints verticaux sur les nervures, décalés d'une bande à l'autre. Pointer dans les anneaux.`:"3. Coller les secteurs, joints sur les bras de la croix. Pointer dans les anneaux."),
+  ((+p.sb_nband||1)>1?`3. Coller les bandes de bas en haut (PH1, puis PH2...) : joints horizontaux au milieu des anneaux ${anx.slice(0,-1).join(", ")}, joints verticaux sur les nervures, décalés d'une bande à l'autre. Pointer dans les anneaux.`:p.peau_anneaux?"3. Coller les anneaux de bas en haut (PH1 puis PH2) : joint horizontal au milieu de l'anneau de structure, joints verticaux sur un bras de la croix. Colle PU, pointer dans les anneaux.":"3. Coller les secteurs, joints sur les bras de la croix. Pointer dans les anneaux."),
   p.sb_pc?"4. Coller les bandes PC sur le chant du plateau, puis affleurer.":"4. Chant du plateau : poncer les couches au ras, puis plaquer ou vernir."],
   Object.assign(o=>/^P[HC]\d/.test(o.rep)?"on":/^H-/.test(o.rep)?"fait":null,{dessous:true}),/^P[HC]/);
  S(I.verre?"Assembler et poser le verre":"Assembler et poser le miroir",`${I.vis} tiges filetées M8 x ${cmS(I.tigeL)} cm - ${I.verre?"verre":"miroir"} Ø ${cmS(I.dm)} cm`,[
@@ -10752,7 +10829,7 @@ function pageSM2(pdf,mod,plans){const p=mod.p,I=mod.infoT,pg=pdf.page(),tous=pla
  let y=520;const x0=600;const L=(t,c="#222222",s=7.5)=>{texte(pg,x0,y,t,s,c);y-=11;};
  texte(pg,x0,y,"COU ET PLATEAU (CP "+g(e)+")",9,BLEU);y-=16;
  for(const rep of ["K-DB","K-DS","K-PF","P-C1","P-C2","KP1"]){const q=tous.find(o=>o.rep===rep);if(q)L(`${rep}  ${q.desig}  ${cmS(q.L0)} x ${cmS(q.H0)}`);}
- if(I.nc>2)L(`P-C2 a P-C${I.nc} : ${I.nc-1} anneaux larg. ${cmS(I.R-I.ri)}`);
+ if(I.nc>2){const na=tous.filter(o=>/^P-C2-/.test(o.rep)).length;L(`P-C2 a P-C${I.nc} : ${I.nc-1} anneaux larg. ${cmS(I.R-I.ri)}${na>1?" - chacun en "+na+" arcs":""}`);}
  y-=6;texte(pg,x0,y,"CROIX",9,BLEU);y-=14;
  for(const q of tous.filter(o=>/^(CROIX-|K-N)/.test(o.rep)))L(`${q.rep}  ${cmS(q.L0)} x ${cmS(q.H0)}`);
  L(I.integ?"croix d'une piece du bas du cone au haut du cou":"croix du cou sur K-DB (separee de la croix du cone)","#555555",7);
@@ -10790,7 +10867,7 @@ function etapesSM2(S,mod,plans){const p=mod.p,I=mod.infoT;
  S("Coller le plateau",`C1 plein + ${I.nc-1} anneaux - ${I.nF} inserts M6`,[
   "#Plateau (face du dessus contre l'établi)",
   `1. Visser les ${I.nF} inserts M6 dans les trous de C1 (face dessous).`,
-  `2. Coller ${I.nc>2?"les anneaux C2 à C"+I.nc:"l'anneau C2"} sur C1, bord à bord, serrer.`,
+  `2. Coller ${I.nc>2?"les anneaux C2 à C"+I.nc:"l'anneau C2"} sur C1, bord à bord, serrer.${(n=>n>1?" Chaque anneau est en "+n+" arcs : décaler les joints d'une couche à l'autre (comme des briques).":"")(plans.flatMap(pl=>pl.pieces).filter(q=>/^P-C2-/.test(q.rep)).length)}`,
   "3. Poncer le chant, plaquer le dessus et la bande de chant (noyer)."],
   o=>/^P-C/.test(o.rep)?"on":null,/^P-C/);
  S("Assembler",`Fût sur le plateau - ${I.nF} vis M6 x 30`,[
@@ -10800,11 +10877,18 @@ function etapesSM2(S,mod,plans){const p=mod.p,I=mod.infoT;
   "3. Retourner la table."],
   o=>"on",/^K-PF/);}
 
+/* ---- plan de calepinage TOUJOURS EN COULEUR : une couleur par article (modele du lot) - regle atelier ---- */
+const COUL_ART=["#8fc4ea","#f7dc6f","#9bd9a9","#f1a9a0","#c9a7e0","#f8c471","#7fd6c8","#e59866","#bfc9ca","#b9e36b","#f5a9d0","#85a9e0","#e6c08a","#a8e6e0","#d98880","#cfcf7a"];
+function articleDe(q){return q.lotNom||"";}
+function articlesLot(lots){const o=[];for(const l of (lots||[]))for(const pn of l.panneaux)for(const q of pn){const a=articleDe(q);if(!o.includes(a))o.push(a);}
+ return o.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));}
+function couleurArticle(arts,q){const i=arts.indexOf(articleDe(q));return COUL_ART[(i<0?0:i)%COUL_ART.length];}
+function nomArticle(a){return a||((typeof nomProjet==="function"&&nomProjet())||"Modele");}
 /* ---- etiquettes pieces 60 x 40 mm (une carte panneau avant ses pieces) ---- */
-function ecrire_etiquettes(mod,plans,projet){const p=mod.p,pdf=new MiniPDF(),W=170.08,H=113.39;let PW=1,PL=1;
+function ecrire_etiquettes(mod,plans,projet){const p=mod.p,pdf=new MiniPDF(),W=170.08,H=113.39,ARTS=articlesLot(mod.lots);let PW=1,PL=1;
  const mini=(pg,pn,cible,rx,ry,rw,rh)=>{const v=vue(pg,[0,0,PW,PL],[rx,ry,rw,rh]);
   v.poly([[0,0],[PW,0],[PW,PL],[0,PL]],{stroke:"#555555",w:0.5});
-  for(const q of pn){if(q===cible)continue;v.poly([[q.x,q.y],[q.x+q.L,q.y],[q.x+q.L,q.y+q.H],[q.x,q.y+q.H]],{fill:cible?"#e3e6e5":"#d6e4ee",stroke:"#9aa5a2",w:0.25});}
+  for(const q of pn){if(q===cible)continue;v.poly([[q.x,q.y],[q.x+q.L,q.y],[q.x+q.L,q.y+q.H],[q.x,q.y+q.H]],{fill:cible?"#e3e6e5":couleurArticle(ARTS,q),stroke:"#9aa5a2",w:0.25});}
   if(cible)for(const c of cible.contours_places().slice(0,1))v.poly(decime(c,60),{fill:"#1f2a2e",stroke:"#000000",w:0.3});};
  let total=0;(mod.lots||[]).forEach(l=>l.panneaux.forEach(pn=>total+=pn.length));let k=0;
  (mod.lots||[]).forEach(l=>l.panneaux.forEach((pn0,idx)=>{PW=l.Wp?l.Wp[idx]:l.W;PL=l.Lp?l.Lp[idx]:l.L;const pn=(l.ordres&&l.ordres[idx])||pn0;const pl={nom:l.mat,panneaux:l.panneaux};
@@ -10816,7 +10900,7 @@ function ecrire_etiquettes(mod,plans,projet){const p=mod.p,pdf=new MiniPDF(),W=1
   texte(pg,8,H-50,`${pn.length} pièces  |  X ${f0(PW)} x Y ${f0(PL)}${l.chute&&l.chute[idx]?" ZONE CHUTE":PL<l.L?" DEMI":""}${projet?"  |  "+tronque(projet,18):""}`,5.5,"#555555");
   mini(pg,pn,null,8,6,W-16,H-62);
   /* pieces dans l'ordre du fichier */
-  pn.forEach((q,i)=>{k++;pg=pdf.page(W,H);rect(pg,2,2,W-4,H-4,{stroke:"#1f2a2e",lw:0.6});
+  pn.forEach((q,i)=>{k++;pg=pdf.page(W,H);rect(pg,2,2,W-4,H-4,{stroke:"#1f2a2e",lw:0.6});rect(pg,W-16,H-36,12,12,{fill:couleurArticle(ARTS,q),stroke:"#1f2a2e",lw:0.4});/* pastille : couleur de l'article sur le plan */
    texte(pg,7,H-11,"ALMAZAR",6,BLEU);if(projet)texte(pg,W-7-larg_helv(tronque(projet,22),5.5),H-11,tronque(projet,22),5.5,"#555555");
    texte(pg,7,H-30,tronque(q.rep,14),14,"#000000");
    texte(pg,7,H-42,tronque(q.desig,30),7,"#1f2a2e");
@@ -10932,12 +11016,12 @@ function nestDecale(contours,m){/* contour decale de m vers l'exterieur (trous r
 function nestCle(q){let hh=2166136261;for(const c of q.contours){hh=Math.imul(hh^c.length,16777619);for(const pt of c){hh=Math.imul(hh^Math.round(pt[0]*50),16777619);hh=Math.imul(hh^Math.round(pt[1]*50),16777619);}}
  return (hh>>>0).toString(36)+"_"+q.contours.length+"_"+q.contours[0].length+"_"+Math.round(q.L*10)+"_"+Math.round(q.H*10);}
 function nestGabarit(q,r,m,cp){/* masques d'une forme pour chaque rotation permise */
- const cle=nestCle(q)+"|"+r+"|"+m+"|"+(cp?1:0);let G=NEST.masques.get(cle);if(G)return G;
+ const cle=nestCle(q)+"|"+r+"|"+m+"|"+(cp?1:0)+(q.rotLibre?"L":"");let G=NEST.masques.get(cle);if(G)return G;
  const c0=q.contours[0];let cx=0,cy=0;for(const p of c0){cx+=p[0];cy+=p[1];}cx/=c0.length;cy/=c0.length;
  const ect=c=>{let s=0,s2=0;for(const p of c){const d=Math.hypot(p[0]-cx,p[1]-cy);s+=d;s2+=d*d;}const mu=s/c.length;return Math.sqrt(Math.max(0,s2/c.length-mu*mu));};
  const rond=c0.length>60&&Math.abs(q.L-q.H)<8,parfait=rond&&q.contours.every(c=>ect(c)<0.3);
  const baton=q.contours.length===1&&Math.min(q.L,q.H)<70&&Math.max(q.L,q.H)>2.5*Math.min(q.L,q.H);
- const angles=cp?[0,180]:parfait?[0]:(rond||baton)?[0,90]:[0,90,180,270];
+ const angles=q.rotLibre?[0,90,180,270]:cp?[0,180]:parfait?[0]:(rond||baton)?[0,90]:[0,90,180,270];
  const aire=c=>Math.abs(aireSignee(c));const ext=aire(c0)/100;let net=ext;for(const c of q.contours.slice(1))net-=aire(c)/100;
  G={cle,ext,net,rots:[]};
  for(const ang of angles){const a=ang*Math.PI/180,cs=Math.round(Math.cos(a)),sn=Math.round(Math.sin(a));
@@ -11075,7 +11159,7 @@ async function nestResoudre(pieces,Wmm,Lmm,m,cp,opts){
 function codeFichiers(projet,p){const ini=String(projet||"").normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean).map(w=>w[0]).join("").slice(0,4);
  return ini||(p.symbole?String(p.symbole).toUpperCase().replace(/[^A-Z0-9]/g,""):"")||"FUT";}
 function nestSigne(txt){let h=2166136261;for(let i=0;i<txt.length;i++)h=Math.imul(h^txt.charCodeAt(i),16777619);return (h>>>0).toString(36)+"_"+txt.length;}
-async function lotsProductionOpt(mod,plans,code,opts){opts=opts||{};const p=mod.p,map=new Map(),Q=Math.max(1,Math.min(200,Math.round(p.quantite||1)));
+const VIS_CP15=/^(PL-C|P-C|H-PL|SO-C|S-SP|K-PF|BG)/;
 /* REGLE ZONE CHUTE (17/12/2026) : le reste du lot (dernier programme d'une matiere) ne prend pas un panneau entier.
    Le cote 1220 est TOUJOURS en Y (longueur machine), la longueur du reste en X ; origine CNC au centre de la zone :
    l'operateur cherche une chute de 1220 x (reste) et centre le programme dessus. */
@@ -11085,12 +11169,15 @@ async function zoneChute(l,der,p,used0){const m=p.marge,pcs=l.panneaux[der];if(!
  /* la zone est tournee : le cote 1220 passe en Y (longueur machine), la longueur du reste en X */
  for(const q of pcs){const nx=h-(q.y+q.H),ny=q.x;q.tourner(90);q.place(nx,ny);}
  l.Wp[der]=h;l.Lp[der]=l.W;l.chute[der]=true;}
- for(const pl of plans)for(const q0 of pl.pieces)for(let c=0;c<Q;c++){const q=c?Object.assign(Object.create(Piece.prototype),q0):q0;const cp=/^CP/i.test(q.matiere)&&q.ep<8,key=(cp?"C":"S")+"|"+g(q.ep);if(!map.has(key))map.set(key,{cp,ep:q.ep,pieces:[]});map.get(key).pieces.push(q);}
- for(const x of (opts.extra||[])){let m2;try{m2=new Modele(x.params);x.plans=m2.construire();}catch(e){err(`Lot - ${x.nom} : ${e.message}`);}x.mod=m2;
+async function lotsProductionOpt(mod,plans,code,opts){opts=opts||{};const p=mod.p,map=new Map(),MX=!!p.mixte_cp15,cle=q=>{const cp=/^CP/i.test(q.matiere)&&q.ep<8,vis=MX&&!cp&&q.ep>=12&&VIS_CP15.test(q.rep);if(MX&&!cp&&q.ep>=12)q.matiere=(vis?"CP ":"MDF ")+g(q.ep);return {cp,vis,key:(cp?"C":vis?"V":"S")+"|"+g(q.ep)};},Q=Math.max(1,Math.min(200,Math.round(p.quantite||1)));
+ for(const pl of plans)for(const q0 of pl.pieces)for(let c=0;c<Q;c++){const q=c?Object.assign(Object.create(Piece.prototype),q0):q0;const {cp,vis,key}=cle(q);if(!map.has(key))map.set(key,{cp,vis,ep:q.ep,pieces:[]});map.get(key).pieces.push(q);}
+ /* lot : le modele principal porte aussi son nom sur les etiquettes */
+ if(opts.nomPrincipal&&(opts.extra||[]).length)for(const pl of plans)for(const q of pl.pieces)if(!q._pfx){q.desig=opts.nomPrincipal+" - "+q.desig;q.lotNom=opts.nomPrincipal;q._pfx=1;}
+ for(const x of (opts.extra||[])){let m2=null;try{if(x.brut){x.plans=[{nom:x.nom,fichier:x.nom,pieces:x.brut.map(pieceBrute)}];}else{m2=new Modele(x.params);x.plans=m2.construire();}}catch(e){err(`Lot - ${x.nom} : ${e.message}`);}x.mod=m2;
   for(const pl of x.plans)for(const q0 of pl.pieces)for(let c=0;c<x.q;c++){const q=Object.assign(Object.create(Piece.prototype),q0);q.desig=x.nom+" - "+q0.desig;q.lotNom=x.nom;
-   const cp=/^CP/i.test(q.matiere)&&q.ep<8,key=(cp?"C":"S")+"|"+g(q.ep);if(!map.has(key))map.set(key,{cp,ep:q.ep,pieces:[]});map.get(key).pieces.push(q);}}
- const lots=[...map.values()].map(l=>Object.assign(l,{W:Math.min(1220,l.cp?p.cp_W:p.panneau_H),L:l.cp?Math.min(3000,p.cp_L):Math.min(2440,p.panneau_L),mat:l.cp?`CP ${g(l.ep)}`:`Panneau ${g(l.ep)}`,cm:(l.cp?"CP":"P")+g(l.ep).replace(".","_")}));
- const rang=l=>l.cp?9:Math.abs(l.ep-p.ep_panneau)<1e-6?0:5;lots.sort((a,b)=>(rang(a)-rang(b))||(b.ep-a.ep));
+   const {cp,vis,key}=cle(q);if(!map.has(key))map.set(key,{cp,vis,ep:q.ep,pieces:[]});map.get(key).pieces.push(q);}}
+ const lots=[...map.values()].map(l=>Object.assign(l,{W:Math.min(1220,l.cp?p.cp_W:l.vis?p.cp15_W:p.panneau_H),L:l.cp?Math.min(3000,p.cp_L):Math.min(2440,l.vis?p.cp15_L:p.panneau_L),mat:l.cp||l.vis?`CP ${g(l.ep)}`:MX&&l.ep>=12?`MDF ${g(l.ep)}`:`Panneau ${g(l.ep)}`,cm:(l.cp||l.vis?"CP":MX&&l.ep>=12?"MDF":"P")+g(l.ep).replace(".","_")}));
+ const rang=l=>l.cp?9:l.vis?1:Math.abs(l.ep-p.ep_panneau)<1e-6?0:5;lots.sort((a,b)=>(rang(a)-rang(b))||(b.ep-a.ep));
  const N=lots.reduce((t,l)=>t+l.pieces.length,0);let num=0;
  const total=opts.budgetMs==="auto"?Math.min(30000,6000+40*N):(opts.budgetMs||0);
  for(const l of lots){const sig=nestSigne([l.W,l.L,p.marge,l.cp?1:0,p.demi_plaque?1:0].concat(l.pieces.map(q=>nestCle(q))).join("|")),memo=NEST.sols.get(sig);
@@ -11149,7 +11236,9 @@ function ecrire_cnc0(pn,W,L,ep,p){
  for(const q of pn){const cs=q.contours_places();
   const e=decaler(cs[0],RO);if(!e.length){alertes.push(`${q.rep} : contour exterieur introuvable`);continue;}
   ext.set(q,horaire(e.reduce((a,b)=>Math.abs(aireSignee(b))>Math.abs(aireSignee(a))?b:a)));
-  const li=[];for(const h of cs.slice(1))for(const t of decaler(h,-RO))if(t.length>2)li.push(horaire(t));
+  const li=[];for(const h of cs.slice(1)){const dd=decaler(h,-RO).filter(t=>t.length>2),bh=bbox(h);
+   const okO=dd.length===1&&(()=>{const b=bbox(dd[0]),rw=(bh[2]-bh[0])-(b[2]-b[0]),rh=(bh[3]-bh[1])-(b[3]-b[1]);/* 18/12/2026 : ouverture tournee (ex. carre a 45 deg dans un dessus d'angle) : la boite se reduit jusqu'a 2 x RO x racine 2 */return rw>2*RO-0.8&&rw<2*RO*Math.SQRT2+0.8&&rh>2*RO-0.8&&rh<2*RO*Math.SQRT2+0.8;})();
+   if(!okO)alertes.push(`${q.rep} : ouverture de ${f1(bh[2]-bh[0])} x ${f1(bh[3]-bh[1])} mm trop etroite pour la fraise D4`);for(const t of dd)li.push(horaire(t));}
   for(const [x,y,r,pd] of q.percages_places()){if(pd){poches.push({x,y,r,pd,q});continue;}if(r>RO+0.05)li.push(horaire(cercleP(x,y,r-RO,24)));else alertes.push(`${q.rep} : percage D${f1(2*r)} plus petit que la fraise`);}
   ints.set(q,li);}
  /* pieces logees dans une ouverture d'une autre piece */
@@ -11161,54 +11250,71 @@ function ecrire_cnc0(pn,W,L,ep,p){
  const loge=new Set(parent.keys());
  let pos=[W/2,L/2];
  const d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2;
- const depart=c=>{let bi=0,bd=1e18;c.forEach((pt,i)=>{const d=d2(pt,pos);if(d<bd){bd=d;bi=i;}});return c.slice(bi).concat(c.slice(0,bi));};
+ let derBB=null;const dDer=pt=>derBB?Math.hypot(Math.max(derBB[0]-pt[0],0,pt[0]-derBB[2]),Math.max(derBB[1]-pt[1],0,pt[1]-derBB[3])):1e9;
+ /* depart d'un contour : au plus pres de la fraise, mais PAS pres de la derniere piece detouree (60 mm mini, sinon le point le plus loin) */
+ const depart=c=>{let bi=-1,bd=1e18,fi=0,fd=-1;c.forEach((pt,i)=>{const dl=dDer(pt);if(dl>fd){fd=dl;fi=i;}if(dl<60)return;const d=d2(pt,pos);if(d<bd){bd=d;bi=i;}});if(bi<0)bi=fi;return c.slice(bi).concat(c.slice(0,bi));};
  const plusProche=(liste,pts)=>{let bi=-1,bd=1e18;liste.forEach((x,i)=>{for(const pt of pts(x)){const d=d2(pt,pos);if(d<bd){bd=d;bi=i;}}});return bi;};
- const ajouter=(type,c,q)=>{const cc=type==="G"?c:depart(c);travaux.push({type,c:cc,q});pos=type==="G"?cc[cc.length-1]:cc[0];};
- /* 0 chanfreins 3D (meme fraise D4) : faits JUSTE AVANT le contour exterieur de leur piece (apres ses interieurs), donc APRES toutes les pieces logees dedans (regle : on ne touche jamais une piece qui en contient une autre avant que celle-ci soit coupee) */
- const CH=chanfreinsCNC(pn,p,RO),chFait=new Set();const prepCh=q=>{if(chFait.has(q))return;chFait.add(q);for(const t of CH.travaux)if(t.q===q){travaux.push(t);pos=t.c[t.c.length-1];}};
+ const ajouter=(type,c,q)=>{const cc=type==="G"?c:depart(c);travaux.push({type,c:cc,q});pos=type==="G"?cc[cc.length-1]:cc[0];if(type==="E")derBB=bbox(cc);};
+ /* 0 chanfreins 3D et poches (meme fraise D4) : JAMAIS au debut du programme - juste avant le contour exterieur de LEUR piece, apres ses interieurs et apres les pieces logees dedans */
+ const CH=chanfreinsCNC(pn,p,RO),chQ=new Map(),poQ=new Map();for(const t of CH.travaux){if(!chQ.has(t.q))chQ.set(t.q,[]);chQ.get(t.q).push(t);}
+ for(const o of poches){if(!poQ.has(o.q))poQ.set(o.q,[]);poQ.get(o.q).push(o);}
+ /* ORDRE (17/12/2026) : un lamage / une poche qui touche un trou traversant passe JUSTE AVANT ce trou ; les autres poches et les chanfreins restent juste avant le contour exterieur */
+ const dCont=(x,y,c)=>{let m=1e9;for(let i=0;i<c.length;i++){const a=c[i],b=c[(i+1)%c.length],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/l));m=Math.min(m,Math.hypot(x-a[0]-u*dx,y-a[1]-u*dy));}return m;};
+ const poAtt=new Map();for(const o of poches)for(const c of (ints.get(o.q)||[]))if(dCont(o.x,o.y,c)<o.r+RO+0.5){if(!poAtt.has(c))poAtt.set(c,[]);poAtt.get(c).push(o);o.att=true;if(dans_polygone(o.x,o.y,c))o.rh=Math.max(o.rh||0,dCont(o.x,o.y,c)+RO);}
+ const emPoche=o=>{if(o.fait)return;o.fait=true;const rs=[];for(let rr=o.r-RO;rr>0.3;rr-=3.2)rs.push(rr);if(!rs.length||rs[rs.length-1]>2.1)rs.push(0.3);
+   for(const rr of rs.reverse()){if(o.rh&&rr+RO<=o.rh-0.2)continue;/* le trou traversant enleve deja le centre */travaux.push({type:"P",c:horaire(cercleP(o.x,o.y,rr,24)),q:o.q,pd:o.pd});}pos=[o.x,o.y];};
+ const pochesLibres=q=>{const l=(poQ.get(q)||[]).filter(o=>!o.att&&!o.fait);while(l.length){const i=plusProche(l,o=>[[o.x,o.y]]);emPoche(l.splice(i,1)[0]);}};
+ /* ORDRE (18/12/2026, T9 sablier) : un chanfrein 3D qui touche un trou / un interieur traversant de SA piece passe AVANT cet interieur (operation partielle avant la coupe traversante qu'elle touche) */
+ const chTouche=new Set();for(const [q,ts] of chQ){const cs=ints.get(q)||[];if(!cs.length)continue;let hit=false;for(const t of ts){for(let k=0;k<t.c.length&&!hit;k+=1){const pt=t.c[k];for(const c of cs)if(dCont(pt[0],pt[1],c)<2*RO+0.6||dans_polygone(pt[0],pt[1],c)){hit=true;break;}}if(hit)break;}if(hit)chTouche.add(q);}
+ const chFait=new Set(),emChanf=q=>{if(chFait.has(q))return;chFait.add(q);for(const t of (chQ.get(q)||[])){travaux.push(t);pos=t.c[t.c.length-1];}};
+ const ajouterI=(c,q)=>{for(const o of (poAtt.get(c)||[]))emPoche(o);if(chTouche.has(q)){pochesLibres(q);emChanf(q);}ajouter("I",c,q);};
+ const avantExt=q=>{pochesLibres(q);for(const o of (poQ.get(q)||[]))emPoche(o);emChanf(q);};
  /* 1 gravures */
  let gr=[];for(const q of pn){const t=gravurePiece(q,p.h_gravure);if(t)gr=gr.concat(t.map(c=>({c,q})));}
  while(gr.length){let bi=0,bd=1e18,rev=false;gr.forEach((o,i)=>{const a=d2(o.c[0],pos),b=d2(o.c[o.c.length-1],pos);if(a<bd){bd=a;bi=i;rev=false;}if(b<bd){bd=b;bi=i;rev=true;}});
   const o=gr.splice(bi,1)[0];ajouter("G",rev?o.c.slice().reverse():o.c,o.q);}
- /* 1b trous borgnes (inserts) : cercles concentriques a la profondeur demandee */
- while(poches.length){const i=plusProche(poches,o=>[[o.x,o.y]]);const o=poches.splice(i,1)[0];
-  const rs=[];for(let rr=o.r-RO;rr>0.3;rr-=3.2)rs.push(rr);if(!rs.length||rs[rs.length-1]>2.1)rs.push(0.3);
-  for(const rr of rs.reverse())travaux.push({type:"P",c:horaire(cercleP(o.x,o.y,rr,24)),q:o.q,pd:o.pd});
-  pos=[o.x,o.y];}
- const coupePiece=q=>{let li=(ints.get(q)||[]).slice();while(li.length){const i=plusProche(li,c=>c);ajouter("I",li.splice(i,1)[0],q);}prepCh(q);if(ext.has(q))ajouter("E",ext.get(q),q);};
+ const coupePiece=q=>{let li=(ints.get(q)||[]).slice();while(li.length){const i=plusProche(li,c=>c);ajouterI(li.splice(i,1)[0],q);}avantExt(q);if(ext.has(q))ajouter("E",ext.get(q),q);};
  /* 2 pieces logees : du plus profond vers l'exterieur (une piece logee n'est entamee qu'apres tout ce qu'elle contient) */
  const coupeLoges=Q=>{const l=(enfants.get(Q)||[]).slice();while(l.length){const i=plusProche(l,q=>ext.has(q)?[ext.get(q)[0]]:[[q.x,q.y]]);const q=l.splice(i,1)[0];coupeLoges(q);coupePiece(q);}};
  let lg=pn.filter(q=>!loge.has(q)&&enfants.has(q));while(lg.length){const i=plusProche(lg,q=>[[q.x+q.L/2,q.y+q.H/2]]);coupeLoges(lg.splice(i,1)[0]);}
  /* 3 interieurs en opposition */
- let reste=pn.filter(q=>!loge.has(q)),li=[];for(const q of reste)for(const c of (ints.get(q)||[]))li.push({c,q});
- while(li.length){const i=plusProche(li,o=>o.c);const o=li.splice(i,1)[0];ajouter("I",o.c,o.q);}
+ let reste=pn.filter(q=>!loge.has(q)),li=[];for(const q of reste){for(const c of (ints.get(q)||[]))li.push({c,q});}
+ while(li.length){const i=plusProche(li,o=>o.c);const o=li.splice(i,1)[0];ajouterI(o.c,o.q);}
  /* 4 exterieurs en avalant */
- let ex=reste.filter(q=>ext.has(q));while(ex.length){const i=plusProche(ex,q=>ext.get(q));const q=ex.splice(i,1)[0];prepCh(q);ajouter("E",ext.get(q),q);}
- for(const q of pn)prepCh(q);
- /* controle bloquant de l'ordre d'imbrication : une piece logee est entierement coupee avant le 1er chanfrein / interieur / contour de la piece qui la contient */
- {const der=new Map(),prem=new Map();travaux.forEach((t,i)=>{if(!t.q)return;if(t.type==="I"||t.type==="E")der.set(t.q,i);if((t.type==="B"||t.type==="I"||t.type==="E")&&!prem.has(t.q))prem.set(t.q,i);});
-  {const derI=new Map(),premB=new Map();travaux.forEach((t,i)=>{if(!t.q)return;if(t.type==="I")derI.set(t.q,i);if(t.type==="B"&&!premB.has(t.q))premB.set(t.q,i);});for(const [q,b] of premB)if(derI.has(q)&&derI.get(q)>b)alertes.push(`ORDRE DE COUPE : chanfrein de ${q.rep} avant ses interieurs`);}
-  for(const [q,Q] of parent){let A=Q;while(A){if(der.has(q)&&prem.has(A)&&der.get(q)>prem.get(A))alertes.push(`ORDRE DE COUPE : ${q.rep} (logee dans ${A.rep}) est coupee apres le debut de ${A.rep}`);A=parent.get(A);}}}
+ let ex=reste.filter(q=>ext.has(q));for(const q of reste)if(!ext.has(q))avantExt(q);while(ex.length){const i=plusProche(ex,q=>ext.get(q));const q=ex.splice(i,1)[0];avantExt(q);ajouter("E",ext.get(q),q);}
  /* ecriture */
  const N=v=>{const s=v.toFixed(3);return s==="-0.000"?"0.000":s;},out=["T1M6","G0Z8.000","G0X0.000Y0.000S15000M3"];
  let lx=0,ly=0,lf=null;
  const xy=(gc,x,y,f)=>{let s=gc;const X=N(x-W/2),Y=N(y-L/2);if(X!==lx)s+="X"+X;if(Y!==ly)s+="Y"+Y;if(s===gc)return;if(f&&f!==lf){s+="F"+f;lf=f;}out.push(s);lx=X;ly=Y;};
  lx=N(0);ly=N(0);
- let tPrec=null,ti=-1;for(const t of travaux){ti++;const c=t.c;
-  /* chanfrein enchaine : pas de remontee a Z8 entre deux cercles d'une meme piece (on remonte a la profondeur du cercle suivant, plus haute, puis on avance) */
-  if(t.type==="B"&&t.lie&&tPrec&&tPrec.type==="B"&&tPrec.q===t.q){if(tPrec.c!==c){const zl=Math.min(t.z,8);out.push(`G1Z${N(-zl)}F3000`);lf="3000";xy("G1",c[0][0],c[0][1],"4560");if(zl<t.z-1e-6){out.push(`G1Z${N(-t.z)}F3000`);lf="3000";}}else{out.push(`G1Z${N(-t.z)}F3000`);lf="3000";}for(let i=1;i<c.length;i++)xy("G1",c[i][0],c[i][1],"4560");tPrec=t;continue;}
-  tPrec=t;
+ /* attaches : sur la derniere passe du contour exterieur, la fraise remonte sur de courts ponts places sur les parties les plus droites */
+ let nAtt=0;const hAtt=Math.min(+p.att_h||2,0.4*ep),zAtt=ep-hAtt;
+ const attaches=t=>{if(!p.attaches||t.type!=="E")return null;const c=t.c,n=c.length,S=[0];for(let i=0;i<n;i++){const a=c[i],b=c[(i+1)%n];S.push(S[i]+Math.hypot(b[0]-a[0],b[1]-a[1]));}
+  const P=S[n],lt=+p.att_l||10;if(P<6*lt)return null;const nb=P<350?2:P<1500?3:P<3500?4:6,ang=[];
+  for(let i=0;i<n;i++){const a=c[(i+n-1)%n],b=c[i],d=c[(i+1)%n];let w=Math.atan2(d[1]-b[1],d[0]-b[0])-Math.atan2(b[1]-a[1],b[0]-a[0]);ang.push(Math.abs(Math.atan2(Math.sin(w),Math.cos(w))));}
+  const tour=(s0,s1)=>{let w=0;for(let i=0;i<n;i++)if(S[i]>s0-3&&S[i]<s1+3)w+=ang[i];return w;};
+  const iv=[];for(let k=0;k<nb;k++){const sc=P*(k+0.5)/nb,lim=0.3*P/nb;let best=sc,bw=1e9;
+   for(let d=0;d<=lim;d+=4)for(const sg of (d?[1,-1]:[1])){const m=sc+sg*d,w=tour(m-lt/2,m+lt/2);if(w<bw-1e-6){bw=w;best=m;}}
+   iv.push([best-lt/2,best+lt/2]);}
+  return {S,iv};};
+ const passeAtt=(c,z,A)=>{const n=c.length,S=A.S,iv=A.iv;let k=0,haut=false;
+  for(let i=0;i<n;i++){const a=c[i],b=c[(i+1)%n],Ls=S[i+1]-S[i];
+   while(k<iv.length){const sv=haut?iv[k][1]:iv[k][0];if(sv>S[i+1]+1e-9)break;const u=Ls>0?Math.max(0,(sv-S[i])/Ls):0;xy("G1",a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,"4560");
+    out.push(`G1Z${N(haut?-z:-zAtt)}F3000`);lf="3000";if(haut){k++;nAtt++;}haut=!haut;}
+   xy("G1",b[0],b[1],"4560");}};
+ for(const t of travaux){const c=t.c,A=attaches(t);
   if(out[out.length-1]!=="G0Z8.000")out.push("G0Z8.000");lf=null;xy("G0",c[0][0],c[0][1]);
   const pr=t.type==="B"?[t.z]:t.type==="G"?[1]:t.type==="P"?((n)=>Array.from({length:n},(_,i)=>t.pd*(i+1)/n))(Math.max(1,Math.ceil(t.pd/8-1e-9))):passes;
   for(const z of pr){out.push(`G1Z${N(-z)}F3000`);lf="3000";
+   if(A&&z===pr[pr.length-1]&&z>zAtt+0.05){passeAtt(c,z,A);continue;}
    for(let i=1;i<c.length;i++)xy("G1",c[i][0],c[i][1],"4560");
    if(t.type!=="G"&&t.type!=="B")xy("G1",c[0][0],c[0][1],"4560");
    else if(pr.length>1)xy("G1",c[0][0],c[0][1],"4560");}
-  if(!(t.type==="B"&&travaux[ti+1]&&travaux[ti+1].type==="B"&&travaux[ti+1].lie&&travaux[ti+1].q===t.q))out.push("G0Z8.000");}
+  out.push("G0Z8.000");}
  if(out[out.length-1]!=="G0Z8.000")out.push("G0Z8.000");lx=null;ly=null;out.push("G0X0.000Y0.000");
  const ordre=[];for(const t of travaux)if(t.type==="E"&&!ordre.includes(t.q))ordre.push(t.q);
  for(const q of pn)if(!ordre.includes(q))ordre.push(q);
- return {txt:out.join("\r\n")+"\r\n",travaux,ordre,passes,alertes,chanf:CH};}
+ return {txt:out.join("\r\n")+"\r\n",travaux,ordre,passes,alertes,chanf:CH,nAtt,hAtt};}
 /* --- controle : simulation du balayage de fraise sur une grille de 1 mm --- */
 function controle_cnc(nom,pn,W,L,ep,cnc){
  const res=1,gw=Math.ceil(W/res),gh=Math.ceil(L/res),gr=new Uint8Array(gw*gh),lignes=[];
@@ -11231,12 +11337,20 @@ function controle_cnc(nom,pn,W,L,ep,cnc){
  const entete=cnc.txt.startsWith("T1M6\r\nG0Z8.000\r\nG0X0.000Y0.000S15000M3\r\n")&&cnc.txt.trimEnd().endsWith("G0Z8.000\r\nG0X0.000Y0.000");
  const zmin=Math.min(...cnc.txt.split("\r\n").filter(l=>/^G1Z/.test(l)).map(l=>parseFloat(l.slice(3))));
  const okProf=Math.abs(-zmin-(ep+1))<0.01;
- let chMord=0,nB=0;for(const t of cnc.travaux){if(t.type!=="B")continue;nB++;const q=t.q,pts=q.chanf.pts,cx=q.x+q.L/2,cy=q.y+q.H/2;
+ let chMord=0,nB=0;for(const t of cnc.travaux){if(t.type!=="B")continue;nB++;
+  if(t.poly){/* escalier polygonal : le centre de fraise reste hors du palier (a un rayon de fraise) */for(const [x,y] of t.c)if(dans_polygone(x,y,t.poly)){chMord++;break;}continue;}
+  const q=t.q,pts=q.chanf.pts,cx=q.x+q.L/2,cy=q.y+q.H/2;
   let rr=pts[pts.length-1][1];for(let i=1;i<pts.length;i++)if(t.z<=pts[i][0]+1e-9){const [da,ra]=pts[i-1],[db,rb]=pts[i];rr=ra+(rb-ra)*(t.z-da)/((db-da)||1);break;}
   for(const [x,y] of t.c)if(Math.hypot(x-cx,y-cy)-2.1<rr-0.02){chMord++;if(chMord<4)console.log("CHMORD",q.rep,t.z,rr,Math.hypot(x-cx,y-cy));}}
- const ok=!morsures&&!non.length&&entete&&okProf&&!cnc.alertes.length&&!imb.size&&!chMord;
- lignes.push(`${nom}.cnc : ${ok?"OK":"A CORRIGER"} - ${pn.length} pieces - passes ${cnc.passes.map(v=>g(+v.toFixed(2))).join("/")} - profondeur ${g(ep+1)} ${okProf?"OK":"FAUX"} - en-tete ${entete?"OK":"FAUX"} - balayage ${morsures?"MORD "+[...fautives].join(","):"OK"}${non.length?" - non detourees : "+non.join(","):""} - imbrication ${imb.size?"FAUX (ouverture coupee avant la piece logee : "+[...imb].join(", ")+")":"OK"}${nB?` - chanfreins 3D ${nB} paliers ${chMord?"MORD LA PENTE":"OK"}`:""}${cnc.alertes.length?" - "+cnc.alertes.join(" ; "):""}`);
- return {ok,lignes,bloque:imb.size>0};}
+ /* chanfreins et poches (bloquant) : juste avant le contour de LEUR piece, et apres toutes les pieces logees dedans */
+ const ordB=new Set();let nBP=0;cnc.travaux.forEach((t,i)=>{if(t.type!=="B"&&t.type!=="P")return;nBP++;const q=t.q,ie=iE.has(q)?iE.get(q):1e9;
+  if(ie<i){ordB.add(`${q.rep} apres son contour`);return;}
+  if(t.type==="B")for(let k=i+1;k<Math.min(ie,cnc.travaux.length);k++){const u=cnc.travaux[k];if(u.q!==q||(u.type!=="B"&&u.type!=="P"&&u.type!=="I")){ordB.add(`${q.rep} pas juste avant son contour`);break;}}
+  /* poches / lamages (17/12/2026) : avant les trous traversants qu'ils touchent (controle cncOrdre) et avant le contour de leur piece ; pas forcement collees au contour */
+  const c0=q.contours_places()[0];for(const Q of pn){if(Q===q)continue;const v=v0.get(Q);if((iE.has(Q)?iE.get(Q):1e9)>i&&dans_polygone(v[0],v[1],c0))ordB.add(`${Q.rep} logee dans ${q.rep}`);}});
+ const ok=!morsures&&!non.length&&entete&&okProf&&!cnc.alertes.length&&!imb.size&&!chMord&&!ordB.size;
+ lignes.push(`${nom}.cnc : ${ok?"OK":"A CORRIGER"} - ${pn.length} pieces - passes ${cnc.passes.map(v=>g(+v.toFixed(2))).join("/")} - profondeur ${g(ep+1)} ${okProf?"OK":"FAUX"} - en-tete ${entete?"OK":"FAUX"} - balayage ${morsures?"MORD "+[...fautives].join(","):"OK"}${non.length?" - non detourees : "+non.join(","):""} - imbrication ${imb.size?"FAUX (ouverture coupee avant la piece logee : "+[...imb].join(", ")+")":"OK"}${nB?` - chanfreins 3D ${nB} paliers ${chMord?"MORD LA PENTE":"OK"}`:""}${nBP?` - chanfreins/poches juste avant leur piece ${ordB.size?"FAUX ("+[...ordB].slice(0,6).join(", ")+")":"OK"}`:""}${cnc.nAtt?` - ${cnc.nAtt} attaches de ${g(+cnc.hAtt.toFixed(1))} mm`:" - SANS attaches"}${cnc.alertes.length?" - "+cnc.alertes.join(" ; "):""}`);
+ return {ok,lignes,bloque:imb.size>0||ordB.size>0};}
 
 /* ---------- ZIP (sans compression) ---------- */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
@@ -11262,10 +11376,11 @@ async function generer_tout(params,opts){const mod=new Modele(params),p=mod.p,pl
   `Jeu d'assemblage : ${f1(p.jeu_cote)} mm par cote - fentes coupees = ${g(p.ep_panneau)} + 2 x ${g(p.jeu_cote)} = ${g(+(p.ep_panneau+2*p.jeu_cote).toFixed(2))} mm (dessinees a ${g(+(p.ep_panneau+p.jeu_outil).toFixed(2))}, le decalage +0,1 des vecteurs les referme de 0,2)`,""];
  const lis=["PROGRAMMES CNC - FUT ALMAZAR"+(projet0?" - "+projet0:""),"",
   "Machine : origine X0 Y0 au CENTRE du panneau, X = largeur, Y = longueur machine, Z0 = dessus du panneau.",
-  "Fraise D4, sans attaches, vecteurs decales +0,1 mm. Plongee F3000, coupe F4560, securite Z8, S15000.",
-  "Profondeur = epaisseur + 1, passes de 8 mm maxi. Ordre : gravures > pieces logees (du plus profond vers l'exterieur, a tous les niveaux) > interieurs en opposition > exterieurs en avalant.","",
+  (p.attaches?`Fraise D4, ATTACHES de ${g(Math.min(+p.att_h||2,0.4*p.ep_panneau))} mm (CP ${g(p.ep_cp)} : ${g(+Math.min(+p.att_h||2,0.4*p.ep_cp).toFixed(1))} mm) sur le contour de chaque piece : couper au ciseau et affleurer. `:"Fraise D4, sans attaches, ")+"Vecteurs decales +0,1 mm. Plongee F3000, coupe F4560, securite Z8, S15000.",
+  "Ordre : pieces logees d'abord, puis les interieurs, puis chanfreins / poches juste avant le contour de leur piece. Le depart d'un contour est eloigne de la derniere piece detouree.",
+  "Profondeur = epaisseur + 1, passes de 8 mm maxi.","",
   "Calepinage optimise (edition 2) : pieces logees dans les ouvertures a tous les niveaux, ecart et marge "+g(p.marge)+" mm. Un programme ...-DEMI... se coupe sur une demi-plaque (origine au centre de la demi-plaque). Un programme ...-CHUTE... (reste du lot) ne demande que sa ZONE X x Y, le cote 1220 toujours en Y : chercher une chute de 1220 x (X) au moins, poser le 1220 en Y et centrer l'origine sur la zone.","",
-  "PROGRAMME          MATIERE        PANNEAU (X x Y)    PIECES   PASSES"];let tousOk=true;
+  "PROGRAMME               MATIERE        PANNEAU (X x Y)    PIECES   PASSES"];let tousOk=true;
  lots.forEach(l=>{l.ordres=[];l.panneaux.forEach((pn,idx)=>{const nom=l.noms[idx],LL=l.Lp?l.Lp[idx]:l.L,WW=l.Wp?l.Wp[idx]:l.W,CH=!!(l.chute&&l.chute[idx]);
   const [txt,r]=ecrire_dxf(pn,WW,LL,9.0,p.h_gravure,p.annoter);rates+=r;fichiers.push({nom:`1_FABRICATION/DXF/${nom}.dxf`,data:enc.encode(txt)});
   let cnc=null;try{cnc=ecrire_cnc(pn,WW,LL,l.ep,p);}catch(e){mod.alertes.push(`Programme ${nom}.cnc non genere : ${e.message}`);tousOk=false;ctrl.push(`${nom}.cnc : NON GENERE - ${e.message}`);}
@@ -11274,8 +11389,8 @@ async function generer_tout(params,opts){const mod=new Modele(params),p=mod.p,pl
    ctrl.push(c.lignes[0]+` - ecart reel entre pieces ${er.ecart>1e8?"-":f1(er.ecart)} mm, marge au bord ${f1(er.bord)} mm ${okE?"OK":"INSUFFISANT"}`);{const o=window.cncOrdre?window.cncOrdre(cnc.txt):{p:0,d:0,det:[]};ctrl.push(`${nom}.cnc : Ordre poches / chanfreins / trous : ${o.p||o.d?"ERREUR - "+o.det.slice(0,5).join(" ; "):"OK"}`);if(o.p||o.d)tousOk=false;}
    if(c.bloque){mod.alertes.push(`Programme ${nom}.cnc BLOQUE (non ecrit) : ordre d'imbrication faux, une ouverture serait coupee avant la piece logee dedans.`);ctrl.push(`${nom}.cnc : BLOQUE - fichier non ecrit`);}
    else fichiers.push({nom:`1_FABRICATION/PROGS/${nom}.cnc`,data:enc.encode(cnc.txt)});
-   if(cnc.chanf&&cnc.chanf.longueur>0){const mn=Math.round(cnc.chanf.longueur/4560*1.15);lis.push(`  ${nom}.cnc contient des CHANFREINS 3D (fraise D4, ${cnc.chanf.travaux.length} paliers, environ ${mn} min), chacun fait juste avant le contour exterieur de sa piece, apres ses interieurs et les pieces logees dedans.`);journal.push(`${nom}.cnc : chanfreins 3D ${cnc.chanf.travaux.length} paliers, environ ${mn} min avant la decoupe`);}
-   lis.push(`${(nom+".cnc").padEnd(19)}${l.mat.padEnd(15)}${(f0(WW)+" x "+f0(LL)+(CH?" CHUTE":LL<l.L?" DEMI":"")).padEnd(19)}${String(pn.length).padStart(6)}   ${cnc.passes.map(v=>g(+v.toFixed(2))).join("/")}`);}
+   if(cnc.chanf&&cnc.chanf.longueur>0){const mn=Math.round(cnc.chanf.longueur/4560*1.15);lis.push(`  ${nom}.cnc : CHANFREINS 3D des cerces (fraise D4, ${cnc.chanf.travaux.length} paliers, environ ${mn} min en tout), faits juste avant la decoupe de chaque piece.`);journal.push(`${nom}.cnc : chanfreins 3D ${cnc.chanf.travaux.length} paliers, environ ${mn} min`);}
+   lis.push(`${(nom+".cnc").padEnd(24)}${l.mat.padEnd(15)}${(f0(WW)+" x "+f0(LL)+(CH?" CHUTE":LL<l.L?" DEMI":"")).padEnd(19)}${String(pn.length).padStart(6)}   ${cnc.passes.map(v=>g(+v.toFixed(2))).join("/")}`);}
   const util=Math.max(...pn.map(q=>q.y+q.H))+p.marge;
   journal.push(`${(nom+".cnc").padEnd(22)} ${l.mat.padEnd(12)} ${String(pn.length).padStart(3)} pieces - longueur utilisee ${f0(util).padStart(5)} / ${f0(LL)} mm${CH?` (ZONE CHUTE ${f0(WW)} x ${f0(LL)})`:LL<l.L?" (DEMI-PLAQUE)":""}`);});});
  if(mod.t2)lis.push("","CÔNE + COU : P-C1 (plateau plein) se coupe FACE DESSOUS EN HAUT : les trous des inserts M6 sont sur la face dessous.");
@@ -11299,6 +11414,8 @@ async function generer_tout(params,opts){const mod=new Modele(params),p=mod.p,pl
  try{fichiers.push({nom:"3_MONTAGE/Etiquette_colis_100x100.pdf",data:ecrire_colis(mod,plans,params,projet)});journal.push("3_MONTAGE/Etiquette_colis_100x100.pdf");}
  catch(e){mod.alertes.push("Etiquette colis non generee : "+e.message);}
  for(const x of ((opts&&opts.extra)||[])){const dn=`MODELES/${String(x.nom).replace(/[^A-Za-z0-9_\- ]+/g,"_")}/`;journal.push(`Lot : + ${x.q} x ${x.nom}`);
+  if(!x.mod){try{const fam=new Map();for(const q of x.plans[0].pieces){const k=q.famille+"|"+q.matiere;if(!fam.has(k))fam.set(k,{q,n:0});fam.get(k).n++;}
+    fichiers.push({nom:dn+"Nomenclature.csv",data:enc.encode(csv([...fam.values()].map(({q,n})=>[q.famille,q.desig,String(n),q.matiere,`${f0(q.L0)} x ${f0(q.H0)}`,q.info])))});}catch(e){mod.alertes.push(`Lot - documents de ${x.nom} : ${e.message}`);}continue;}
   try{x.mod.lots=[];fichiers.push({nom:dn+"Nomenclature.csv",data:enc.encode(csv(nomenclature(x.mod,x.plans)))});fichiers.push({nom:dn+"Parametres.json",data:enc.encode(json_params(x.mod.p))});
    fichiers.push({nom:dn+"Plan_fut.pdf",data:ecrire_pdf(x.mod,x.plans)});fichiers.push({nom:dn+"Notice_montage.pdf",data:ecrire_notice(x.mod,x.plans,x.params,x.nom)});}
   catch(e){mod.alertes.push(`Lot - documents de ${x.nom} : ${e.message}`);}
@@ -11898,8 +12015,8 @@ function modele3d(params){
   plans.forEach(function(pl){var ens=pl.nom.toUpperCase(), it=[];
     pl.pieces.forEach(function(q){
       if(q.pts3d){ try{ it.push({rep:q.rep,cat:q.cat3d||(/^S-CA/.test(q.rep)?'cale':catDe(ens)),m:prisme(q.pts3d,q.vec3d,q.ep3d)}); }catch(e){} }
-      if(q.faces3d) it.push({rep:q.rep,cat:q.cat3d||'peau',m:surfaces(q.faces3d)});
-      else if(q.anneau3d){ var a=q.anneau3d; try{ it.push({rep:q.rep,cat:q.cat3d||(/^SOCLE/.test(ens)?'plateau':catDe(ens)),m:dalle(a.ext,a.int,a.z,a.ep)}); }catch(e){} }
+      if(q.faces3d) it.push({rep:q.rep,cat:q.cat3d||(q.chCerce?catDe(ens):'peau'),m:surfaces(q.faces3d)});
+      if(q.anneau3d&&(!q.faces3d||q.dalleEtFaces)){ var a=q.anneau3d; try{ it.push({rep:q.rep,cat:q.cat3d||(/^SOCLE/.test(ens)?'plateau':catDe(ens)),m:dalle(a.ext,a.int,a.z,a.ep)}); }catch(e){} }
     });
     if(it.length) groupes.push({nom:ens,items:it});});
   var pt=[], zp=mod.H-(mod.z_plateau_dec||0);
@@ -11980,8 +12097,9 @@ function optDessiner(){ var x=OPT.liste[OPT.sel], sv=document.getElementById('op
   sv.setAttribute('viewBox',(-30)+' '+(-30)+' '+(L+60)+' '+(W+60));
   var s='<rect x="0" y="0" width="'+L+'" height="'+W+'" fill="#ffffff" stroke="#55606a" stroke-width="4"/>';
   s+='<path d="M'+(L/2-40)+' '+(W/2)+' L'+(L/2+40)+' '+(W/2)+' M'+(L/2)+' '+(W/2-40)+' L'+(L/2)+' '+(W/2+40)+'" stroke="#c0392b" stroke-width="3"/>';
+  var ARTS=[]; OPT.liste.forEach(function(y){ (y.pn||y.ord||[]).forEach(function(q){ var a=articleDe(q); if(ARTS.indexOf(a)<0)ARTS.push(a); }); }); ARTS.sort(function(a,b){ return a.localeCompare(b,undefined,{numeric:true}); });
   x.ord.forEach(function(q,i){ var cs=q.contours_places(), d=cs.map(function(c){ return 'M'+c.map(T).join(' L')+' Z'; }).join(' ');
-    s+='<path data-i="'+i+'" d="'+d+'" fill="'+OPT_COUL[optCat(q.rep)]+'" fill-opacity="0.55" fill-rule="evenodd" stroke="#2a2018" stroke-width="1.6"><title>'+(i+1)+'. '+q.rep+' - '+q.desig+'</title></path>';
+    s+='<path data-i="'+i+'" d="'+d+'" fill="'+(ARTS.length>1?couleurArticle(ARTS,q):OPT_COUL[optCat(q.rep)])+'" fill-opacity="'+(ARTS.length>1?0.9:0.55)+'" fill-rule="evenodd" stroke="#2a2018" stroke-width="1.6"><title>'+(i+1)+'. '+q.rep+' - '+q.desig+'</title></path>';
     q.percages_places().forEach(function(c){ s+='<circle cx="'+c[1].toFixed(1)+'" cy="'+(W-c[0]).toFixed(1)+'" r="'+Math.max(c[2],5)+'" fill="#fff" stroke="#c0392b" stroke-width="1.5"/>'; });
     var fs=Math.max(14,Math.min(34,Math.min(q.L,q.H)*0.45));
     s+='<text x="'+(q.y+q.H/2).toFixed(1)+'" y="'+(W-(q.x+q.L/2)+fs*0.35).toFixed(1)+'" font-size="'+fs.toFixed(0)+'" text-anchor="middle" font-family="JetBrains Mono,monospace" fill="#1f2a2e" pointer-events="none">'+(i+1)+'</text>'; });
