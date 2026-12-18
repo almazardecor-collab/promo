@@ -444,12 +444,12 @@ function note(pg,code,nom,nEtq){const L=['PROGRAMMES CNC — salon '+code+(nom?'
 /* dossier CNC complet d'un salon : ZIP (programmes + étiquettes + note) ; refuse de sortir si le contrôle trouve une erreur */
 async function files(c,cal,code,nom,att){const pg=progs(c,cal,code,att);if(pg.bad.length)throw new Error('contrôle des programmes refusé : '+pg.bad[0]+(pg.bad.length>1?' (+'+(pg.bad.length-1)+')':''));
   const lb=labels(pg,code,nom),zip=new JSZip();for(const f of pg.out)zip.file(f.name+'.cnc',f.text);
-  zip.file(code+'-etiquettes-60x40.pdf',lb.blob);zip.file(code+'-LISEZMOI.txt',note(pg,code,nom,lb.n));
+  /* règle zip : .cnc seuls (étiquettes rendues à part dans pdf) */
   return {zip:await zip.generateAsync({type:'blob',compression:'DEFLATE'}),pdf:lb.blob,nEtq:lb.n,names:pg.out.map(f=>f.name+'.cnc'),nTab:pg.out.reduce((s,f)=>s+f.r.nTab,0),nTabP:pg.out.reduce((s,f)=>s+f.r.nTabP,0),nP:pg.out.reduce((s,f)=>s+f.sh.items.length,0)};}
 /* tous les salons d'un lot dans un seul ZIP (un contrôle refusé sur un salon bloque tout le ZIP) */
-async function filesLot(list){const zip=new JSZip(),names=[];let nEtq=0;
+async function filesLot(list){const zip=new JSZip(),names=[],pdfs=[];let nEtq=0;
   for(const a of list){const pg=progs(a.c,a.cal,a.code,a.att);if(pg.bad.length)throw new Error('contrôle des programmes refusé : '+pg.bad[0]);const lb=labels(pg,a.code,a.nom);nEtq+=lb.n;
-    for(const f of pg.out){zip.file(f.name+'.cnc',f.text);names.push(f.name+'.cnc');}zip.file(a.code+'-etiquettes-60x40.pdf',lb.blob);zip.file(a.code+'-LISEZMOI.txt',note(pg,a.code,a.nom,lb.n));}
-  return {zip:await zip.generateAsync({type:'blob',compression:'DEFLATE'}),names,nEtq};}
+    for(const f of pg.out){zip.file(f.name+'.cnc',f.text);names.push(f.name+'.cnc');}pdfs.push({name:a.code+'-etiquettes-60x40.pdf',blob:lb.blob});}
+  return {zip:await zip.generateAsync({type:'blob',compression:'DEFLATE'}),names,nEtq,pdfs};}
 return {c3S,CALV,build,parts,sig,enc,dec,mkSheets,checkPlan,calc,stop,plan,planX,progs,labels,files,filesLot,cp3Sheet,cp3Extra,cp3All,cncText,checkCnc,readCnc,planOf,open,tabParts};
 })();

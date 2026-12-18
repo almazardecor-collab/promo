@@ -13899,7 +13899,7 @@ function vProd(){if(!isG())return go(home());const C=aLancer(),n=lotN(C),num=S.l
   document.querySelectorAll('[data-fbz]').forEach(b=>b.onclick=async()=>{const l=S.lots.find(x=>x.id===b.dataset.fbz),O=l.orderIds.map(id=>S.orders.find(o=>o.id===id)).filter(o=>o&&!o.annule),Lc=+l.barre||+S.settings.barre||250,nb=O.reduce((t,o)=>t+barresDe(o,Lc*10),0),r=faceCnc(Lc*10);
     document.querySelector(`[data-flm="${l.id}"]`).textContent=await saveFile('FB-'+Lc+'.cnc',r.txt,'text/plain')+' — à lancer '+nb+' fois ('+nb+' barres de '+Lc+' cm), ≈ '+hmn(r.min)+' par barre.';});
   document.querySelectorAll('[data-cz]').forEach(b=>b.onclick=async()=>{const l=S.lots.find(x=>x.id===b.dataset.cz),O=l.orderIds.map(id=>S.orders.find(o=>o.id===id)).filter(o=>o&&!o.annule),m=document.querySelector(`[data-flm="${l.id}"]`);
-    b.disabled=true;m.textContent='Préparation et contrôle des programmes du lot…';try{const F=await Fab.cncLot(O);m.textContent=await saveFile('Programmes-lot-'+l.num+'.zip',F.zip,'application/zip')+' — '+F.names.length+' programmes, '+F.nEtq+' étiquettes.';}catch(e){m.innerHTML='<b class="neg">'+esc(fabErr(e.message||String(e)))+'</b>';}b.disabled=false;});
+    b.disabled=true;m.textContent='Préparation et contrôle des programmes du lot…';try{const F=await Fab.cncLot(O);m.textContent=await saveFile('Programmes-lot-'+l.num+'.zip',F.zip,'application/zip');for(const p of (F.pdfs||[]))await saveFile(p.name,p.blob,'application/pdf');m.textContent+=' — '+F.names.length+' programmes, '+F.nEtq+' étiquettes.';}catch(e){m.innerHTML='<b class="neg">'+esc(fabErr(e.message||String(e)))+'</b>';}b.disabled=false;});
   document.querySelectorAll('[data-cgo]').forEach(b=>b.onclick=()=>{Fab.calErrClear();Fab.calRun(S.lots.find(x=>x.id===b.dataset.cgo).orderIds);vProd();});
   calInit();calAuto();
   document.querySelectorAll('[data-pls]').forEach(b=>b.onclick=()=>{const l=S.lots.find(x=>x.id===b.dataset.pls),O=l.orderIds.map(id=>S.orders.find(o=>o.id===id)).filter(o=>o&&!o.annule);OPANL=l.id;
@@ -14876,6 +14876,8 @@ return {def,render,dossier,led,check,budget,keys,widths,resume,CSS,SIDES};
 
 
 /* AlmazarDecor · Programmes CNC du dressing (DSP) à partir du DXF calepiné d'Atelier Dressing — même format que le calepinage du salon marocain */
+/* RÈGLE ZIP CNC (18/12/2026, Abdou) : un zip de programmes = les .cnc SEULS, à plat (sans dossier), zip standard qui s'ouvre sous Windows sans logiciel — pas de DXF, TXT, CSV ni PDF dedans (les PDF sont déposés à part) */
+function cncSeuls(fs){return (fs||[]).filter(f=>/\.cnc$/i.test(f.nom)).map(f=>({nom:String(f.nom).split('/').pop(),data:f.data}));}
 const DCNC=(()=>{
 const P={fr:4,pa:8,ov:1,F:4560,Fz:3000,S:15000,Z:8,tabL:12,tabH:2,tabH8:1.5};
 // ---------- lecture DXF (R12 : POLYLINE/VERTEX, CIRCLE, TEXT) ----------
@@ -14998,7 +15000,7 @@ function labelsPdf(L){const {jsPDF}=window.jspdf,W=60,H=40,san=t=>String(t||'').
   return (window.__apaMark&&window.__apaMark(doc),doc.output('blob'));}
 // ---------- zip (stockage simple) ----------
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};})();
-function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+function zip(files){files=cncSeuls(files);const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
   for(const f of files){const name=enc.encode(f.nom),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=CRC(data),h=new DataView(new ArrayBuffer(30));
     h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);
     parts.push(new Uint8Array(h.buffer),name,data);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
@@ -17358,17 +17360,17 @@ async function futGen(a,c,m){if(SGEN)return;if(location.protocol==='file:'){flas
     await W.eval('(async function(){var e=document.getElementById("projet");if(e)e.value="";window.__fr=await generer_tout(window.__fp,{budgetMs:15000});})()');
     const r=W.__fr;if(!r||!r.fichiers||!r.fichiers.length)throw new Error('aucun fichier produit');
     if(!r.fichiers.some(f=>/\.cnc$/.test(f.nom)))throw new Error('programmes refusés par le contrôle du générateur : '+(r.alertes||[]).join(' ; '));
-    const z=W.zip(r.fichiers.map(f=>({nom:code+'/'+f.nom,data:f.data}))),B=(d,t)=>new Blob([d],{type:t}),fx=n=>r.fichiers.find(f=>f.nom===n);
+    const z=W.zip(cncSeuls(r.fichiers)),B=(d,t)=>new Blob([d],{type:t}),fx=n=>r.fichiers.find(f=>f.nom===n);
     say('Envoi des fichiers dans les étapes…');
     for(const e of a.etapes)for(const x of (e.fichiers||[]).filter(x=>/^GEN-/.test(x.nom)))await Net.call('adt_file_del',{p_id:x.id});
     await chLoad(true);const c2=CH.cmds.find(x=>x.id===c.id)||c,a2=(c2.articles||[]).find(x=>x.id===a.id)||a,st2=k=>(a2.etapes||[]).find(e=>e.poste===k);
     const put=async(k,blob,nom,t)=>{const e=st2(k);if(e)await putBlob(c2,a2,e,blob,'GEN-'+code+'-'+nom,t);};
-    await put('cnc',new Blob([await z.arrayBuffer()],{type:'application/zip'}),'dossier-complet.zip','application/zip');
+    await put('cnc',new Blob([await z.arrayBuffer()],{type:'application/zip'}),'programmes-CNC.zip','application/zip');
     const PDF=[['cnc','3_MONTAGE/Etiquettes_pieces_60x40.pdf','etiquettes-60x40.pdf'],['tab','2_PLANS/Plan_fut.pdf','plan.pdf'],['tab','3_MONTAGE/Notice_montage.pdf','notice-montage.pdf'],['ctrl','3_MONTAGE/Etiquette_colis_100x100.pdf','etiquette-colis.pdf']];
     for(const [k,n,nm] of PDF){const f=fx(n);if(f)await put(k,B(f.data,'application/pdf'),nm,'application/pdf');}
     a2.gen={at:new Date().toISOString(),nf:r.fichiers.length,sig:JSON.stringify(p),al:(r.alertes||[]).slice(0,6)};const d=await chSave(c2);
     const et=st2('etude');if(d&&et&&!et.fait){const c3=CH.cmds.find(x=>x.id===c.id),a3=c3.articles.find(x=>x.id===a.id),e3=a3.etapes.find(x=>x.id===et.id);await chStep(c3,a3,e3,'fait');}
-    SGEN=null;flash('Générateur Fûts : '+r.fichiers.filter(f=>/\.cnc$/.test(f.nom)).length+' programmes .cnc contrôlés + dossier complet (DXF, plan, notice, étiquettes, SketchUp) déposés dans les étapes.'+((r.alertes||[]).length?' Alertes du générateur à lire sur l’article.':''));}
+    SGEN=null;flash('Générateur Fûts : '+r.fichiers.filter(f=>/\.cnc$/.test(f.nom)).length+' programmes .cnc contrôlés (zip .cnc seuls) + plan, notice et étiquettes PDF déposés dans les étapes.'+((r.alertes||[]).length?' Alertes du générateur à lire sur l’article.':''));}
   catch(err){SGEN=null;flash('Génération impossible : '+(err.message||err),'err');}
   render();}
 
@@ -17860,7 +17862,7 @@ async function lotGen(c){if(SGEN)return;if(location.protocol==='file:'){flash('L
     say('Dossier du lot et envoi dans les étapes…');const b64=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0)),dir='LOT-'+c.code.replace(/-/g,'')+'/';
     const files=[...r.files.map(f=>({nom:dir+f.n,data:f.d})),{nom:dir+'PROGS/_LISEZMOI_CNC.txt',data:LOTE.lisezmoi(r)},{nom:dir+'_CONTROLE.txt',data:LOTE.controle(r,c.code+' '+(c.client.nom||''))},
       {nom:dir+'Etiquettes_pieces_60x40.pdf',data:b64(r.lp)},{nom:dir+'Plan_calepinage_couleur.pdf',data:b64(r.plc)},{nom:dir+'Pieces_par_panneau.csv',data:r.csv},...(r.pdf?[{nom:dir+'Plan_calepinage.pdf',data:b64(r.pdf)}]:[])];
-    const zip=await zipZ(files);if(zip.size>11e6)throw new Error('dossier du lot trop lourd ('+Math.round(zip.size/1e6)+' Mo)');const pdf=d=>new Blob([b64(d)],{type:'application/pdf'});
+    const zip=await zipZ(cncSeuls(files));if(zip.size>11e6)throw new Error('dossier du lot trop lourd ('+Math.round(zip.size/1e6)+' Mo)');const pdf=d=>new Blob([b64(d)],{type:'application/pdf'});
     // l'ancien jeu de programmes n'est plus à couper : renommé ANCIEN- (jamais supprimé)
     await chLoad(true);let c2=CH.cmds.find(x=>x.id===c.id)||c;const ids=[...(L.sal?[L.sal.id]:[]),...L.fut.map(a=>a.id)];
     for(const aid of ids){const a2=(c2.articles||[]).find(x=>x.id===aid),e=a2&&(a2.etapes||[]).find(x=>x.poste==='cnc');if(!e)continue;
@@ -18179,7 +18181,7 @@ async function fpyZip(W,f,code,say){const P=FPY.plan(f.faces||[],2500),z=new W.J
     L.push(nm+'  barre '+Math.round(p.Lb/10)+' cm  '+p.nm+(p.motif?'  (motif)':'')+'  ~'+Math.floor(r.min/60)+' h '+String(r.min%60).padStart(2,'0'));}
   z.file('P-croquis-'+code+'.svg',fpyCroquis(P));
   z.file('_LISEZMOI_FACES.txt',['FACES PYRAMIDE - '+code,'Barres bois massif 14 x 4 cm, fil en longueur. Fraise boule D6.','Barre posee en Y (longueur), X+ = HAUT de la face (cote assise), Z0 = dessus du brut, origine X au milieu de la largeur, Y0 au bout gauche.','Ebauche par couches de 8 mm puis finition. Couper les onglets a la main (V90) aux traits rouges du croquis.','',...L,'','Total machine ~'+Math.floor(tot/60)+' h '+String(tot%60).padStart(2,'0')].join('\r\n')+'\r\n');
-  return {blob:await z.generateAsync({type:'blob'}),n:P.length,min:tot};}
+  z.forEach(p=>{if(!/\.cnc$/i.test(p))z.remove(p);});return {blob:await z.generateAsync({type:'blob',compression:'DEFLATE'}),n:P.length,min:tot};}
 /* ---------- Face « double bombé + jonc doré » (barre massif 160 × 30 ; ébauche fraise Ø 4 plate, finition fraise boule Ø 6) ----------
    Modèle Omar (Ordre 23) : bombé bas 5 cm + bombé haut, flèche 20 mm ; jonc demi-rond Ø 12 sculpté entre les deux (dessus du jonc 6 mm sous le sommet des bombés), peint doré.
    Repère de la barre posée sur la CNC : X = largeur de la face (X− = bas, côté sol), Y = longueur, origine au centre de la barre, Z0 = dessus du brut.
@@ -18258,7 +18260,7 @@ async function fjnZip(W,f,code,say,fin,ban){const M=FJMOD[ban]||FJMOD['ban-jonc'
       'Origine : X0 = milieu de la largeur des barres, Y0 = bout des barres (butee), Z0 = dessus des barres. Fraise boule D6, passes en travers (X) tous les 0,6 mm le long de Y, entree douce hors du bois.',
       M.nom+'  face TEINTEE  -  ~'+Math.floor(M.min/60)+' h '+String(M.min%60).padStart(2,'0')+' par passage de 300 cm','',
       ...P.map(p=>'J'+p.n+p.part+'  '+p.nm+'  finie '+Math.round(p.pl/10)+' cm  -  brute '+Math.round(p.Lb/10)+' cm'),'','Total machine ~'+Math.floor(tot/60)+' h '+String(tot%60).padStart(2,'0')+' ('+R.length+' passages si une seule tete)'].join('\r\n')+'\r\n');
-    return {blob:await z.generateAsync({type:'blob'}),n:P.length,min:tot};}fin=fin==='teinte'||fin==='placage'?fin:M.def;const P=FJ.plan(f.faces||[]),R=FJ.passages(P),z=new W.JSZip(),L=[];
+    z.forEach(p=>{if(!/\.cnc$/i.test(p))z.remove(p);});return {blob:await z.generateAsync({type:'blob',compression:'DEFLATE'}),n:P.length,min:tot};}fin=fin==='teinte'||fin==='placage'?fin:M.def;const P=FJ.plan(f.faces||[]),R=FJ.passages(P),z=new W.JSZip(),L=[];
   say('Faces jonc doré : programme sur 300 cm…');await new Promise(r=>setTimeout(r,20));
   const nm=(fin==='teinte'?M.pre[1]:M.pre[0])+'-300.cnc',r=FJ.prog(fin);z.file(nm,r.txt);const tot=r.min*R.length;
   L.push(nm+'  face '+(fin==='teinte'?'TEINTEE':'PLAQUEE')+'  -  '+r.n+' passes en travers, pas '+String(r.pas).replace('.',',')+' mm  -  ~'+Math.floor(r.min/60)+' h '+String(r.min%60).padStart(2,'0')+' par passage');
@@ -18272,7 +18274,7 @@ async function fjnZip(W,f,code,say,fin,ban){const M=FJMOD[ban]||FJMOD['ban-jonc'
     'Pas entre passes : 1 mm face plaquee ('+M.pre[0]+'-300), 0,6 mm face teintee ('+M.pre[1]+'-300). Ebauche ajoutee dans le meme fichier seulement si la face descend a plus de 26 mm.',
     'Rainure du dessus au dos (2 x 1 cm, 1,5 cm sous le haut) : faite par le menuisier, sauf sur les faces de bout.',
     'Couper les onglets a la main. Jonc peint dore. Poncer legerement.','',...L,'','Total machine ~'+Math.floor(tot/60)+' h '+String(tot%60).padStart(2,'0')+' ('+R.length+' passages)'].join('\r\n')+'\r\n');
-  return {blob:await z.generateAsync({type:'blob'}),n:P.length,min:tot};}
+  z.forEach(p=>{if(!/\.cnc$/i.test(p))z.remove(p);});return {blob:await z.generateAsync({type:'blob',compression:'DEFLATE'}),n:P.length,min:tot};}
 
 /* ---------- démarrage ---------- */
 function render(){const V={pst:vPst,qua:vQua,chs:vChs,ch:vCh,cat:vCat,cht:vCht,login:vLogin,dash:vDash,list:vList,devis:vDevis,appels:vAppels,dv:vNew,ed:vNew,new:vNew,ord:vOrd,set:vSet,prod:vProd,op:vOp,sal:vSal,tour:vTour,liv:vLiv,ls:vLs};closeScanner();if(ME&&isOp()&&!['op','sal','cht'].includes(VIEW))VIEW='op';if(ME&&isLiv()&&!['liv','ls','cht'].includes(VIEW))VIEW='liv';(V[VIEW]||vLogin)();uiSoon();}
