@@ -14935,16 +14935,22 @@ function sheetProg(S,ops,outs){const SW=S.W,SH=S.H,X=q=>q[1]-SH/2,Y=q=>SW/2-q[0]
   for(const o of oE){let R=o.rings[0];if(prevR){let bk=0,bd=-1;R.forEach((q,k)=>{const d=dRing(q,prevR);if(d>bd+1e-6){bd=d;bk=k;}});R=[...R.slice(bk),...R.slice(0,bk)];}
     const per=R.reduce((s,q,i)=>s+Math.hypot(R[(i+1)%R.length][0]-q[0],R[(i+1)%R.length][1]-q[1]),0),n=per<800?2:per<2500?4:6,tl=P.tabL;
     const tabs={z:-(S.t-(S.t<=8.5?P.tabH8:P.tabH)),iv:Array.from({length:n},(_,k)=>{const c=per*(k+0.5)/n;return [c-tl/2,c+tl/2];})};
+    {/* chanfreins 3D de la pièce : paliers à profondeur constante, le plus profond (au bord) d'abord, enchaînés sans remonter */
+      const inB=(c,b)=>c.bb.x0>=b.x0-6&&c.bb.x1<=b.x1+6&&c.bb.y0>=b.y0-6&&c.bb.y1<=b.y1+6,cf=(S.chf||[]).filter(c=>!c.done&&inB(c,o.bb));let cur=null;
+      cf.forEach((c,i)=>{c.done=1;let pts=c.path;if(cur&&Math.hypot(pts.at(-1)[0]-cur[0],pts.at(-1)[1]-cur[1])<Math.hypot(pts[0][0]-cur[0],pts[0][1]-cur[1]))pts=pts.slice().reverse();
+        if(!i){go(pts[0]);const n=Math.max(1,Math.ceil(c.dep/P.pa-1e-9));let sq=pts;for(let k=1;k<=n;k++){L.push('G1Z'+f3(-c.dep*k/n)+Fz);sq.slice(1).forEach((q,j)=>mv(j?'':'G1',q,!j,j?'':Fc));cur=sq.at(-1);sq=sq.slice().reverse();}}
+        else{L.push('G1Z'+f3(-c.dep)+Fz);pts.forEach((q,j)=>mv(j?'':'G1',q,!j,j?'':Fc));cur=pts.at(-1);}});}
     ring(R,passes(o.dep),tabs);o.start=R[0];prevR=R;}
   L.push('G0Z'+Zs,'G0X0.000Y0.000');return {txt:L.join('\r\n')+'\r\n',order:oE};}
 // ---------- dossier complet ----------
 function build(dxfTxt,info){const {polys,circles}=parse(dxfTxt),R=P.fr/2,st=P.fr*0.75,alerts=[],skip={};
   const stock=polys.filter(p=>p.layer==='STOCK_NO_CUT').map(p=>bbox(p.pts)).sort((a,b)=>a.x0-b.x0);
-  const sheets=stock.map((b,i)=>{const sl=info.sheets[i]||{t:18};return {i,ox:b.x0,oy:b.y0,W:b.x1-b.x0,H:b.y1-b.y0,t:+sl.t||18,mat:sl.name||'',pre:sl.pre||'',chute:!!sl.chute,ops:[],outs:[]};});
+  const sheets=stock.map((b,i)=>{const sl=info.sheets[i]||{t:18};return {i,ox:b.x0,oy:b.y0,W:b.x1-b.x0,H:b.y1-b.y0,t:+sl.t||18,mat:sl.name||'',pre:sl.pre||'',chute:!!sl.chute,ops:[],outs:[],chf:[]};});
   const sheetOf=x=>sheets.find(s=>x>=s.ox-1&&x<=s.ox+s.W+1);
   const loc=(s,p)=>p.map(([x,y])=>[x-s.ox,y-s.oy]);
   const dep={LED_GROOVE_VERTICAL:info.ledDepth||8,BACK_GROOVE_INSIDE:info.backDepth||6,DRAWER_BOTTOM_GROOVE:info.bottomDepth||6,GLASS_RABBET_P6:6,HINGE_CUP_POCKET:13,HINGE_DRILL:11,SLAT_GROOVE:info.slatDepth||6},CIRC={HINGE_CUP_POCKET:1,HINGE_DRILL:1,CABLE_HOLE:1};
   for(const p of polys){if(p.layer==='STOCK_NO_CUT')continue;const b0=bbox(p.pts),s=sheetOf((b0.x0+b0.x1)/2);if(!s){alerts.push('Tracé hors panneau ('+p.layer+').');continue;}const q=loc(s,p.pts),b=bbox(q);
+    if(/^CHANF3D_\d+$/.test(p.layer)){s.chf.push({path:q,dep:+p.layer.slice(8)/100,bb:b});continue;}
     if(p.layer==='CUT_OUTER'){s.outs.push({rings:[cw(off(q,R))],dep:s.t+P.ov,bb:b});continue;}
     if(p.layer==='CUT_INNER_THROUGH'){s.ops.push({rings:rectPocket(b,R,st),dep:s.t+P.ov,lay:p.layer});continue;}
     if(p.layer==='CUT_INNER_CONTOUR'){if(Math.min(b.x1-b.x0,b.y1-b.y0)<2*R+0.1){skip[p.layer]=(skip[p.layer]||0)+1;continue;}s.ops.push({rings:[cw(off(q,-R))],dep:s.t+P.ov,lay:p.layer,tab:Math.min(b.x1-b.x0,b.y1-b.y0)>120});continue;}// découpe intérieure suivant le contour (chute retenue par 2 attaches si > 12 cm)
@@ -14960,6 +14966,7 @@ function build(dxfTxt,info){const {polys,circles}=parse(dxfTxt),R=P.fr/2,st=P.fr
     'Ordre dans chaque programme : rainures, cuvettes de charnières, trous et encoches d’abord, puis détourage des pièces avec attaches ('+P.tabH+' mm en 18, '+P.tabH8+' mm en HDF 8).',
     'Départ de chaque détourage : du côté le plus éloigné de la dernière pièce découpée.','Panneau posé face usinée vers le haut (faces intérieures des côtés, des séparations et des portes).',
     'ÉTIQUETAGE : imprimer les étiquettes 60 × 40 dans l’ordre ; coller chaque étiquette sur la pièce dès sa sortie.',''];
+  if(sheets.some(s=>s.chf.length))note.splice(3,0,'CHANFREINS 3D (nervures d’angle) : même fraise Ø4, paliers de 1,5 mm (le plus profond au bord d’abord), faits juste avant le contour de leur pièce ; face chanfreinée (extérieure) en haut.');
   const cnt={};
   sheets.forEach(s=>{const pre=s.pre||(s.t<=8.5?'H':'D');cnt[pre]=(cnt[pre]||0)+1;const prg=pre+cnt[pre]+(s.chute?'-CHUTE':''),r=sheetProg(s,s.ops,s.outs);s.prg=prg;
     files.push({nom:prg+'.cnc',data:cncValide(prg+'.cnc',r.txt,s.W,s.H)});
@@ -15800,6 +15807,7 @@ function dxf(N,P){const L=[],e=(...a)=>a.forEach(v=>L.push(String(v))),poly=(pts
       if(CH){const T=(x,y,h,t)=>e(0,'TEXT',8,'COTES_CHUTE',10,x.toFixed(1),20,y.toFixed(1),30,'0.0',40,h,1,t);T(ox+sw/2-150,-160,110,'Y '+sw);T(ox+sw+40,sh/2,110,'X '+sh);T(ox,sh+40,60,'ZONE CHUTE');}
       for(const it of items){const pa=it.pa,S=q=>toSheet(it,P,q).map(([x,y])=>[ox+x,y]),o=S(pa.o);poly(o,'CUT_OUTER');
         for(const h of pa.h)poly(S(h),pa.hc?'CUT_INNER_CONTOUR':'CUT_INNER_THROUGH');for(const c of pa.c)poly(S(circ(c.u,c.v,c.r)),'TROU_D'+2*c.r);
+        for(const f of pa.chf||[]){const q=S(f.pts),lay='CHANF3D_'+Math.round(f.dep*100);e(0,'POLYLINE',8,lay,66,1,70,0,10,'0.0',20,'0.0',30,'0.0');for(const [x,y] of q)e(0,'VERTEX',8,lay,10,x.toFixed(3),20,y.toFixed(3),30,'0.0');e(0,'SEQEND',8,lay);}
         const bb=bboxOf(o);pieces.push({s:k,x:bb[0]-ox,y:bb[1],ref:pa.id,name:pa.name,w:bb[2]-bb[0],h:bb[3]-bb[1],t:pa.t,unit:pa.kind==='pa'?'Patcha '+pa.mod.slice(2):'Module '+(pa.mod||'')});}
       sheets.push(Object.assign(mat==='CP21'?{t:P.ePa,name:'CP '+P.ePa+' patcha',pre:'P'}:{t:mat==='CP'?P.e:P.p,name:mat==='CP'?'CP '+P.e:'CP '+P.p+' peaux',pre:mat==='CP'?'D':'C'},CH?{chute:1}:{}));k++;});}
   e(0,'ENDSEC',0,'EOF');return {dxf:L.join('\r\n')+'\r\n',sheets,pieces};}
@@ -16281,7 +16289,21 @@ const D0=T/2*Math.SQRT2;
 const NA=(()=>{const A=E.filter(p=>p[0]<=SB+0.5).map(p=>[Math.SQRT2*(SB-p[0]),p[1]]);const r=[...A,[0,A.at(-1)[1]],[0,A[0][1]]];r.push(r[0]);
   const pg=big(PC.intersection([r],box(D0,-1,999,999)));
   const ch=E.filter(p=>p[0]<=SB+0.5).map(p=>{const c=Math.max(-1,Math.min(1,(p[0]-R)/RE));return {z:p[1],wb:T*(Math.abs(c)*s2)/Math.sqrt(1-c*c/2)};});
-  return {pg,ch};})();
+  // chanfrein 3D CNC (fraise Ø4, même principe que les cerces des fûts) : face extérieure en haut ; à la profondeur δ le bord est
+  // l'arc décalé de (T−δ) vers le bout (45° le long de la diagonale). Paliers de 1,5 mm, le plus profond au bord d'abord ;
+  // trajet = centre de fraise (bord de fraise sur la pente, jamais dedans), coupé à 2 mm au-delà du bout.
+  const ring=pg[0].slice(0,-1),iE=ring.map((p,i)=>Math.abs(p[0]-D0)<1e-6?i:-1).filter(i=>i>=0);
+  let arcP=[];{const n=ring.length,[a,b]=iE,c1=[],c2=[];for(let i=a;;i=(i+1)%n){c1.push(ring[i]);if(i===b)break;}for(let i=b;;i=(i+1)%n){c2.push(ring[i]);if(i===a)break;}
+    arcP=c1.length>=c2.length?c1:c2;}
+  const RF=2,PZ=1.5,chf=sgn=>{const out=[];let rev=false;
+    for(let dep=T-PZ;dep>0.05;dep-=PZ){const sh=T-dep,C=arcP.map(([d,z])=>[sgn*(d-sh),z]);
+      const tp=C.map((p,i)=>{const a=C[Math.max(0,i-1)],b=C[Math.min(C.length-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;let nx=ty/l,ny=-tx/l;if(nx*sgn<0){nx=-nx;ny=-ny;}return [p[0]+RF*nx,p[1]+RF*ny];});
+      const lim=D0-RF,sv=p=>sgn*p[0],keep=[];for(let i=0;i<tp.length;i++){const p=tp[i],q=tp[i-1];
+        if(i&&(sv(p)>=lim)!==(sv(q)>=lim)){const t=(lim-sv(q))/(sv(p)-sv(q));keep.push([q[0]+(p[0]-q[0])*t,q[1]+(p[1]-q[1])*t]);}
+        if(sv(p)>=lim)keep.push(p);}
+      if(keep.length>1){out.push({dep:Math.round(dep*100)/100,pts:rev?keep.reverse():keep});rev=!rev;}}
+    return out;};
+  return {pg,ch,chfD:chf(1),chfG:chf(-1)};})();
 // peau : profil d'arc tronqué (haut au bord de poche, bas sur la lisse basse)
 const T0P=Math.acos((SB-R)/RP),TB=2*Math.PI-T0P,TE=LIS[2]+Math.PI/180;
 const arcs=n=>{const t=[...new Set([...lin(T0P,TE,n),TB])].sort((a,b)=>a-b);return t.map(x=>[R+RP*Math.cos(x),HH+RP*Math.sin(x)]);};
@@ -16311,9 +16333,10 @@ function bloc(L,nom,X,parts,quads,hw){const z0=SOC,secT=section(P),secL=section(
   TP.forEach(([x,g,c],i)=>ext(c+(i+1),NMT[c],'nerv',g,[x-T/2,0,z0],[0,1,0],[0,0,1],[1,0,0],T));
   LP.forEach(([y,g,c],i)=>ext(c+(i+1),NMT[c],'nerv',g,[0,y-T/2,z0],[1,0,0],[0,0,1],[0,1,0],T));
   // nervures d'angle : paire G / D (même pièce retournée), chanfrein 3D sur la face extérieure
-  const na=ringOf(NA.pg[0]);let k=0;
+  // face extérieure (chanfreinée) toujours en haut sur la CNC : la G est dessinée en miroir (U inversé)
+  const na=ringOf(NA.pg[0]),naG=na.map(([d,z])=>[-d,z]).reverse();let k=0;
   for(const [ox,oy,ux,uy] of [[SB,SB,-1,-1],[L-SB,SB,1,-1],[SB,P-SB,-1,1],[L-SB,P-SB,1,1]]){const u=[ux*s2,uy*s2,0],nn=[-uy*s2,ux*s2,0];
-    for(const sg of [1,-1]){k++;pushP('NA'+k,'nervure d’angle '+(sg>0?'G':'D')+' (chanfrein 3D)','nerv','CP',na,[],[],[ox,oy,z0],u,[0,0,1],mul(nn,sg),T,{ch3d:sg>0?'G':'D',ang:1});}}
+    for(const sg of [1,-1]){k++;const G=sg>0;pushP('NA'+k,'nervure d’angle '+(G?'G':'D')+' (chanfrein 3D)','nerv','CP',G?naG:na,[],[],[ox,oy,z0],G?mul(u,-1):u,[0,0,1],mul(nn,sg),T,{ch3d:G?'G':'D',ang:1,chf:G?NA.chfG:NA.chfD});}}
   // lisses 15 × 50 de chant dans les encoches : droites jusqu'au mur de poche (150°, 200°), en onglet entre elles (255°)
   k=0;for(const th of LIS){const wl=R+RE*Math.cos(th),zl=HH+RE*Math.sin(th),rv=[-Math.cos(th),-Math.sin(th)],ply=wl<SB-5,off=ply?T*Math.SQRT2:0;
     for(const side of ['back','front','left','right']){let o,u,v,nr,f0,f1;
