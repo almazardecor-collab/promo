@@ -15596,7 +15596,7 @@ function build(p0){if(p0&&p0.m3)return buildM3(p0);const P={...DEF,...p0};for(co
     const bs=[...new Set(b.map(v=>Math.round(v*10)/10))].sort((x,y)=>x-y);
     for(let i=0;i<bs.length-1;i++){let l0=bs[i],l1=bs[i+1];if(GP.some(g=>(l0+l1)/2>g[0]&&(l0+l1)/2<g[1]))continue;// emplacement d'une table intégrée : pas de dossier
       if(l1-l0<200)continue;// trop court : rattaché au voisin
-      while(l1-l0>Lmax){const m=(l0+l1)/2;bs.splice(i+1,0,m);l1=m;}
+      while(l1-l0>Lmax-60){const m=(l0+l1)/2;bs.splice(i+1,0,m);l1=m;}/* RÈGLE 18/12 : dossier ≤ Lmax − 6 cm (lisses et peaux débordent au retour) : toute pièce loge dans 122 × 244 */
       const r=rn.r,map=(x,y,z)=>W3(r,l0+x,y,z0+z);map.U=r.a;map.V=r.d;
       const freeS=i===0&&!(rn.k!=='F')&&!hasG&&!P.accG,freeE=i===bs.length-2&&rn.k==='F'&&!hasD&&!P.accD;
       const aG=P.accG&&!P.tab,aD=P.accD&&!P.tab;// table de bout plus basse que le dossier : bout de dossier fermé (CP 3)
