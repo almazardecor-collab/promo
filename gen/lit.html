@@ -462,7 +462,7 @@ function dxfSheet(sh,P,title){const r=P.fr/2+0.05;const L=[];const w=(...a)=>L.p
     for(const h of p.holes)poly(vToSheet(it,dog(h,r,P.dog)),'CUT');
     for(const h of p.blind||[])poly(vToSheet(it,dog(h,r,false)),'TOURILLON_P12');
     if(!p.cl)poly(vToSheet(it,dog(p.out,r,P.dog)),'CUT');
-    for(const gl of p.grav||[]){const S=toSheet(it,gl);w('0','POLYLINE','8','GRAVURE_1MM','66','1','70','0','10','0','20','0','30','0');for(const q of S)w('0','VERTEX','8','GRAVURE_1MM','10',q[0].toFixed(3),'20',q[1].toFixed(3),'30','0');w('0','SEQEND','8','GRAVURE_1MM');}
+    for(const gl of []/* 19/12/2026 : aucune gravure */){const S=toSheet(it,gl);w('0','POLYLINE','8','GRAVURE_1MM','66','1','70','0','10','0','20','0','30','0');for(const q of S)w('0','VERTEX','8','GRAVURE_1MM','10',q[0].toFixed(3),'20',q[1].toFixed(3),'30','0');w('0','SEQEND','8','GRAVURE_1MM');}
     const lb=labelPos(it);text(lb.x,lb.y,lb.h,p.id+' '+grainOf(it),lb.rot);}
   if(sh.cl)for(const pl of clLines(sh)){w('0','POLYLINE','8','CUT_AXE','66','1','70','0','10','0','20','0','30','0');for(const q of pl)w('0','VERTEX','8','CUT_AXE','10',q[0].toFixed(3),'20',q[1].toFixed(3),'30','0');w('0','SEQEND','8','CUT_AXE');}
   w('0','ENDSEC','0','EOF');return L.join('\r\n');}
@@ -518,7 +518,7 @@ function cncOps(sh,PP,mat){const R0=PP.fr/2,rd=PP.fr/2+0.05,o0=+P.cnO||0,t=thkM(
   const lvl=sh.items.map(()=>0);for(let k=0;k<6;k++)par.forEach((b,i)=>{if(b)lvl[i]=lvl[b.j]+1;});
   const hostLv={};par.forEach((b,i)=>{if(b)hostLv[b.j+':'+b.hi]=Math.max(hostLv[b.j+':'+b.hi]||0,lvl[i]);});
   for(const [ii,it] of sh.items.entries()){const p=it.p;
-    for(const gl of p.grav||[])grv.push({rings:[toSheet(it,gl)],dep:+P.gvD||1,open:true});
+    for(const gl of []/* 19/12/2026 : aucune gravure */)grv.push({rings:[toSheet(it,gl)],dep:+P.gvD||1,open:true});
     for(const [hi,h] of p.holes.entries()){const S=toSheet(it,h),lv=hostLv[ii+':'+hi];
       if(lv){const n0=inn.length;hole(S,D);for(const o of inn.splice(n0))hostL.push({...o,lvl:lv});}else hole(S,D);
       for(const c of dogC(S,rd,PP.dog))hole(circP(c[0],c[1],rd,0.001),D);}
@@ -1745,7 +1745,7 @@ function noticePdf(){
       // support
       {const V=View([8,22,136,172],[xb-14,xa+6,-16,Ht+6],{mx:true});
         for(const p of sb){V.poly(wz(p,p.out),{fc:C.sup,lw:0.3});for(const h of p.holes){const hb=bb2(wz(p,h));V.circle((hb[0]+hb[1])/2,(hb[2]+hb[3])/2,0.6,{fc:[200,40,40]});}
-          for(const gl of p.grav||[]){const g2=wz(p,gl);V.line(g2[0],g2[1],{dc:C.acc,lw:0.3,dash:[1.5,1]});}}
+          for(const gl of []/* 19/12/2026 : aucune gravure */){const g2=wz(p,gl);V.line(g2[0],g2[1],{dc:C.acc,lw:0.3,dash:[1.5,1]});}}
         const bx=[...new Set(sb.flatMap(p=>{const b=bb2(wz(p,p.out));return[Math.round(b[0]*10)/10,Math.round(b[1]*10)/10];}))];
         const bz=[...new Set(sb.flatMap(p=>{const b=bb2(wz(p,p.out));return[Math.round(b[2]*10)/10,Math.round(b[3]*10)/10];}))];
         V.chainH(bx,0,-6,{fs:8});V.dimH(xb,xa,0,-13,{b:1});V.chainV(bz,xb,5,{fs:8});
@@ -2129,7 +2129,7 @@ function renderNest(){const out=[];
   for(const m of MATS_NEST){const N=NEST[m];if(!N||!N.sheets.length)continue;
     N.sheets.forEach((sh,i)=>{const s=0.12;let g='';
       for(const it of sh.items){const p=it.p;const d=[p.out,...p.holes].map(r=>'M'+toSheet(it,r).map(q=>(q[0]*s).toFixed(1)+' '+((sh.W-q[1])*s).toFixed(1)).join('L')+'Z').join('');
-        const lb=labelPos(it);const gd=(p.grav||[]).map(r=>'M'+toSheet(it,r).map(q=>(q[0]*s).toFixed(1)+' '+((sh.W-q[1])*s).toFixed(1)).join('L')).join('');g+=`<path d="${d}" class="pc c_${p.cat}"/>${gd?`<path d="${gd}" class="gv"/>`:''}<text x="${(lb.x*s).toFixed(1)}" y="${((sh.W-lb.y)*s).toFixed(1)}" ${lb.rot?`transform="rotate(-90 ${(lb.x*s).toFixed(1)} ${((sh.W-lb.y)*s).toFixed(1)})"`:''} font-size="${Math.max(5,Math.min(11,lb.h*s*1.1)).toFixed(1)}">${p.id}</text>`;}
+        const lb=labelPos(it);const gd=([]/* 19/12/2026 : aucune gravure - reperage par les etiquettes */).map(r=>'M'+toSheet(it,r).map(q=>(q[0]*s).toFixed(1)+' '+((sh.W-q[1])*s).toFixed(1)).join('L')).join('');g+=`<path d="${d}" class="pc c_${p.cat}"/>${gd?`<path d="${gd}" class="gv"/>`:''}<text x="${(lb.x*s).toFixed(1)}" y="${((sh.W-lb.y)*s).toFixed(1)}" ${lb.rot?`transform="rotate(-90 ${(lb.x*s).toFixed(1)} ${((sh.W-lb.y)*s).toFixed(1)})"`:''} font-size="${Math.max(5,Math.min(11,lb.h*s*1.1)).toFixed(1)}">${p.id}</text>`;}
       if(sh.cl){const ax=clLines(sh).map(pl=>'M'+pl.map(q=>(q[0]*s).toFixed(1)+' '+((sh.W-q[1])*s).toFixed(1)).join('L')).join('');g+=`<path d="${ax}" fill="none" stroke="#c00000" stroke-width="1"/>`;}
       let vb=`0 0 ${(sh.L*s).toFixed(1)} ${(sh.W*s).toFixed(1)}`;
       if(sh.chute){const fs=Math.max(14,sh.W*s*0.12);g+=`<line x1="0" y1="${(sh.W*s+10).toFixed(1)}" x2="${(sh.L*s).toFixed(1)}" y2="${(sh.W*s+10).toFixed(1)}" stroke="#c0392b" stroke-width="1.5"/><text x="${(sh.L*s/2).toFixed(1)}" y="${(sh.W*s+14+fs).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" fill="#c0392b" font-weight="700">Y ${sh.L}</text><line x1="-10" y1="0" x2="-10" y2="${(sh.W*s).toFixed(1)}" stroke="#c0392b" stroke-width="1.5"/><text x="-14" y="${(sh.W*s/2).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="end" dominant-baseline="middle" fill="#c0392b" font-weight="700">X ${sh.W}</text>`;vb=`${(-sh.L*s*0.45).toFixed(1)} -5 ${(sh.L*s*1.5).toFixed(1)} ${(sh.W*s+30+fs).toFixed(1)}`;}

@@ -9113,7 +9113,7 @@ const SCHEMA = [
   ["socle_actif","Socle active",false,"bool"],["contremarche","Contremarche : retrait / base (mm)",20.0,"float"],
   ["socle_ep_anneau","Epaisseur d'un anneau (mm) - 0 = socle une couche",15.0,"float"],["socle_ep_fond","Epaisseur du fond plein (mm)",8.0,"float"]]],
  ["gravure","Gravure de reperage (calque GRAVURE)",[
-  ["symbole","Symbole de reperage","A","text"],["h_gravure","Hauteur de gravure (mm)",30.0,"float"],
+  ["symbole","Symbole de reperage (gravure supprimee : reperage par les etiquettes)","","text"],["h_gravure","Hauteur de gravure (mm)",30.0,"float"],
   ["graver_peaux","Graver aussi les peaux de CP",false,"bool"],
   ["annoter","Ecrire les reperes hors pieces (calque TEXTE)",false,"bool"]]],
  ["sablier","Table sablier (cone bas + bague + cone haut)",[
@@ -9877,7 +9877,7 @@ class Modele{
    for(const lot of [carc_cone,peaux_cone,carc_lames,peaux_lames,croix,socle]){const cop=[];
     for(const q of lot){const q2=Object.assign(Object.create(Piece.prototype),q);dec(q2,d2);dec(q,d1);cop.push(q2);}lot.push(...cop);}}
   const lots=[carc_cone,carc_lames,croix,socle];if(p.graver_peaux)lots.push(peaux_cone,peaux_lames);
-  for(const lot of lots)for(const q of lot)q.gravure=marque(q.rep);
+  for(const lot of lots)for(const q of lot)q.gravure=""; /* 19/12/2026 : AUCUNE gravure sur les pieces - reperage par les etiquettes */
   this.plans=[];const ajoute=(nom,fichier,pieces)=>{if(pieces.length)this.plans.push({nom,fichier,pieces});};
   const u=v=>g(v).replace(".","_");
   ajoute(this.grilleTot?"Structure fut":"Carcasse cone",`CNC_carcasse_cone_MDF${u(p.ep_panneau)}.dxf`,carc_cone);
