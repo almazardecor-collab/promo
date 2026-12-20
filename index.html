@@ -16893,8 +16893,8 @@ function futForm(a,c,ed,m){const f=a.fut||{},pr=futPreset(m,a),dis=ed?'':'disabl
 async function futGen(a,c,m){if(SGEN)return;if(location.protocol==='file:'){flash('La génération des programmes marche quand l’app est ouverte en ligne (pas depuis un fichier du PC).','err');return render();}
   const p=futParams(m,a),pr=futPreset(m,a),say=t=>{SGEN={id:a.id,t};const el=$('sg'+a.id);if(el)el.textContent=t;},code=c.code.replace(/-/g,'')+'-'+(pr.code||pr.id).toUpperCase();
   try{say('Chargement du Générateur Fûts…');const W=await genLoad('futs');say('Calcul, calepinage optimisé et contrôle des programmes (≈ 20 s)…');
-    W.__fp=p;W.__fname=c.client.nom+' '+c.code;
-    await W.eval('(async function(){var e=document.getElementById("projet");if(e)e.value="";window.__fr=await generer_tout(window.__fp,{budgetMs:15000});})()');
+    W.__fp=p;W.__fname=c.client.nom+' '+c.code;W.__ftitre=String(pr.nom||'').replace(/·/g,'-');
+    await W.eval('(async function(){var e=document.getElementById("projet");if(e)e.value="";window.__fr=await generer_tout(window.__fp,{budgetMs:15000,titreNotice:window.__ftitre});})()');
     const r=W.__fr;if(!r||!r.fichiers||!r.fichiers.length)throw new Error('aucun fichier produit');
     if(!r.fichiers.some(f=>/\.cnc$/.test(f.nom)))throw new Error('programmes refusés par le contrôle du générateur : '+(r.alertes||[]).join(' ; '));
     const z=W.zip(cncSeuls(r.fichiers)),B=(d,t)=>new Blob([d],{type:t}),fx=n=>r.fichiers.find(f=>f.nom===n);
@@ -17408,6 +17408,9 @@ async function lotGen(c){if(SGEN)return;if(location.protocol==='file:'){flash('L
       await putBlob(c2,a2,e,pdf(r.plc),tag+'plan-calepinage-couleur.pdf','application/pdf');nf++;
       if(i>0){await putBlob(c2,a2,e,new Blob(['Cet article est découpé avec le lot unique de la commande '+c.code+' : programmes et étiquettes dans l’étape Découpe CNC de « '+((c2.articles||[]).find(x=>x.id===ids[0])||{}).nom+' ».\r\n'],{type:'text/plain'}),tag+'voir-lot.txt','text/plain');nf++;}
       a2.lotAt=new Date().toISOString();}
+    // notices de montage 3D (une par article table / gueridon), deposees dans l'etape montage — regle du 20/12/2026
+    if(Wf&&typeof Wf.notice3d==='function')for(const a of L.fut){const a2=(c2.articles||[]).find(x=>x.id===a.id),e=a2&&(a2.etapes||[]).find(x=>x.poste==='tab');if(!e)continue;const m=modOf(a.modele),pr=futPreset(m,a);
+      try{const nb=Wf.notice3d(futParams(m,a),String(pr.nom||'').replace(/·/g,'-'));if(nb){await putBlob(c2,a2,e,new Blob([nb],{type:'application/pdf'}),tag+'notice-montage-'+(pr.code||pr.id)+'.pdf','application/pdf');nf++;}}catch(er){}}
     const prg=Object.values(r.sheets).flat().map(x=>x.nm+' ('+x.n+')').join(' · ');
     c2.lot={at:new Date().toISOString(),sig:lotSig(c2),code,nf,prg,info:r.nAll+' pièces ('+r.nSalon+' salon'+(r.nPromo?' + '+r.nPromo+' T1/S1':'')+' + '+r.nTab+' tables) · '+(r.sheets.SOM||[]).length+' plaques CP 15 · '+(r.sheets.PEAU||[]).length+' plaques CP 3'+(r.nChPass?' · chanfreins sur '+Object.values(r.chRep).flat().length+' anneaux':''),al:[...new Set(r.LAM)].slice(0,4)};
     await chSave(c2);SGEN=null;flash('Lot unique généré : '+c2.lot.info+'. Contrôle OK. L’ancien jeu de programmes est renommé ANCIEN- (à ne plus couper).');}
