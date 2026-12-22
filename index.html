@@ -16844,18 +16844,22 @@ function genLoad(k){if(GW[k])return GW[k];const G=GENS[k];
 /* --- Générateur Fûts ALMAZAR : tables et guéridons --- */
 const futPreset=(m,a)=>(m.presets||[]).find(p=>p.id===(a.fut&&a.fut.preset))||(m.presets||[])[0]||null;
 const futSo=p=>p.socle_actif?(+p.socle_ep_fond||0)+2*(+p.socle_ep_anneau||0):0;
-const futH=p=>p.sablier?Math.round(+p.sb_H||0)/10:p.t2?Math.round((+p.hauteur||0)+futSo(p)+(+p.t2_hcou||0)+(+p.t2_nc||0)*(+p.ep_panneau||15))/10:Math.round(((+p.hauteur||0)+(p.socle_actif?(+p.socle_ep_fond||0)+(+p.socle_ep_anneau||0):0)+(+p.pl_ep1||0)+(+p.pl_ep2||0)+(+p.pl_ep3||0)+(+p.pl_ep4||0))/10*10)/10;
+const futCon=p=>!p.sablier&&!p.t2&&+p.pl_cone>0&&+p.pl_nerv>0,futMdf=p=>String(p&&p.panneau_mat||'').toUpperCase()==='MDF';
+const futH=p=>futCon(p)?Math.round((+p.hauteur||0)+(p.socle_actif?(+p.socle_ep_fond||0)+(+p.socle_ep_anneau||0):0)+(+p.pl_ep1||0))/10:p.sablier?Math.round(+p.sb_H||0)/10:p.t2?Math.round((+p.hauteur||0)+futSo(p)+(+p.t2_hcou||0)+(+p.t2_nc||0)*(+p.ep_panneau||15))/10:Math.round(((+p.hauteur||0)+(p.socle_actif?(+p.socle_ep_fond||0)+(+p.socle_ep_anneau||0):0)+(+p.pl_ep1||0)+(+p.pl_ep2||0)+(+p.pl_ep3||0)+(+p.pl_ep4||0))/10*10)/10;
 function futParams(m,a){const pr=futPreset(m,a);if(!pr)return null;const p=JSON.parse(JSON.stringify(pr.p)),f=a.fut||{},q=Math.max(1,Math.round(+a.qte||1));
   p.quantite=q;p.symbole='';
   if(p.sablier){if(+f.D>0)p.sb_dpl=Math.round(+f.D*10);if(+f.H>0)p.sb_H=Math.round(+f.H*10);return p;}
   if(p.t2){if(+f.D>0)p.t2_dpl=Math.round(+f.D*10);if(+f.H>0)p.hauteur=Math.round(+p.hauteur+(+f.H*10-futH(pr.p)*10));return p;}
-  if(+f.D>0){const D=+f.D*10,k=D/(+p.pl_de1||D);['pl_de1','pl_de2','pl_de3','pl_de4'].forEach(x=>{if(+p[x]>0)p[x]=Math.round(+p[x]*k);});['pl_di2','pl_di3','pl_di4'].forEach(x=>{if(+p[x]>0)p[x]=Math.max(0,Math.round(+p[x]+(D-(+pr.p.pl_de1))));});}
+  if(+f.D>0&&futCon(p)){const D=Math.round(+f.D*10),D0=+pr.p.pl_de1||D,d=D-D0;p.pl_de1=D;['pl_de2','pl_de3','pl_de4','pl_di2','pl_di3','pl_di4'].forEach(x=>{if(+p[x]>0)p[x]=Math.max(0,Math.round(+p[x]+d));});if(+p.pl_sup>0)p.pl_sup=Math.round(+p.pl_sup*D/D0);}
+  else if(+f.D>0){const D=+f.D*10,k=D/(+p.pl_de1||D);['pl_de1','pl_de2','pl_de3','pl_de4'].forEach(x=>{if(+p[x]>0)p[x]=Math.round(+p[x]*k);});['pl_di2','pl_di3','pl_di4'].forEach(x=>{if(+p[x]>0)p[x]=Math.max(0,Math.round(+p[x]+(D-(+pr.p.pl_de1))));});}
   if(+f.H>0){const dh=Math.round(+f.H*10-futH(pr.p)*10);p.hauteur=Math.round(+p.hauteur+dh);}
   return p;}
 function futSvg(p,w){if(p.sablier)return futSvgS(p,w);if(p.t2)return futSvgT(p,w);const D=+p.pl_de1||1000,H=futH(p)*10,db=+p.d_bas||600,dh=+p.d_haut||300,ep=(+p.pl_ep1||0)+(+p.pl_ep2||0),so=p.socle_actif?(+p.socle_ep_fond||15):0,ds=db+40,k=(w-90)/Math.max(D,ds),ht=H*k+50,X=v=>w/2+v*k,Y=v=>ht-25-v*k,o=[];
   o.push(`<rect x="${X(-ds/2)}" y="${Y(so)}" width="${ds*k}" height="${so*k}" fill="#8a6a45"/>`);
   o.push(`<polygon points="${X(-db/2)},${Y(so)} ${X(db/2)},${Y(so)} ${X(dh/2)},${Y(H-ep)} ${X(-dh/2)},${Y(H-ep)}" fill="#c98f4f" stroke="#5a3a1a"/>`);
-  o.push(`<rect x="${X(-D/2)}" y="${Y(H)}" width="${D*k}" height="${Math.max(2,ep*k)}" fill="#7a5230"/>`);
+  if(futCon(p)){const e1=+p.pl_ep1||12,hp=+p.pl_haut||70,rb=D/2-(hp-e1)*Math.tan((+p.pl_cone||30)*Math.PI/180);o.pop();o.push(`<polygon points="${X(-db/2)},${Y(so)} ${X(db/2)},${Y(so)} ${X(dh/2)},${Y(H-e1)} ${X(-dh/2)},${Y(H-e1)}" fill="#c98f4f" stroke="#5a3a1a"/>`);
+    o.push(`<polygon points="${X(-D/2)},${Y(H)} ${X(D/2)},${Y(H)} ${X(D/2)},${Y(H-e1)} ${X(rb)},${Y(H-hp)} ${X(rb-45)},${Y(H-hp)} ${X(rb-45)},${Y(H-e1)} ${X(-rb+45)},${Y(H-e1)} ${X(-rb+45)},${Y(H-hp)} ${X(-rb)},${Y(H-hp)} ${X(-D/2)},${Y(H-e1)}" fill="#7a5230"/>`);}
+  else o.push(`<rect x="${X(-D/2)}" y="${Y(H)}" width="${D*k}" height="${Math.max(2,ep*k)}" fill="#7a5230"/>`);
   const t=(x,y,s,r)=>o.push(`<text x="${x}" y="${y}" font-size="13" font-weight="700" text-anchor="middle" font-family="Barlow Semi Condensed,sans-serif"${r?` transform="rotate(-90 ${x} ${y})"`:''}>${s}</text>`);
   t(w/2,Y(H)-8,'Ø '+fmt(D/10,1));t(X(-Math.max(D,ds)/2)-14,Y(H/2),'H '+fmt(H/10,1),1);t(w/2,Y(0)+18,'pied Ø '+fmt(db/10,1));
   return `<svg viewBox="0 0 ${w} ${ht+10}" width="100%" style="max-width:${w}px;display:block;margin:6px auto" role="img" aria-label="Croquis de la table">${o.join('')}</svg>`;}
@@ -16889,7 +16893,7 @@ function futForm(a,c,ed,m){const f=a.fut||{},pr=futPreset(m,a),dis=ed?'':'disabl
      <label class="f" style="flex:1 1 120px">Hauteur finie (cm)<input type="number" min="30" data-fk="H" data-a="${a.id}" value="${esc(f.H||'')}" placeholder="${fmt(futH(pr.p),1)}" ${dis}></label></div>
    ${futSvg(p,300)}
    ${ed?`<div class="msg ok" style="margin-top:8px"><b>Programmes CNC par le Générateur Fûts</b><br>${a.gen?(stale?'<b class="neg">Modifié depuis la génération du '+fdt(a.gen.at)+' : regénère.</b>':'Générés le '+fdt(a.gen.at)+' — '+a.gen.nf+' fichiers.'+(a.gen.al&&a.gen.al.length?'<br><span class="neg">Alertes du générateur : '+a.gen.al.map(esc).join(' · ')+'</span>':'')):'Quantité '+(+a.qte||1)+' : les exemplaires sont calepinés ensemble.'}
-     ${lotOn(c)?'<br><b>Cette commande se découpe en lot unique (salon + tables) : bouton « Générer le lot unique » sur la page de la commande.</b>':`<div class="row" style="margin-top:6px"><button class="btn sm pri" data-fgen="${a.id}" ${SGEN?'disabled':''}>${a.gen?'Regénérer':'Générer'} les programmes CNC</button><span id="sg${a.id}" class="muted">${busy?esc(SGEN.t):''}</span></div>`}</div>`:''}`;}
+     ${(lotOn(c)&&lotArts(c).fut.some(x=>x.id===a.id))?'<br><b>Cette commande se découpe en lot unique (salon + tables) : bouton « Générer le lot unique » sur la page de la commande.</b>':`<div class="row" style="margin-top:6px"><button class="btn sm pri" data-fgen="${a.id}" ${SGEN?'disabled':''}>${a.gen?'Regénérer':'Générer'} les programmes CNC</button><span id="sg${a.id}" class="muted">${busy?esc(SGEN.t):''}</span></div>`}</div>`:''}`;}
 async function futGen(a,c,m){if(SGEN)return;if(location.protocol==='file:'){flash('La génération des programmes marche quand l’app est ouverte en ligne (pas depuis un fichier du PC).','err');return render();}
   const p=futParams(m,a),pr=futPreset(m,a),say=t=>{SGEN={id:a.id,t};const el=$('sg'+a.id);if(el)el.textContent=t;},code=c.code.replace(/-/g,'')+'-'+(pr.code||pr.id).toUpperCase();
   try{say('Chargement du Générateur Fûts…');const W=await genLoad('futs');say('Calcul, calepinage optimisé et contrôle des programmes (≈ 20 s)…');
@@ -17358,7 +17362,7 @@ async function cnGen(a,c){if(SGEN)return;
   catch(err){SGEN=null;flash('Génération impossible : '+(err.message||err),'err');}
   render();}
 /* --- Lot de découpe unique de la commande : salon + tables + guéridons (règles du 09/12/2026, Ordre 23) --- */
-const lotArts=c=>{const A=c.articles||[],sal=A.filter(a=>a.salon&&modOf(a.modele).type==='salon'),fut=A.filter(a=>{const m=modOf(a.modele);return m.type==='gen'&&m.gen==='futs';});
+const lotArts=c=>{const A=c.articles||[],sal=A.filter(a=>a.salon&&modOf(a.modele).type==='salon'),fut=A.filter(a=>{const m=modOf(a.modele);if(!(m.type==='gen'&&m.gen==='futs'))return false;const pr=futPreset(m,a);return !(pr&&futMdf(pr.p));/* MDF (T5 / S5 plateau conique) : hors lot unique CP 15 */});
   return {sal:sal[0]||null,nSal:sal.length,fut,on:(sal.length>=1&&fut.length>=1)||fut.length>=2||(sal.length>=1&&sal.some(a=>a.salon&&((a.salon.tab==='tab-lames'&&+a.salon.tabN>0)||(a.salon.gue==='gue-lames-50'&&+a.salon.gueN>0)))&&fut.length>=1)};};
 const lotOn=c=>lotArts(c).on;
 function lotSig(c){const L=lotArts(c),h=t=>{let x=2166136261;for(let i=0;i<t.length;i++){x^=t.charCodeAt(i);x=Math.imul(x,16777619);}return (x>>>0).toString(36)+t.length.toString(36);};return h(JSON.stringify([L.sal&&L.sal.salon,L.fut.map(a=>{const m=modOf(a.modele);return [futParams(m,a),+a.qte||1];})]));}
