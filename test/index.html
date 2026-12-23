@@ -15421,7 +15421,7 @@ function posePdf(S,head){const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'
 return {def,params,sig,check,svg,render,CSS,cnc,posePdf,pm2,m2,prix,COL,NOM};
 })();
 
-/* AlmazarDecor · Générateur Canapé ALMAZAR (CP 15) — recréé le 02/12/2026 d'après le dossier RKH (U 3240) · v21 (15/12/2026) : tables intégrées entre deux assises + vue 3D · v22 : dossier sur l'assise (boudins) · v23 : modèles numérotés avec rendu (C1, C2…) · v24 : angles au choix (fond / retour / assise d'angle à pan coupé) · v25 : notice de montage 3D (étapes numérotées, sans texte) · v26 : Modèle 3 · assises bombées (blocs en fût profilé, peaux CP 3 en bandes, nervures d’angle à chanfrein 3D)
+/* AlmazarDecor · Générateur Canapé ALMAZAR (CP 15) — recréé le 02/12/2026 d'après le dossier RKH (U 3240) · v21 (15/12/2026) : tables intégrées entre deux assises + vue 3D · v22 : dossier sur l'assise (boudins) · v23 : modèles numérotés avec rendu (C1, C2…) · v24 : angles au choix (fond / retour / assise d'angle à pan coupé) · v25 : notice de montage 3D (étapes numérotées, sans texte) · v26 : Modèle 3 · assises bombées · v29 : Modèle 3 refondu (ressorts ensachés, modules longs, caissons d’angle à 2 dossiers, dossiers boulonnés, socle bois massif, table entre banquettes au choix par mur)
    Caisse d'assise à doigts d'angle + traverses à tenons + nervure longitudinale mi-bois, rails de sangles ;
    dossier et accoudoirs en fût (nervures + lisses mi-bois + planche de fixation à inserts M8 + peaux CP 3) ; socle bois massif (menuisier). */
 const CN=(()=>{
@@ -15817,7 +15817,7 @@ function dxf(N,P){const L=[],e=(...a)=>a.forEach(v=>L.push(String(v))),poly=(pts
 const xpand=pts=>pts.flatMap(x=>x.f3?x.f3.map((f,i)=>({...x,id:x.id+'.'+(i+1),O:f.O,U:f.U,V:f.V,N:f.N,o:f.o,h:[],t:f.t,f3:null})):[x]);
 const p3d=res=>JSON.stringify(xpand(res.parts).map(x=>({n:x.id+' '+x.name,o:x.o,h:x.h,t:x.t,O:x.O,U:x.U,V2:x.V,N:x.N})));
 // ---------- vue en plan (SVG) ----------
-function plan(res,o={}){const P=res.P,pts=xpand(res.parts),xs=[],ys=[];for(const x of pts)for(const q of x.o)for(const w of [0,x.t]){const g=add(add(add(x.O,mul(x.U,q[0])),mul(x.V,q[1])),mul(x.N,w));xs.push(g[0]);ys.push(g[1]);}
+function plan(res,o={}){if(res.m3)return planM3(res,o);const P=res.P,pts=xpand(res.parts),xs=[],ys=[];for(const x of pts)for(const q of x.o)for(const w of [0,x.t]){const g=add(add(add(x.O,mul(x.U,q[0])),mul(x.V,q[1])),mul(x.N,w));xs.push(g[0]);ys.push(g[1]);}
   if(res.m3)for(const m of res.mods)for(const [x,y] of m.fp){xs.push(x);ys.push(y);}
   const XC1=Math.max(...xs),YC1=Math.max(...ys);for(const q of res.paPos||[]){xs.push(q.x,q.x+q.w);ys.push(q.y,q.y+q.d);}
   const X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys),pad=Math.max(X1-X0,Y1-Y0)*0.06;
@@ -16137,10 +16137,11 @@ function build3(res){const T3=window.THREE,root=G3.root;while(root.children.leng
   const box=(q,mt,ud,el)=>{const g=new T3.BoxGeometry((q[3]-q[0])*S,(q[4]-q[1])*S,(q[5]-q[2])*S);g.translate((q[0]+q[3])/2*S,(q[1]+q[4])/2*S,(q[2]+q[5])/2*S);const ms=new T3.Mesh(g,mt);ms.userData=ud;root.add(ms);if(el){const ls=new T3.LineSegments(new T3.EdgesGeometry(g),el);ls.userData=ud;root.add(ls);}};
   {const P=res.P,hab=G3.mats.hab||(G3.mats.hab=new T3.MeshLambertMaterial({color:0xcfc2a8})),edg=G3.mats.edg||(G3.mats.edg=new T3.LineBasicMaterial({color:0x7d705c})),soc=G3.mats.soc||(G3.mats.soc=new T3.MeshLambertMaterial({color:0x5a3d28}));
     const pbox=(poly,z0,z1,mt,ud,el)=>{const g=new T3.ExtrudeGeometry(new T3.Shape(poly.map(([x,y])=>new T3.Vector2(x*S,y*S))),{depth:(z1-z0)*S,bevelEnabled:false});g.translate(0,0,z0*S);const ms=new T3.Mesh(g,mt);ms.userData=ud;root.add(ms);if(el){const ls=new T3.LineSegments(new T3.EdgesGeometry(g),el);ls.userData=ud;root.add(ls);}};
-    if(res.quads){const MS=G3.mats.m3||(G3.mats.m3={soc:new T3.MeshLambertMaterial({color:0x5a3d28,side:T3.DoubleSide}),hab:new T3.MeshLambertMaterial({color:0xcfc2a8,side:T3.DoubleSide})});
-      for(const kd of ['soc','hab']){const Q=res.quads.filter(q=>q.kind===kd);if(!Q.length)continue;const pos=[];for(const q of Q){const p=q.p;for(const t of [[0,1,2],[0,2,3]])for(const i of t)pos.push(p[i][0]*S,p[i][1]*S,p[i][2]*S);if(kd==='soc')for(const v of p)grow(v);}
-        const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(pos,3));g.computeVertexNormals();const ms=new T3.Mesh(g,MS[kd]);ms.userData=kd==='soc'?{carc:1}:{hab:1};root.add(ms);
-        if(kd==='hab'){const ls=new T3.LineSegments(new T3.EdgesGeometry(g,35),edg);ls.userData={hab:1};root.add(ls);}}}
+    if(res.quads){const MS=G3.mats.m3b||(G3.mats.m3b={soc:new T3.MeshLambertMaterial({color:0x6b4a32,side:T3.DoubleSide}),hab:new T3.MeshLambertMaterial({color:0xcfc2a8,side:T3.DoubleSide}),res:new T3.MeshLambertMaterial({color:0xaab9c8,side:T3.DoubleSide}),tbl:new T3.MeshLambertMaterial({color:0x7a5539,side:T3.DoubleSide})});
+      const UD={soc:{carc:1},hab:{hab:1},res:{peau:1},tbl:{hab:1}};
+      for(const kd of ['soc','hab','res','tbl']){const Q=res.quads.filter(q=>q.kind===kd);if(!Q.length)continue;const pos=[];for(const q of Q){const p=q.p;for(const t of [[0,1,2],[0,2,3]])for(const i of t)pos.push(p[i][0]*S,p[i][1]*S,p[i][2]*S);if(kd==='soc'||kd==='tbl')for(const v of p)grow(v);}
+        const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(pos,3));g.computeVertexNormals();const ms=new T3.Mesh(g,MS[kd]);ms.userData=UD[kd];root.add(ms);
+        if(kd==='hab'||kd==='res'){const ls=new T3.LineSegments(new T3.EdgesGeometry(g,35),edg);ls.userData=UD[kd];root.add(ls);}}}
     for(const md of (res.m3?[]:res.mods)){const q=BB[md.nom];if(!q)continue;
       if(md.poly){if(P.soc)pbox(md.poly,0,P.hs,soc,{carc:1});pbox(md.poly,q[2],q[5]+120,hab,{hab:1},edg);continue;}
       if(P.soc){const r=md.r,Wp=(L,D,z)=>[0,1,2].map(i=>r.o[i]+r.a[i]*L+r.d[i]*D+(i==2?z:0)),A=Wp(md.L0,0,0),B=Wp(md.L0+md.Lc,P.P,P.hs);box([Math.min(A[0],B[0]),Math.min(A[1],B[1]),0,Math.max(A[0],B[0]),Math.max(A[1],B[1]),P.hs],soc,{carc:1});}// socle sans retrait : toute l'emprise du module (assise + dossier)
@@ -16153,7 +16154,7 @@ function build3(res){const T3=window.THREE,root=G3.root;while(root.children.leng
 // ---------- modèles de canapé (image = rendu réel) : le vendeur choisit le modèle, puis saisit les cotes ; nouveaux modèles à ajouter ici ----------
 const MODS=[{k:'C1',n:'Modèle 1 · dossier au sol',d:'Dossier continu monté du sol, accoudoirs, tables ou tiroirs de bout, coffre, dossier droit ou incliné, patcha.',img:'gen/img/can-m1.jpg',set:{bd:0}},
   {k:'C2',n:'Modèle 2 · dossier sur l’assise',d:'Assises séparées sur socle noyer, dossiers minces carrés posés sur l’assise (pièces ≤ 100 cm), table intégrée entre deux assises.',img:'gen/img/can-m2.jpg',set:{bd:1,accG:0,accD:0,tiN:1}},
-  {k:'C3',n:'Modèle 3 · assises bombées',d:'Blocs « pouf » en fût profilé : un seul arc R 22 cm tout autour, coins à 45°, poche de mousse sur sangles, dossiers posés sur l’assise, socle noyer 5 cm en arc. Profondeur 90, assise 47.',img:'gen/img/can-m3.jpg',set:{forme:'U',L1:342,L2:308,L3:222,P:90,bd:0,accG:0,accD:0,npa:0,tiN:0,cof:0,inc:0,tab:0,soc:1,pml:2400}}];
+  {k:'C3',n:'Modèle 3 · assises bombées',d:'Banquettes bombées sur ressorts ensachés : modules longs (jusqu’à 240 cm), caissons d’angle à 2 dossiers, dossiers 16 × 25 boulonnés par dessous, socle bois massif 5 cm, table 30 × 90 entre banquettes en option (au choix par mur). Profondeur 90, assise 45.',img:'gen/img/can-m3.jpg',set:{forme:'U',L1:290,L2:330,L3:290,P:90,bd:0,accG:0,accD:0,npa:0,tiN:0,cof:0,inc:0,tab:0,soc:1,pml:2400,t3F:0,t3G:0,t3D:0,t3W:30}}];
 const mdl=m=>m.model===undefined?(m.bd?'C2':'C1'):m.model;   // anciens articles : déduit du type de dossier
 const MDof=m=>MODS.find(x=>x.k===mdl(m));
 // ---------- formulaire de l'app (cotes en cm) ----------
@@ -16162,10 +16163,10 @@ const n0=v=>Number(v)||0,DEF2={tW:30,tH:55,tR:15,tP:''};
 // côté d'une table intégrée, ramené à un côté qui existe pour la forme
 const tiSides=F=>F==='DR'?['F']:F==='LG'?['F','G']:F==='LD'?['F','D']:['F','G','D'],tiSide=(m,n)=>{const S=tiSides(m.forme),v=m['ti'+n+'S'];return S.includes(v)?v:S[0];};
 const nTiOf=m=>Math.max(0,Math.min(2,Math.round(n0(m.tiN))));
-function params(m){const k=v=>Math.round(n0(v)*10);if(mdl(m)==='C3')return pM3({forme:m.forme,L1:k(m.L1),L2:k(m.L2),L3:k(m.L3)});return {...DEF,forme:m.forme,L1:k(m.L1),L2:k(m.L2),L3:k(m.L3),P:k(m.P),accG:m.accG?1:0,accD:m.accD?1:0,soc:m.soc?1:0,Hd:k(m.Hd),Hb:k(m.Hb),Dd:k(m.Dd),Da:k(m.Da),Ha:k(m.Ha),npa:Math.max(0,Math.min(4,Math.round(n0(m.npa)))),cof:m.cof?1:0,inc:Math.max(0,Math.min(20,n0(m.inc))),tab:m.accG||m.accD?Math.max(0,Math.min(2,Math.round(n0(m.tab)))):0,tW:k(m.tW==null?30:m.tW),tH:k(m.tH==null?55:m.tH),tR:k(m.tR==null?15:m.tR),tP:k(m.tP),tSame:m.tSame==null||m.tSame||!(m.accG&&m.accD)?1:0,tW2:k(m.tW2==null?30:m.tW2),tH2:k(m.tH2==null?55:m.tH2),tR2:k(m.tR2==null?15:m.tR2),tP2:k(m.tP2),tV:m.tV==null||m.tV?1:0,tiN:Math.max(0,Math.min(2,Math.round(n0(m.tiN)))),ti1S:tiSide(m,1),ti1X:k(m.ti1X),ti2S:tiSide(m,2),ti2X:k(m.ti2X),tiW:k(m.tiW==null||m.tiW===''?30:m.tiW),tiH:k(m.tiH==null||m.tiH===''?45:m.tiH),tiV:m.tiV==null||m.tiV?1:0,tiDos:m.tiDos==null||m.tiDos?1:0,bd:m.bd?1:0,bdT:k(m.bdT==null||m.bdT===''?10:m.bdT),bdH:k(m.bdH==null||m.bdH===''?30:m.bdH),coinG:m.bd&&['R','A'].includes(m.cG)?m.cG:'F',coinD:m.bd&&['R','A'].includes(m.cD)?m.cD:'F',angS:k(m.aS==null||m.aS===''?107:m.aS)};}
+function params(m){const k=v=>Math.round(n0(v)*10);if(mdl(m)==='C3')return p3of(m);return {...DEF,forme:m.forme,L1:k(m.L1),L2:k(m.L2),L3:k(m.L3),P:k(m.P),accG:m.accG?1:0,accD:m.accD?1:0,soc:m.soc?1:0,Hd:k(m.Hd),Hb:k(m.Hb),Dd:k(m.Dd),Da:k(m.Da),Ha:k(m.Ha),npa:Math.max(0,Math.min(4,Math.round(n0(m.npa)))),cof:m.cof?1:0,inc:Math.max(0,Math.min(20,n0(m.inc))),tab:m.accG||m.accD?Math.max(0,Math.min(2,Math.round(n0(m.tab)))):0,tW:k(m.tW==null?30:m.tW),tH:k(m.tH==null?55:m.tH),tR:k(m.tR==null?15:m.tR),tP:k(m.tP),tSame:m.tSame==null||m.tSame||!(m.accG&&m.accD)?1:0,tW2:k(m.tW2==null?30:m.tW2),tH2:k(m.tH2==null?55:m.tH2),tR2:k(m.tR2==null?15:m.tR2),tP2:k(m.tP2),tV:m.tV==null||m.tV?1:0,tiN:Math.max(0,Math.min(2,Math.round(n0(m.tiN)))),ti1S:tiSide(m,1),ti1X:k(m.ti1X),ti2S:tiSide(m,2),ti2X:k(m.ti2X),tiW:k(m.tiW==null||m.tiW===''?30:m.tiW),tiH:k(m.tiH==null||m.tiH===''?45:m.tiH),tiV:m.tiV==null||m.tiV?1:0,tiDos:m.tiDos==null||m.tiDos?1:0,bd:m.bd?1:0,bdT:k(m.bdT==null||m.bdT===''?10:m.bdT),bdH:k(m.bdH==null||m.bdH===''?30:m.bdH),coinG:m.bd&&['R','A'].includes(m.cG)?m.cG:'F',coinD:m.bd&&['R','A'].includes(m.cD)?m.cD:'F',angS:k(m.aS==null||m.aS===''?107:m.aS)};}
 const sig=m=>JSON.stringify(params(m));
 const mlOf=m=>{const F=m.forme;return Math.round((F==='DR'?n0(m.L2):F==='LG'?n0(m.L1)+n0(m.L2):F==='LD'?n0(m.L2)+n0(m.L3):n0(m.L1)+n0(m.L2)+n0(m.L3)))/100;};
-const nTabOf=m=>m.tab?(m.accG?1:0)+(m.accD?1:0):0,pmlOf=m=>n0(m.pml)>0?n0(m.pml):2400,npaOf=m=>Math.max(0,Math.min(4,Math.round(n0(m.npa)))),ppaOf=m=>m.ppa==null||m.ppa===''?2500:n0(m.ppa),prix=m=>Math.round(mlOf(m)*(pmlOf(m)+(m.cof?n0(m.pcof):0))+npaOf(m)*ppaOf(m)+nTabOf(m)*n0(m.ptb)+nTiOf(m)*n0(m.pti));
+const nTabOf=m=>m.tab?(m.accG?1:0)+(m.accD?1:0):0,pmlOf=m=>n0(m.pml)>0?n0(m.pml):2400,npaOf=m=>Math.max(0,Math.min(4,Math.round(n0(m.npa)))),ppaOf=m=>m.ppa==null||m.ppa===''?2500:n0(m.ppa),prix=m=>Math.round(mlOf(m)*(pmlOf(m)+(m.cof?n0(m.pcof):0))+npaOf(m)*ppaOf(m)+nTabOf(m)*n0(m.ptb)+(mdl(m)==='C3'?nT3Of(m):nTiOf(m))*n0(m.pti));
 function check(m){if(!MDof(m))return ['Choisis un modèle de canapé.'];if(mdl(m)==='C3')return checkM3(m);const E=[],F=m.forme,hG=F==='LG'||F==='U',hD=F==='LD'||F==='U',p=n0(m.P);
   if(p<70||p>120)E.push('Profondeur entre 70 et 120 cm.');
   if(n0(m.L2)<(hG&&hD?2*p+60:hG||hD?p+80:100))E.push('Longueur du fond trop courte.');
@@ -16237,7 +16238,7 @@ function render(root,m,o){if(!MDof(m)||m._pick)return gallery(root,m,o);const MD
   root.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{Object.assign(m,PRE[+b.dataset.pre][1]);o.onChange('pre');});
   root.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{const k=b.dataset.sd,b0=/^tP2?$/.test(k)&&!n0(m[k])?n0(m.P):/^ti[12]X$/.test(k)&&!n0(m[k])&&TIDEF[k]!=null?TIDEF[k]:n0(m[k]),v=Math.round((b0+Number(b.dataset.d))*10)/10;if(v>=0){m[k]=v;o.onChange(k);}});
   root.querySelectorAll('[data-cn]').forEach(e=>e.onchange=()=>{const v=Number(String(e.value).replace(',','.'));if(Number.isFinite(v)&&v>=0)m[e.dataset.cn]=Math.round(v*10)/10;const k=e.dataset.cn;setTimeout(()=>o.onChange(k),0);});}
-// ================= Modèle 3 (v26) =================
+// ================= Modèle 3 (v29) =================
 const PCL=(function(){const module={exports:{}},exports=module.exports,define=undefined;
 !function(t,e){"object"==typeof exports&&"undefined"!=typeof module?module.exports=e():"function"==typeof define&&define.amd?define(e):(t="undefined"!=typeof globalThis?globalThis:t||self).polygonClipping=e()}(this,(function(){"use strict";
 /**
@@ -16265,270 +16266,427 @@ const PCL=(function(){const module={exports:{}},exports=module.exports,define=un
 //# sourceMappingURL=polygon-clipping.umd.min.js.map
 
 return module.exports;})();
-// ---------- Modèle 3 · assises bombées (blocs « pouf » en fût profilé) — 18/12/2026 ----------
-// profil : un seul arc (demi-cercle R = H/2), poche de mousse à 12 cm du bord sur les 4 côtés, couche 2 cm,
-// nervures CP 15 en grille à mi-bois, nervures d'angle 2 plis (chanfrein 3D CNC), lisses 15 × 50 encastrées,
-// cadre sous mousse + sangles, peaux CP 3 en bandes (joints sur les nervures, coins en 2 pièces), socle noyer 5 cm en arc.
+// ---------- Modèle 3 · assises bombées — v29 (23/12/2026) : conception validée dans SketchUp (m3v24.py + m3table.py) ----------
+// bloc = plaque CP 15 + bloc ressorts ensachés 10 cm + HR 4 cm tout autour ; nervures CP 15 à mi-bois, peaux CP 3 cintrées entre nervures,
+// coins en tranches paramétriques à tenons (6 par coin, entrée en diagonale), dossier 16 × 25 boulonné par dessous (oreilles du mur + contre-mur + guide),
+// caisson d'angle = 2e dossier de 50 cm sur le bout, modules longs (un tronçon ≤ 240 cm = un module), socle bois massif 5 cm (menuisier),
+// table entre banquettes (option par mur) : 30 × profondeur de l'assise, à hauteur d'assise, 4 coins arrondis, verre noir encastré.
 const M3=(()=>{
-const P=900,H=443,F=20,T=15,SOC=27,SB=120,R=H/2,HH=H/2,RP=R-F,RE=RP-3,ZCAD=H-F-140-T,TH0=Math.acos((SB-R)/RE),ZW=HH+RE*Math.sin(TH0),
-  ZB=HH-RE*Math.sin(Math.acos((SB-T/2-R)/RE))+0.5,J=T/2+0.25,LIS=[150,200,255].map(a=>a*Math.PI/180),LMAX=1600,LMIN=600,s2=Math.SQRT1_2;
+const P=900,SOC=21,H=450-SOC,T=15,HH=H/2,S=150,RHO=(S*S+HH*HH)/(2*S),F=40,TB=3,RE=RHO-F-TB,SB=150,HR=40,HRES=100,ZPL=H-HR-HRES-T,J=T/2+0.7,
+  THM=Math.acos((RHO-(SB-T/2-0.5))/RE),TSL=15,GSL=30,HD=250,LMAX=2400,LMIN=800,DD=160,YA=100,ML=300,GC=100,DW2=P-YA-ML,RPK=RHO-F,
+  GAP=30,CLG=0.7,ZG=ZPL+T+HRES-40,CL=0.7,RIN=T/2+CL,B0=T/2+8+CL,FW=45,WC=RHO+2,LAG=1000,LAGD=1220;
 const lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
-const arc=(r,t0,t1,n)=>lin(t0,t1,n).map(t=>[R+r*Math.cos(t),HH+r*Math.sin(t)]);
-const E=arc(RE,Math.PI/2,1.5*Math.PI,50);
+const EDGE=[...lin(THM,-THM,61),...lin(-THM,-Math.PI/2,12).slice(1)].map(t=>[RHO-RE*Math.cos(t),HH+RE*Math.sin(t)]);
+const ZW=EDGE[0][1],ZB=HH+RE*Math.sin(-THM),ZBOT=HH-RE,HS=SOC+ZBOT;
+const we=(z,r)=>{const d=r*r-(z-HH)*(z-HH);return d>0?RHO-Math.sqrt(d):1e9;};
 const PC=PCL;
 const box=(x0,y0,x1,y1)=>[[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]]];
+const cl=r=>{const a=r.map(q=>[q[0],q[1]]);a.push([a[0][0],a[0][1]]);return [a];};
 const ringOf=r=>{const a=r.slice();if(a.length>1&&a[0][0]===a.at(-1)[0]&&a[0][1]===a.at(-1)[1])a.pop();return a;};
 const area=r=>{let s=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];s+=p[0]*q[1]-q[0]*p[1];}return s/2;};
-const big=mp=>{let b=null,ba=-1;for(const pg of mp){const a=Math.abs(area(pg[0]));if(a>ba){ba=a;b=pg;}}return b;};   // plus grand morceau
+const big=mp=>{let b=null,ba=-1;for(const pg of mp){const a=Math.abs(area(pg[0]));if(a>ba){ba=a;b=pg;}}return b;};
 const diff=(pg,...cut)=>{const r=PC.difference(pg,...cut);return r.length?big(r):[];};
+const uni=(pg,...ad)=>big(PC.union(pg,...ad));
 const inter=(pg,b)=>PC.intersection(pg,b);
 const bnd=mp=>{let a=[1e18,1e18,-1e18,-1e18];for(const pg of mp)for(const p of pg[0]){a[0]=Math.min(a[0],p[0]);a[1]=Math.min(a[1],p[1]);a[2]=Math.max(a[2],p[0]);a[3]=Math.max(a[3],p[1]);}return a;};
-const section=W=>{const l=E.slice().reverse();const r=[...l.map(p=>[p[0],p[1]]),...E.map(p=>[W-p[0],p[1]])];r.push(r[0]);return [r];};
-const mir=(pg,W)=>[pg[0].map(([a,b])=>[W-a,b]).reverse()];
-const notch=th=>{const rv=[-Math.cos(th),-Math.sin(th)],tg=[-Math.sin(th),Math.cos(th)],p=[R+RE*Math.cos(th),HH+RE*Math.sin(th)],q=(a,b)=>[p[0]+a*rv[0]+b*tg[0],p[1]+a*rv[1]+b*tg[1]];const r=[q(-5,-J),q(50,-J),q(50,J),q(-5,J)];r.push(r[0]);return [r];};
-// nervure d'angle : lentille (d, z) coupée à d0 (bout à 45° traversant contre le mur de poche)
-const D0=T/2*Math.SQRT2;
-const NA=(()=>{const A=E.filter(p=>p[0]<=SB+0.5).map(p=>[Math.SQRT2*(SB-p[0]),p[1]]);const r=[...A,[0,A.at(-1)[1]],[0,A[0][1]]];r.push(r[0]);
-  const pg=big(PC.intersection([r],box(D0,-1,999,999)));
-  const ch=E.filter(p=>p[0]<=SB+0.5).map(p=>{const c=Math.max(-1,Math.min(1,(p[0]-R)/RE));return {z:p[1],wb:T*(Math.abs(c)*s2)/Math.sqrt(1-c*c/2)};});
-  // chanfrein 3D CNC (fraise Ø4, même principe que les cerces des fûts) : face extérieure en haut ; à la profondeur δ le bord est
-  // l'arc décalé de (T−δ) vers le bout (45° le long de la diagonale). Paliers de 1,5 mm, le plus profond au bord d'abord ;
-  // trajet = centre de fraise (bord de fraise sur la pente, jamais dedans), coupé à 2 mm au-delà du bout.
-  const ring=pg[0].slice(0,-1),iE=ring.map((p,i)=>Math.abs(p[0]-D0)<1e-6?i:-1).filter(i=>i>=0);
-  let arcP=[];{const n=ring.length,[a,b]=iE,c1=[],c2=[];for(let i=a;;i=(i+1)%n){c1.push(ring[i]);if(i===b)break;}for(let i=b;;i=(i+1)%n){c2.push(ring[i]);if(i===a)break;}
-    arcP=c1.length>=c2.length?c1:c2;}
-  const RF=2,PZ=1.5,chf=sgn=>{const out=[];let rev=false;
-    for(let dep=T-PZ;dep>0.05;dep-=PZ){const sh=T-dep,C=arcP.map(([d,z])=>[sgn*(d-sh),z]);
-      const tp=C.map((p,i)=>{const a=C[Math.max(0,i-1)],b=C[Math.min(C.length-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;let nx=ty/l,ny=-tx/l;if(nx*sgn<0){nx=-nx;ny=-ny;}return [p[0]+RF*nx,p[1]+RF*ny];});
-      const lim=D0-RF,sv=p=>sgn*p[0],keep=[];for(let i=0;i<tp.length;i++){const p=tp[i],q=tp[i-1];
-        if(i&&(sv(p)>=lim)!==(sv(q)>=lim)){const t=(lim-sv(q))/(sv(p)-sv(q));keep.push([q[0]+(p[0]-q[0])*t,q[1]+(p[1]-q[1])*t]);}
-        if(sv(p)>=lim)keep.push(p);}
-      if(keep.length>1){out.push({dep:Math.round(dep*100)/100,pts:rev?keep.reverse():keep});rev=!rev;}}
-    return out;};
-  return {pg,ch,chfD:chf(1),chfG:chf(-1)};})();
-// peau : profil d'arc tronqué (haut au bord de poche, bas sur la lisse basse)
-const T0P=Math.acos((SB-R)/RP),TB=2*Math.PI-T0P,TE=LIS[2]+Math.PI/180;
-const arcs=n=>{const t=[...new Set([...lin(T0P,TE,n),TB])].sort((a,b)=>a-b);return t.map(x=>[R+RP*Math.cos(x),HH+RP*Math.sin(x)]);};
-const PM=arcs(28),PD=arcs(120),SD=PD.reduce((a,p,i)=>{a.push(i?a[i-1]+Math.hypot(p[0]-PD[i-1][0],p[1]-PD[i-1][1]):0);return a;},[]);
-const HS=SOC+(HH-RE),WC0=Math.round(R-Math.sqrt(R*R-(R-(HS-SOC))**2))+20,EPB=45,WI=WC0+EPB,WC=Math.round(R);
-
-const v3=(a,b,c)=>[a,b,c],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+const section=W=>{const r=[...EDGE.slice().reverse().map(p=>[p[0],p[1]]),...EDGE.map(p=>[W-p[0],p[1]])];r.push([r[0][0],r[0][1]]);return [r];};
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
   cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a);return [a[0]/l,a[1]/l,a[2]/l];};
 const R1=v=>Math.round(v*10)/10;
+const rndE=v=>{const f=Math.floor(v),d=v-f;return d>0.5+1e-12?f+1:d<0.5-1e-12?f:(f%2===0?f:f+1);};   // arrondi au pair (comme le prototype Python)
+const nbl=DW=>Math.max(2,rndE((DW-300)/425)+1);
+const ccw=r=>area(r)<0?r.slice().reverse():r,cw=r=>area(r)>0?r.slice().reverse():r;
+const outline=(w,h)=>[[0,0],[w,0],[w,h],[0,h]];
+const rrect=(w,dd,r,n=8)=>{const out=[];for(const [cx,cy,a0] of [[w-r,r,-90],[w-r,dd-r,0],[r,dd-r,90],[r,r,180]])for(let i=0;i<=n;i++){const t=(a0+90*i/n)*Math.PI/180;out.push([R1(cx+r*Math.cos(t)),R1(cy+r*Math.sin(t))]);}return out;};
+// rectangle a coins arrondis (plan) en retrait de « ins » : enveloppe, socle
+const rr=(w,dd,rc,ins,n=8)=>{const r=Math.max(rc-ins,0),x0=ins,y0=ins,x1=w-ins,y1=dd-ins,out=[];for(const [cx,cy,a0] of [[x1-r,y0+r,-90],[x1-r,y1-r,0],[x0+r,y1-r,90],[x0+r,y0+r,180]])for(let i=0;i<=n;i++){const t=(a0+90*i/n)*Math.PI/180;out.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);}return out;};
+// tenons d'un guide de boulons : un par intervalle entre boulons, loin des nervures croisées
+const tenons=(bl,g0,g1,av,mn)=>{const A=[g0,...bl.map(x=>x+12)],B=[...bl.map(x=>x-12),g1],out=[];
+  for(let i=0;i<A.length;i++){const s0=A[i],s1=B[i];if(s1-s0<mn)continue;const hw=Math.min(40,s1-s0-10)/2,mid=(s0+s1)/2,cands=[mid];for(const r of av)cands.push(r+(hw+T/2+6),r-(hw+T/2+6));
+    let best=null;for(const c of cands)if(c-hw>=s0+3&&c+hw<=s1-3&&av.every(r=>Math.abs(c-r)>=hw+T/2+5)&&(best==null||Math.abs(c-mid)<Math.abs(best-mid)-1e-9))best=c;
+    if(best!=null)out.push([best-hw,best+hw]);}
+  return out;};
+// règle du dossier : 30 cm libres à chaque bout ; côté caisson d'angle il part à 36 cm (10 cm de vide après le dossier de bout) ; boulons M8 tous les ~43 cm
+function dos(L,xr,ag,ad){const XC=YA+DD+GC;let x0=ag?XC:ML,x1=L-(ad?XC:ML);
+  if(x1-x0<500){if(ag&&!ad)x1=Math.min(L-100,x0+500);else if(ad&&!ag)x0=Math.max(100,x1-500);else if(!ag){x0=(L-500)/2;x1=x0+500;}}
+  if(x1-x0<500-1e-6)throw new Error('module trop court pour son dossier');
+  const DW=x1-x0,nb=nbl(DW),tx=Array.from({length:nb},(_,k)=>x0+150+k*(DW-300)/(nb-1));
+  tx.slice().forEach((x,i)=>{for(const r of xr)if(Math.abs(x-r)<30)tx[i]=r+30*(i===nb-1?-1:i===0?1:(x>=r?1:-1));});
+  return {DW,xa:x0,tx:tx.map(R1)};}
 
-// ---------- un bloc (repère local : x le long du bloc, y du dos (0) vers l'avant, z depuis le sol) ----------
-function bloc(L,nom,X,parts,quads,hw){const z0=SOC,secT=section(P),secL=section(L),tag=s=>nom+'-'+s;
+// ---------- un bloc (repère local : x le long du bloc, y du dos (0) vers l'avant, z depuis le sol) ; ag / ad : caisson d'angle (2e dossier sur le bout gauche / droit) ----------
+function bloc(L,nom,X,parts,quads,hw,ag,ad,rods){const z0=SOC,tag=s=>nom+'-'+s;
   const pushP=(id,name,kind,mat,o,h,c,O,U,V,n,t,extra)=>{const N=cross(U,V);if(dot(N,n)<0)O=add(O,mul(n,t));
-    parts.push({id:tag(id),name,kind,mat,mod:nom,o:o.map(p=>[R1(p[0]),R1(p[1])]),h:h||[],c:c||[],O:X.p(O),U:X.d(U),V:X.d(V),N:X.d(cross(U,V)),n:X.d(n),t,...(extra||{})});};
-  const ext=(id,name,kind,pg,O,U,V,n,t,c)=>{const r=ringOf(pg[0]);pushP(id,name,kind,'CP',r,[],c,O,U,V,n,t);};
-  // nervures transversales (NT, murs de bout NT-M) et longitudinales (NL, murs NL-M)
-  const n=Math.ceil((L-2*SB)/300),xs=Array.from({length:n+1},(_,k)=>SB+k*(L-2*SB)/n);
-  const TP=xs.map((x,i)=>i===0||i===n?[x,diff(secT,box(-1,ZW,P+1,999),box(-1,-1,P+1,ZB)),'NT-M']:[x,diff(secT,box(SB+T/2,ZCAD,P-SB-T/2,999)),'NT']);
-  const LP=[[SB,'M'],[P/2,'m'],[P-SB,'M']].map(([y,k])=>k==='M'?[y,diff(secL,box(-1,ZW,L+1,999),box(-1,-1,L+1,ZB)),'NL-M']:[y,diff(secL,box(SB+T/2,ZCAD,L-SB-T/2,999)),'NL']);
-  for(const tp of TP)for(const lp of LP){const [x,gt]=tp,[y,gl]=lp,st=inter(gt,box(y-T/2,-1,y+T/2,999)),sl=inter(gl,box(x-T/2,-1,x+T/2,999));if(!st.length||!sl.length)continue;
+    const oo=ccw(o.map(p=>[R1(p[0]),R1(p[1])])),hh=(h||[]).map(r=>cw(r.map(p=>[R1(p[0]),R1(p[1])])));
+    parts.push({id:tag(id),name,kind,mat,mod:nom,o:oo,h:hh,c:c||[],O:X.p(O),U:X.d(U),V:X.d(V),N:X.d(cross(U,V)),n:X.d(n),t,...(extra||{})});};
+  const ext=(id,name,kind,pg,O,U,V,n,t,c,extra)=>pushP(id,name,kind,'CP',ringOf(pg[0]),pg.slice(1).map(ringOf),c,O,U,V,n,t,extra);
+  const Q=(kind,pts)=>quads.push({kind,p:pts.map(X.p)});
+  const bx=(x0,y0,za,x1,y1,zb,kind)=>{const c=[[x0,y0,za],[x1,y0,za],[x1,y1,za],[x0,y1,za],[x0,y0,zb],[x1,y0,zb],[x1,y1,zb],[x0,y1,zb]];for(const f of [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])Q(kind,f.map(i=>c[i]));};
+  // --- nervures transversales (NT, murs de bout NT-M / NT-MD avec oreille) et longitudinales (NL, murs NL-M)
+  const n=Math.max(1,Math.ceil((L-2*SB)/300)),xs=Array.from({length:n+1},(_,k)=>SB+k*(L-2*SB)/n),ys=[SB,P/2,P-SB];
+  const so2=YA+23,tw2=DW2-46,SE0=Math.max(so2+20,SB+T/2+1),SE1=Math.min(so2+tw2-20,P-SB-T/2-1);
+  const secT=section(P),secL=section(L);
+  const TP=xs.map((x,i)=>{if(i===0||i===n){if((i===0&&ag)||(i===n&&ad))return [x,uni(secT,box(SE0,ZW-2,SE1,H-5)),'NT-MD'];return [x,secT,'NT-M'];}return [x,diff(secT,box(SB+T/2,ZPL,P-SB-T/2,999)),'NT'];});
+  const LP=ys.map((y,j)=>j===1?[y,diff(secL,box(SB+T/2,ZPL,L-SB-T/2,999)),'NL']:[y,secL,'NL-M']);
+  for(const tp of TP)for(const lp of LP){const x=tp[0],gt=tp[1],y=lp[0],gl=lp[1],st=inter(gt,box(y-T/2,-1,y+T/2,999)),sl=inter(gl,box(x-T/2,-1,x+T/2,999));if(!st.length||!sl.length)continue;
     const a=bnd(st),b=bnd(sl),lo=Math.max(a[1],b[1]),hi=Math.min(a[3],b[3]);if(hi-lo<5)continue;const zm=R1((lo+hi)/2);
     tp[1]=diff(tp[1],box(y-J,zm,y+J,999));lp[1]=diff(lp[1],box(x-J,-1,x+J,zm));}
-  for(const th of LIS){const wl=R+RE*Math.cos(th),nb=notch(th);
-    for(const tp of TP)if(wl+5<tp[0]&&tp[0]<L-wl-5)tp[1]=diff(tp[1],nb,mir(nb,P));
-    for(const lp of LP)if(wl+5<lp[0]&&lp[0]<P-wl-5)lp[1]=diff(lp[1],nb,mir(nb,L));}
-  const NMT={'NT':'nervure transversale','NT-M':'mur de poche (bout)','NL':'nervure longitudinale','NL-M':'mur de poche (côté)'};
+  // --- coins paramétriques : tranches horizontales CP 15 (15 + 30 de vide), 2 tenons chacune dans les murs de poche ; la tranche entre en diagonale,
+  //     chaque tenon glisse de 15 mm le long du mur -> mortaise allongée de 15 mm côté extérieur
+  const corners=[[SB,SB,-1,-1],[L-SB,SB,1,-1],[SB,P-SB,-1,1],[L-SB,P-SB,1,1]];
+  const rs=z=>SB-Math.max(we(z,RPK),we(z+TSL,RPK)),re=z=>SB-Math.max(we(z,RE),we(z+TSL,RE));
+  const zl=[];for(let z=ZB+2;z+TSL<=ZW-2;z+=TSL+GSL)zl.push(R1(z));
+  const SL=[];for(const zz of zl){const r=rs(zz),w=Math.min(50,re(zz)-8-15-2*CL-B0);if(w<15){if(r>=35)throw new Error('tranche de coin sans tenon');continue;}SL.push([zz,r,w]);}
+  let kt=0;for(const [zz,r,w] of SL){const t0=Math.asin(Math.min(RIN/r,1)),t1=Math.acos(Math.min(RIN/r,1)),arc=lin(t0,t1,30).map(t=>[r*Math.cos(t),r*Math.sin(t)]);
+    const g=uni(cl([[RIN,RIN],...arc]),box(-T/2,B0,RIN+0.5,B0+w),box(B0,-T/2,B0+w,RIN+0.5)),pts=ringOf(g[0]).map(([p,q])=>[R1(p),R1(q)]);
+    for(const [ax,ay,sx,sy] of corners){pushP('TR'+(++kt),'tranche de coin (2 tenons)','nerv','CP',pts.map(([p,q])=>[R1(ax+sx*p),R1(ay+sy*q)]),[],[],[0,0,z0+zz],[1,0,0],[0,1,0],[0,0,1],TSL,{tr:1});
+      const ya=[ay+sy*(B0-CL),ay+sy*(B0+w+15+CL)].sort((a,b)=>a-b),xa=[ax+sx*(B0-CL),ax+sx*(B0+w+15+CL)].sort((a,b)=>a-b),tp=TP[ax===SB?0:n],lp=LP[ay===SB?0:2];
+      tp[1]=diff(tp[1],box(ya[0],zz-CL,ya[1],zz+TSL+CL));lp[1]=diff(lp[1],box(xa[0],zz-CL,xa[1],zz+TSL+CL));}}
+  // --- appui du dossier arrière : oreille du mur arrière (jusqu'à 5 mm sous le dessus de l'assise) ; guide de boulons à tenons traversants
+  const D0=dos(L,xs.slice(1,-1),ag,ad),DW=D0.DW,xa_=D0.xa,tx=D0.tx,xo_=xa_+23,tw_=DW-46,XE0=Math.max(xo_+20,SB+T/2+1),XE1=Math.min(xo_+tw_-20,L-SB-T/2-1);
+  LP[0][1]=uni(LP[0][1],box(XE0,ZW-2,XE1,H-5));
+  const a=SB+T/2,pxg0=a+0.5,pxg1=L-a-0.5,TEN=tenons(tx,pxg0,pxg1,xs.slice(1,-1),50);
+  if(TEN.length<2)throw new Error('guide de boulons : moins de 2 tenons');
+  for(const [t0,t1] of TEN)LP[0][1]=diff(LP[0][1],box(t0-CLG,ZG-CLG,t1+CLG,ZG+T+CLG));
+  // --- caisson d'angle : dossier de bout (oreille du mur de bout + contre-mur + guide)
+  const SIDES=[['G',ag],['D',ad]].filter(q=>q[1]).map(q=>q[0]),SD={};
+  for(const k of SIDES){const wi=k==='G'?0:n,nb2=nbl(DW2),y0s=Array.from({length:nb2},(_,q)=>YA+150+q*(DW2-300)/(nb2-1)),ysb=y0s.slice();
+    y0s.forEach((y,i)=>{for(const yr of ys)if(Math.abs(y-yr)<30)ysb[i]=yr+30*(i===0?1:i===nb2-1?-1:(y>=yr?1:-1));});
+    const yb=ysb.map(R1),gs0=a+GAP+T+1.5,gs1=P-a-0.5,TEN2=tenons(yb,gs0,gs1,[P/2,P-SB],30);if(TEN2.length<2)throw new Error('guide de boulons de bout : moins de 2 tenons');
+    for(const [t0,t1] of TEN2)TP[wi][1]=diff(TP[wi][1],box(t0-CLG,ZG-CLG,t1+CLG,ZG+T+CLG));SD[k]={yb,TEN2,gs0,gs1};}
+  const NMT={'NT':'nervure transversale','NT-M':'mur de poche (bout)','NT-MD':'mur de poche (bout, oreille du dossier)','NL':'nervure longitudinale','NL-M':'mur de poche (côté)'};
   TP.forEach(([x,g,c],i)=>ext(c+(i+1),NMT[c],'nerv',g,[x-T/2,0,z0],[0,1,0],[0,0,1],[1,0,0],T));
-  LP.forEach(([y,g,c],i)=>ext(c+(i+1),NMT[c],'nerv',g,[0,y-T/2,z0],[1,0,0],[0,0,1],[0,1,0],T));
-  // nervures d'angle : paire G / D (même pièce retournée), chanfrein 3D sur la face extérieure
-  // face extérieure (chanfreinée) toujours en haut sur la CNC : la G est dessinée en miroir (U inversé)
-  const na=ringOf(NA.pg[0]),naG=na.map(([d,z])=>[-d,z]).reverse();let k=0;
-  for(const [ox,oy,ux,uy] of [[SB,SB,-1,-1],[L-SB,SB,1,-1],[SB,P-SB,-1,1],[L-SB,P-SB,1,1]]){const u=[ux*s2,uy*s2,0],nn=[-uy*s2,ux*s2,0];
-    for(const sg of [1,-1]){k++;const G=sg>0;pushP('NA'+k,'nervure d’angle '+(G?'G':'D')+' (chanfrein 3D)','nerv','CP',G?naG:na,[],[],[ox,oy,z0],G?mul(u,-1):u,[0,0,1],mul(nn,sg),T,{ch3d:G?'G':'D',ang:1,chf:G?NA.chfG:NA.chfD});}}
-  // lisses 15 × 50 de chant dans les encoches : droites jusqu'au mur de poche (150°, 200°), en onglet entre elles (255°)
-  k=0;for(const th of LIS){const wl=R+RE*Math.cos(th),zl=HH+RE*Math.sin(th),rv=[-Math.cos(th),-Math.sin(th)],ply=wl<SB-5,off=ply?T*Math.SQRT2:0;
-    for(const side of ['back','front','left','right']){let o,u,v,nr,f0,f1;
-      if(side==='back'||side==='front'){const sg=side==='back'?1:-1;o=[0,side==='back'?wl:P-wl,z0+zl];u=[1,0,0];v=[0,sg*rv[0],rv[1]];nr=[0,-sg*rv[1],rv[0]];o=sub(o,mul(nr,T/2));
-        const yc=p=>side==='back'?p[1]:P-p[1];f0=p=>yc(p)+off-p[0];f1=p=>(L-yc(p)-off)-p[0];}
-      else{const sg=side==='left'?1:-1;o=[side==='left'?wl:L-wl,0,z0+zl];u=[0,1,0];v=[sg*rv[0],0,rv[1]];nr=[sg*rv[1],0,-rv[0]];o=sub(o,mul(nr,T/2));
-        const xc=p=>side==='left'?p[0]:L-p[0];f0=p=>xc(p)+off-p[1];f1=p=>(P-xc(p)-off)-p[1];}
-      let poly;if(ply){const Lm=side==='back'||side==='front'?L:P;poly=[[SB-T/2,0],[Lm-SB+T/2,0],[Lm-SB+T/2,50],[SB-T/2,50]];}
-      else{const a0=[],a1=[];for(const b of [0,50]){const c0=[],c1=[];for(const t of [0,T]){const p=add(add(o,mul(v,b)),mul(nr,t));c0.push(f0(p));c1.push(f1(p));}a0.push(Math.max(...c0));a1.push(Math.min(...c1));}
-        poly=[[a0[0],0],[a1[0],0],[a1[1],50],[a0[1],50]];}
-      k++;pushP('L'+k,'lisse','lisse','CP',poly,[],[],o,u,v,nr,T);}}
-  // cadre sous mousse (sangles + tiges du dossier)
-  const zc=z0+ZCAD,a=SB+T/2,Ld=L-200,xa=100,xr=[xa+200,L/2,xa+Ld-200];
-  const flat=(id,name,x0,y0,x1,y1,c)=>pushP(id,name,'rail','CP',[[0,0],[x1-x0,0],[x1-x0,y1-y0],[0,y1-y0]],[],c,[x0,y0,zc],[1,0,0],[0,1,0],[0,0,1],T);
-  flat('CA1','cadre sous mousse (arrière, tiges)',a,a,L-a,a+100,xr.map(x=>({u:x-a,v:180-a,r:5})));flat('CA2','cadre sous mousse (avant)',a,P-a-100,L-a,P-a);
-  flat('CA3','cadre sous mousse (bout)',a,a+100,a+100,P-a-100);flat('CA4','cadre sous mousse (bout)',L-a-100,a+100,L-a,P-a-100);
-  let ns=0;for(let x=a+60;x<L-a-40;x+=100)ns++;hw.sangN+=ns;hw.sangML+=ns*(P-2*a)/1000;
-  // peaux CP 3 en bandes : coupes sur l'axe des nervures, coin en 2 pièces coupé sur la nervure droite
-  for(const side of ['back','front','left','right']){const Ls=side==='back'||side==='front'?L:P,bk=[null,...(side==='back'||side==='front'?xs:[SB,P/2,P-SB]),null];
-    const P3=(t,w,z)=>side==='back'?[t,w,z]:side==='front'?[t,P-w,z]:side==='left'?[w,t,z]:[L-w,t,z];
-    for(let i=0;i<bk.length-1;i++){const a_=bk[i],b_=bk[i+1],lo=w=>a_==null?w:Math.max(a_,w),hi=w=>b_==null?Ls-w:Math.min(b_,Ls-w);
-      const f3=[];for(let j=0;j<PM.length-1;j++){const [w0,zA]=PM[j],[w1,zB]=PM[j+1];if(hi(w0)-lo(w0)<0.5&&hi(w1)-lo(w1)<0.5)continue;
-        const q=[P3(lo(w0),w0,zA+z0),P3(Math.max(lo(w0),hi(w0)),w0,zA+z0),P3(Math.max(lo(w1),hi(w1)),w1,zB+z0),P3(lo(w1),w1,zB+z0)].map(X.p);
-        const U=nrm(Math.hypot(...sub(q[1],q[0]))>0.5?sub(q[1],q[0]):sub(q[2],q[3])),d3=sub(q[3],q[0]),Vr=sub(d3,mul(U,dot(d3,U))),V=nrm(Vr),O=q[0];
-        f3.push({O,U,V,N:cross(U,V),o:q.map(p=>{const d=sub(p,O);return [dot(d,U),dot(d,V)];}),t:3});}
-      const L0=[],H0=[],S=[];PD.forEach(([w],j)=>{const l=lo(w),h=hi(w);if(h-l>-0.01){L0.push(l);H0.push(Math.max(h,l));S.push(SD[j]);}});
-      const s0=Math.min(...S),m0=Math.min(...L0),o=[...L0.map((l,j)=>[S[j]-s0,l-m0]),...H0.map((h,j)=>[S[j]-s0,h-m0]).reverse()];
-      const code=a_==null||b_==null?'PC':'PB';
-      parts.push({id:tag(code+(++k)),name:code==='PC'?'peau de coin (onglet)':'peau bande',kind:'peau',mat:'PEAU',mod:nom,o:o.map(p=>[R1(p[0]),R1(p[1])]),h:[],c:[],O:f3[0].O,U:f3[0].U,V:f3[0].V,N:f3[0].N,t:3,f3,fix:1});}}
-  // dossier posé sur l'assise (fût carré, 3 tiges M8 dans le cadre arrière)
-  const zd=z0+H,ls=Ld-56,ds=144,xo=xa+28,yo=128,nd=Math.ceil((ls-70)/250)+1,xn=Array.from({length:nd},(_,i)=>xo+35+i*(ls-70)/(nd-1));
-  let rm=box(0,0,ls,ds);for(const x of xn)rm=diff(rm,box(x-xo-7.75,-1,x-xo+7.75,ds/2));
-  [[zd,box(0,0,ls,ds),xr.map(x=>({u:x-xo,v:180-yo,r:6}))],[zd+135,rm],[zd+270,box(0,0,ls,ds)]].forEach(([zz,g,c],i)=>ext('DT'+(i+1),i===0?'traverse basse dossier (inserts M8)':'traverse dossier','pf',g,[xo,yo,zz],[1,0,0],[0,1,0],[0,0,1],T,c));
-  const dn=diff(box(0,0,ds,255),box(ds/2,119.75,ds+1,135.25));xn.forEach((x,i)=>ext('DN'+(i+1),'nervure dossier','nerv',dn,[x-T/2,yo,zd+T],[0,1,0],[0,0,1],[1,0,0],T));
-  const y1=yo-3,y2=yo+ds+3,x1=xo-3,x2=xo+ls+3;
-  pushP('DP1','peau dossier (arrière)','peau','PEAU',[[0,0],[x2-x1,0],[x2-x1,285],[0,285]],[],[],[x1,y1,zd],[1,0,0],[0,0,1],[0,-1,0],3);
-  pushP('DP2','peau dossier (avant)','peau','PEAU',[[0,0],[x2-x1,0],[x2-x1,285],[0,285]],[],[],[x1,y2-3,zd],[1,0,0],[0,0,1],[0,1,0],3);
-  pushP('DP3','peau dossier (bout)','peau','PEAU',[[0,0],[y2-y1-6,0],[y2-y1-6,285],[0,285]],[],[],[x1,y1+3,zd],[0,1,0],[0,0,1],[-1,0,0],3);
-  pushP('DP4','peau dossier (bout)','peau','PEAU',[[0,0],[y2-y1-6,0],[y2-y1-6,285],[0,285]],[],[],[x2-3,y1+3,zd],[0,1,0],[0,0,1],[1,0,0],3);
-  hw.inserts+=3;hw.tiges+=3;hw.agrafes+=ns*8;hw.vis+=40;
-  // volumes (3D) : socle noyer en arc + cadre porteur, couche + tissu, dossier garni
-  const Q=(kind,pts)=>quads.push({kind,p:pts.map(X.p)});
-  const zs=lin(-Math.PI/2,Math.PI/2,13).map(t=>HS/2+HS/2*Math.sin(t)),wf=zs.map(z=>WC0-Math.sqrt(Math.max(0,(HS/2)**2-(z-HS/2)**2)));
-  const rect=w=>[[w,w],[L-w,w],[L-w,P-w],[w,P-w]];
-  for(let i=0;i<zs.length-1;i++){const A=rect(wf[i]),B=rect(wf[i+1]);for(let q=0;q<4;q++){const q2=(q+1)%4;Q('soc',[[...A[q],zs[i]],[...A[q2],zs[i]],[...B[q2],zs[i+1]],[...B[q],zs[i+1]]]);}}
-  {const ri=rect(WI),rt=rect(wf.at(-1));for(let q=0;q<4;q++){const q2=(q+1)%4;Q('soc',[[...rt[q],HS],[...rt[q2],HS],[...ri[q2],HS],[...ri[q],HS]]);}}
-  const bx=(x0,y0,z0_,x1,y1_,z1,kind)=>{const c=[[x0,y0,z0_],[x1,y0,z0_],[x1,y1_,z0_],[x0,y1_,z0_],[x0,y0,z1],[x1,y0,z1],[x1,y1_,z1],[x0,y1_,z1]];for(const f of [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])Q(kind,f.map(i=>c[i]));};
-  for(const [a0,b0,a1,b1] of [[WC,WC,L-WC,WC+35],[WC,P-WC-35,L-WC,P-WC],[WC,WC+35,WC+35,P-WC-35],[L-WC-35,WC+35,L-WC,P-WC-35]])bx(a0,b0,0,a1,b1,HS,'soc');
-  const nt=Math.ceil((L-2*WC)/450)+1;for(let i=0;i<nt;i++){const x=WC+i*(L-2*WC-60)/(nt-1);bx(x,WI,0,x+60,WC,HS,'soc');bx(x,P-WC,0,x+60,P-WI,HS,'soc');}
-  for(let i=1;i<nt-1;i++){const x=WC+i*(L-2*WC-35)/(nt-1);bx(x,WC+35,0,x+35,P-WC-35,HS,'soc');}
-  const band=(side)=>{const pts=arc(R,Math.PI/2,1.5*Math.PI,24);for(let i=0;i<pts.length-1;i++){const r=[];for(const [w,z] of [pts[i],pts[i+1]]){const zz=z+z0;r.push(side==='back'?[[w,w,zz],[L-w,w,zz]]:side==='front'?[[w,P-w,zz],[L-w,P-w,zz]]:side==='left'?[[w,w,zz],[w,P-w,zz]]:[[L-w,w,zz],[L-w,P-w,zz]]);}Q('hab',[r[0][0],r[0][1],r[1][1],r[1][0]]);}};
-  for(const s of ['back','front','left','right'])band(s);Q('hab',[[R,R,z0+H],[L-R,R,z0+H],[L-R,P-R,z0+H],[R,P-R,z0+H]]);
-  {const e1=xa,e2=xa+Ld,f1=100,f2=300;bx(e1,f1,zd,e2,f2,zd+310,'hab');}
-  return {xs,nT:TP.length,ns,Ld};}
+  LP.forEach(([y,g,c],i)=>ext(c+(i+1),i===0?'mur de poche (arrière, oreille du dossier)':NMT[c],'nerv',g,[0,y-T/2,z0],[1,0,0],[0,0,1],[0,1,0],T));
+  // --- plaque CP 15 (vissée sur les nervures), tasseaux des murs de bout
+  const px0=a+0.5,py0=a+0.5,px1=L-a-0.5,py1=P-a-0.5,cy0=a+GAP,cy1=cy0+T,ty=R1(a+GAP/2),zb=ZPL+T;
+  const hol=tx.map(x=>({u:R1(x-px0),v:R1(ty-py0),r:5}));for(const k of SIDES)for(const y of SD[k].yb)hol.push({u:R1((k==='G'?ty:L-ty)-px0),v:R1(y-py0),r:5});
+  pushP('PL','plaque sous ressorts (passage des boulons Ø 10)','pf','CP',outline(px1-px0,py1-py0),[],hol,[px0,py0,z0+ZPL],[1,0,0],[0,1,0],[0,0,1],T);
+  let kq=0;for(const [k_,x0] of [['G',a],['D',L-a-T]]){let segs=[[a,P/2-T/2],[P/2+T/2,P-a]];
+    if(SD[k_]){for(const yb of SD[k_].yb)segs=segs.flatMap(([y0,y1])=>y0<yb&&yb<y1?[[y0,yb-20],[yb+20,y1]]:[[y0,y1]]);segs=segs.filter(([y0,y1])=>y1-y0>=40);}
+    for(const [y0,y1] of segs)pushP('TAS'+(++kq),'tasseau de plaque (mur de bout)','lisse','CP',outline(y1-y0,60),[],[],[x0,y0,z0+ZPL-60],[0,1,0],[0,0,1],[1,0,0],T);}
+  // --- contre-mur + guide de boulons (dossier arrière)
+  {let cm=uni(box(px0,zb,px1,zb+HRES),box(XE0,zb,XE1,H-5));for(const [t0,t1] of TEN)cm=diff(cm,box(t0-CLG,ZG-CLG,t1+CLG,ZG+T+CLG));
+    ext('CM','contre-mur du dossier (oreille)','rail',cm,[0,cy0,z0],[1,0,0],[0,0,1],[0,1,0],T);
+    let gd=box(pxg0,a,pxg1,cy0);for(const [t0,t1] of TEN)gd=uni(gd,box(t0,a-T,t1,cy0+T));
+    ext('GB','guide de boulons (tenons traversants)','rail',gd,[0,0,z0+ZG],[1,0,0],[0,1,0],[0,0,1],T,tx.map(x=>({u:R1(x),v:ty,r:5})));}
+  for(const k of SIDES){const {yb,TEN2,gs0,gs1}=SD[k],Xm=t=>k==='G'?t:L-t,sg=k==='G'?1:-1,cs0=cy1+1;
+    let cm2=uni(box(cs0,zb,py1,zb+HRES),box(Math.max(SE0,cs0),zb,SE1,H-5));for(const [t0,t1] of TEN2)cm2=diff(cm2,box(t0-CLG,ZG-CLG,t1+CLG,ZG+T+CLG));
+    ext('CM'+k,'contre-mur du dossier de bout (oreille)','rail',cm2,[Xm(cy0),0,z0],[0,1,0],[0,0,1],[sg,0,0],T);
+    let gd2=box(a,gs0,cy0,gs1);for(const [t0,t1] of TEN2)gd2=uni(gd2,box(a-T,t0,cy0+T,t1));
+    pushP('GB'+k,'guide de boulons du dossier de bout (tenons traversants)','rail','CP',ringOf(gd2[0]).map(([t,y])=>[Xm(t),y]),[],yb.map(y=>({u:R1(Xm(ty)),v:y,r:5})),[0,0,z0+ZG],[1,0,0],[0,1,0],[0,0,1],T);}
+  // --- bloc ressorts ensachés (volume)
+  const rb=[ag?cy1+1:px0,cy1+1,ad?L-cy1-1:px1,py1];bx(rb[0],rb[1],z0+zb,rb[2],rb[3],z0+zb+HRES,'res');
+  // --- peaux CP 3 cintrées autour du profil : un panneau entre deux nervures (joint au milieu de chaque nervure)
+  const t0p=Math.acos((RHO-(SB-T/2-0.5))/RPK),prof=lin(t0p,-t0p,48).map(t=>[RHO-RPK*Math.cos(t),HH+RPK*Math.sin(t)]);
+  let Lm=0;for(let i=1;i<prof.length;i++)Lm+=Math.hypot(prof[i][0]-prof[i-1][0],prof[i][1]-prof[i-1][1]);
+  let kp=0;const panel=(P3,a_,b_)=>{const f3=[];for(let j=0;j<prof.length-1;j++){const [w0,zA]=prof[j],[w1,zB]=prof[j+1],q=[P3(a_,w0,zA+z0),P3(b_,w0,zA+z0),P3(b_,w1,zB+z0),P3(a_,w1,zB+z0)].map(X.p);
+      const U=nrm(sub(q[1],q[0])),d3=sub(q[3],q[0]),V=nrm(sub(d3,mul(U,dot(d3,U)))),O=q[0];f3.push({O,U,V,N:cross(U,V),o:q.map(p=>{const d=sub(p,O);return [dot(d,U),dot(d,V)];}),t:3});}
+    parts.push({id:tag('PE'+(++kp)),name:'peau CP 3 cintrée (entre 2 nervures)',kind:'peau',mat:'PEAU',mod:nom,o:outline(R1(Lm),R1(b_-a_)),h:[],c:[],O:f3[0].O,U:f3[0].U,V:f3[0].V,N:f3[0].N,t:3,f3,fix:1});};
+  for(let i=0;i<xs.length-1;i++){panel((t,w,z)=>[t,w,z],xs[i],xs[i+1]);panel((t,w,z)=>[t,P-w,z],xs[i],xs[i+1]);}
+  for(let i=0;i<ys.length-1;i++){panel((t,w,z)=>[w,t,z],ys[i],ys[i+1]);panel((t,w,z)=>[L-w,t,z],ys[i],ys[i+1]);}
+  // --- enveloppe finie (HR 4 cm + tissu) : volume
+  let aHR=0;{const aa=Math.asin(HH/RHO),pr=lin(-aa,aa,25).map(t=>[RHO*(1-Math.cos(t)),z0+HH+RHO*Math.sin(t)]),rg=pr.map(([w,z])=>rr(L,P,SB,w).map(p=>[p[0],p[1],z]));
+    const qa=(a,b,c,d)=>{const t=(p,q,r)=>{const u=sub(q,p),v=sub(r,p),n=cross(u,v);return Math.hypot(...n)/2;};return t(a,b,c)+t(a,c,d);};
+    for(let i=0;i<rg.length-1;i++){const A=rg[i],B=rg[i+1];for(let k=0;k<A.length;k++){const k2=(k+1)%A.length;Q('hab',[A[k],A[k2],B[k2],B[k]]);aHR+=qa(A[k],A[k2],B[k2],B[k]);}}
+    Q('hab',[[SB,SB,z0+H],[L-SB,SB,z0+H],[L-SB,P-SB,z0+H],[SB,P-SB,z0+H]]);aHR+=(L-2*SB)*(P-2*SB);}
+  // --- socle bois massif (menuisier, hors CNC) : face demi-ronde 5 × 4,5 à l'aplomb du bas du tissu + cadre porteur 35 mm sous les murs + traverses tous les 80 cm maxi
+  const wtis=RHO-Math.sqrt(RHO*RHO-(HS-z0-HH)*(HS-z0-HH)),s0=Math.ceil(wtis),rsoc=HS/2;
+  {const face=[...lin(-Math.PI/2,Math.PI/2,13).map(t=>[s0+rsoc*(1-Math.cos(t)),rsoc+rsoc*Math.sin(t)]),[s0+FW,HS],[s0+FW,0]],rg=face.map(([w,z])=>rr(L,P,SB,w).map(p=>[p[0],p[1],z]));
+    for(let i=0;i<rg.length;i++){const A=rg[i],B=rg[(i+1)%rg.length];for(let k=0;k<A.length;k++){const k2=(k+1)%A.length;Q('soc',[A[k],A[k2],B[k2],B[k]]);}}}
+  for(const [x0,y0,x1,y1] of [[WC,WC,L-WC,WC+35],[WC,P-WC-35,L-WC,P-WC],[WC,WC+35,WC+35,P-WC-35],[L-WC-35,WC+35,L-WC,P-WC-35]])bx(x0,y0,0,x1,y1,HS,'soc');
+  const ntv=Math.max(0,Math.ceil((L-2*WC)/800)-1),xtv=[];for(let k=1;k<=ntv;k++){const xc=WC+k*(L-2*WC)/(ntv+1);xtv.push(xc);bx(xc-17.5,WC+35,0,xc+17.5,P-WC-35,HS,'soc');}
+  // --- dossiers (côtés arrondis) : dossier arrière + dossier de bout des caissons d'angle ; repère (s le long du dossier, t depuis le bord extérieur)
+  const zd=z0+H,cdp=DD-40,ch=HD-25,rcp=Math.min(60,cdp/2-5),td=cdp-6,rct=rcp-3,rfo=Math.min(80,DD/2-5),DOS=[];
+  const dossier=(key,fr,sa,DWd,bs)=>{const [Pm,Ds,Dt]=fr,cw_=DWd-40,tw=cw_-6,so=sa+23,to=YA+23,tr=cl(rrect(tw,td,rct));
+    const sn=[so+90,...bs.slice(0,-1).map((p_,i)=>(p_+bs[i+1])/2),so+tw-90];
+    if(bs.some(x=>sn.some(r=>Math.abs(x-r)<33.5)))throw new Error('renfort d’insert sur une nervure de dossier');
+    let trm=tr;for(const x of sn)trm=diff(trm,box(x-so-J,-1,x-so+J,td/2));
+    const hi=bs.map(x=>({u:R1(x-so),v:R1(ty-to),r:6,ins:1}));
+    [[zd,tr,hi,'TB','traverse basse du dossier (inserts M8, perçage Ø 12)'],[zd+(ch-T)/2,trm,[],'TR1','traverse du dossier (milieu)'],[zd+ch-T,tr,[],'TR2','traverse du dossier (haut)']].forEach(([zz,g,c,cd,nm])=>ext(key+'-'+cd,nm,'pf',g,Pm(so,to,zz),Ds,Dt,[0,0,1],T,c,{dos:key}));
+    bs.forEach((x,i)=>pushP(key+'-RF'+(i+1),'renfort d’insert (collé sur la traverse basse, Ø 12)','pf','CP',outline(50,60),[],[{u:25,v:30,r:6}],Pm(x-25,ty-30,zd+T),Ds,Dt,[0,0,1],T,{dos:key}));
+    const dn=diff(box(0,0,td,ch-2*T),box(td/2,(ch-T)/2-T-0.25,td+1,(ch-T)/2+0.25));
+    sn.forEach((x,i)=>ext(key+'-N'+(i+1),'nervure du dossier','nerv',dn,Pm(x-T/2,to,zd+T),Dt,[0,0,1],Ds,T,[],{dos:key}));
+    // peau CP 3 en 2 pièces qui enveloppent chacune un bout arrondi ; joints sur la nervure la plus proche du milieu (face avant et face arrière)
+    const pr=rrect(cw_,cdp,rcp,10),xj=sn[Math.floor(sn.length/2)]-(sa+20),nA=11;   // rrect : bas (t petit) -> bout droit -> haut -> bout gauche
+    const pA=[[xj,0],...pr.slice(0,2*nA),[xj,cdp]],pB=[[xj,cdp],...pr.slice(2*nA),[xj,0]];
+    [pA,pB].forEach((path,ip)=>{const f3=[];let sL=0;for(let i=1;i<path.length;i++){const p0=path[i-1],p1=path[i],l=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);if(l<0.05)continue;const d=[(p1[0]-p0[0])/l,(p1[1]-p0[1])/l];
+        const O=X.p(Pm(sa+20+p0[0],YA+20+p0[1],zd)),U=X.d(add(mul(Ds,d[0]),mul(Dt,d[1]))),V=[0,0,1];f3.push({O,U,V,N:cross(U,V),o:outline(R1(l),ch),t:3});sL+=l;}
+      parts.push({id:tag(key+'-P'+(ip+1)),name:'peau CP 3 du dossier (enveloppe un bout arrondi)',kind:'peau',mat:'PEAU',mod:nom,o:outline(R1(sL),ch),h:[],c:[],O:f3[0].O,U:f3[0].U,V:f3[0].V,N:f3[0].N,t:3,f3,fix:1,dos:key});});
+    // volume garni
+    {const fo=rrect(DWd,DD,rfo,8).map(([s,t])=>Pm(sa+s,YA+t,0));for(let i=0;i<fo.length;i++){const p=fo[i],q=fo[(i+1)%fo.length];Q('hab',[[p[0],p[1],zd],[q[0],q[1],zd],[q[0],q[1],zd+HD],[p[0],p[1],zd+HD]]);}
+      const c=Pm(sa+DWd/2,YA+DD/2,0);for(let i=0;i<fo.length;i++){const p=fo[i],q=fo[(i+1)%fo.length];Q('hab',[[c[0],c[1],zd+HD],[p[0],p[1],zd+HD],[q[0],q[1],zd+HD],[q[0],q[1],zd+HD]]);}}
+    for(const s of bs){const c=Pm(s,ty,0);rods.push({a:X.p([c[0],c[1],z0+ZPL-8]),b:X.p([c[0],c[1],zd+2*T]),mod:nom});}
+    hw.boulons+=bs.length;hw.inserts+=bs.length;DOS.push({key,L:DWd,nb:bs.length,nn:sn.length});};
+  const FR={A:[(s,t,z)=>[s,t,z],[1,0,0],[0,1,0]],G:[(s,t,z)=>[t,s,z],[0,1,0],[1,0,0]],D:[(s,t,z)=>[L-t,s,z],[0,1,0],[-1,0,0]]};
+  if(tx.some(x=>xs.some(r=>Math.abs(x-r)<22.5)))throw new Error('boulon sur une nervure NT');
+  if(tx.some(x=>TEN.some(([t0,t1])=>!(t1<=x-10||t0>=x+10))))throw new Error('tenon du guide sur un boulon');
+  dossier('DA',FR.A,xa_,DW,tx);
+  for(const k of SIDES){if(SD[k].yb.some(y=>ys.some(r=>Math.abs(y-r)<22.5)))throw new Error('boulon de bout sur une nervure NL');
+    if(SD[k].yb.some(y=>SD[k].TEN2.some(([t0,t1])=>!(t1<=y-10||t0>=y+10))))throw new Error('tenon du guide de bout sur un boulon');
+    dossier('D'+k,FR[k],YA,DW2,SD[k].yb);}
+  hw.vis+=16*n+40;hw.visCoin+=SL.length*4*4;hw.patins+=4;
+  return {xs,ys,n,DW,xa:xa_,tx,sides:SIDES.map(k=>({k,yb:SD[k].yb})),res:[Math.floor(rb[2]-rb[0]+1e-6),Math.floor(rb[3]-rb[1]+1e-6)],ntv,xtv,s0,Lm:R1(Lm),nTr:SL.length*4,DOS,aHR,
+    mlFace:2*(L-2*SB)+2*(P-2*SB)+2*Math.PI*(SB-s0-FW/2),mlCad:2*(L-2*WC)+2*(P-2*WC-70)+ntv*(P-2*WC-70)};}
 
-// ---------- disposition des blocs (vue de dessus : x à droite, y du mur vers l'avant) ----------
-function layout(p){const F=p.forme,hG=F==='LG'||F==='U',hD=F==='LD'||F==='U',L2=p.L2,out=[],W=[];
-  const split=(len,what)=>{const n=Math.max(1,Math.ceil(len/LMAX)),l=len/n;if(l<LMIN)W.push(what+' trop court : bloc de '+String(Math.round(l)/10).replace('.',',')+' cm (minimum '+LMIN/10+' cm).');return Array(n).fill(l);};
-  let x=0;for(const l of split(L2,hG||hD?'Fond':'Longueur')){out.push({L:l,o:[x,0,0],ax:[1,0,0],ay:[0,1,0]});x+=l;}
-  if(hG){let y=P;for(const l of split(p.L1-P,'Retour gauche')){out.push({L:l,o:[0,y+l,0],ax:[0,-1,0],ay:[1,0,0]});y+=l;}}
-  if(hD){let y=P;for(const l of split(p.L3-P,'Retour droit')){out.push({L:l,o:[L2,y,0],ax:[0,1,0],ay:[-1,0,0]});y+=l;}}
+// ---------- table entre banquettes (repère local : u le long du mur (largeur W), v du dos vers l'avant (profondeur D)) ----------
+// fût : 3 cadres CP 15 + montants à mi-bois (encoche du cadre ouverte sur le bord extérieur), dessus plein + cadre du verre plaqués,
+// verre noir 10 mm sur cale CP 3, peau CP 3 cintrée d'une seule pièce (joint au milieu d'un grand côté, sur un montant), 4 vérins M8
+function table(nom,X,parts,quads,hw,dm){const W=dm.W,D=dm.D,Ht=dm.H,R=Math.max(20,Math.min(dm.R,W/2-30)),bord=dm.bord,e=T,p=3,hV=15,ring=80,wM=70,dM=0.4*wM,dC=wM-dM+2,j=0.5,hw2=(e+j)/2,nA=8;
+  const put=(id,name,kind,mat,o,h,c,O,U,V,n,t,extra)=>{const N=cross(U,V);if(dot(N,n)<0)O=add(O,mul(n,t));
+    parts.push({id:nom+'-'+id,name,kind,mat,mod:nom,o:ccw(o.map(q=>[R1(q[0]),R1(q[1])])),h:(h||[]).map(r=>cw(r.map(q=>[R1(q[0]),R1(q[1])]))),c:c||[],O:X.p(O),U:X.d(U),V:X.d(V),N:X.d(cross(U,V)),n:X.d(n),t,...(extra||{})});};
+  const ro=d=>rr(W,D,R,d,nA),zM1=Ht-2*e,Hm=zM1-hV,zR=[hV+e,0,zM1-2*e];zR[1]=Math.round((zR[0]+zR[2])/2);
+  // montants : grands côtés (u = p et u = W - p) et milieu des petits côtés
+  const Ls=D-2*R,nl=Math.max(2,Math.ceil((Ls-80)/350)+1),vl=Array.from({length:nl},(_,k)=>R+40+k*(Ls-80)/(nl-1)),MT=[];
+  for(const v of vl){MT.push({P:[p,v],ni:[1,0],d:[0,1]});MT.push({P:[W-p,v],ni:[-1,0],d:[0,1]});}
+  if(W-2*R>=e+20){MT.push({P:[W/2,p],ni:[0,1],d:[1,0]});MT.push({P:[W/2,D-p],ni:[0,-1],d:[1,0]});}
+  const nmT='table '+nom;
+  // cadres : couronne de 80, encoches des montants ouvertes sur le bord extérieur ; cadre bas : 4 inserts M8 des vérins
+  const cuts=MT.map(m=>{const a=[m.P[0]-m.d[0]*hw2-m.ni[0]*2,m.P[1]-m.d[1]*hw2-m.ni[1]*2],b=[m.P[0]+m.d[0]*hw2+m.ni[0]*dC,m.P[1]+m.d[1]*hw2+m.ni[1]*dC];return box(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]));});
+  const cad=diff(cl(ro(p)),cl(ro(p+ring)),...cuts),rc=R-(p+ring/2),k45=Math.SQRT1_2,ins=[[R-rc*k45,R-rc*k45],[W-R+rc*k45,R-rc*k45],[W-R+rc*k45,D-R+rc*k45],[R-rc*k45,D-R+rc*k45]];
+  zR.forEach((z,k)=>put('C'+(k+1),'cadre '+['bas (inserts des vérins)','milieu','haut'][k]+' - '+nmT,'tbc','CP',ringOf(cad[0]),cad.slice(1).map(ringOf),k===0?ins.map(([u,v])=>({u:R1(u),v:R1(v),r:6,ins:1})):[],[0,0,z],[1,0,0],[0,1,0],[0,0,1],e,{hc:1}));
+  MT.forEach((m,i)=>{const o=[[0,0],[wM,0]];for(const z of zR){const v0=z-hV-j/2,v1=z-hV+e+j/2;o.push([wM,v0],[wM-dM,v0],[wM-dM,v1],[wM,v1]);}o.push([wM,Hm],[0,Hm]);
+    put('M'+(i+1),'montant - '+nmT+' (mi-bois avec les 3 cadres)','tbm','CP',o,[],[],[m.P[0]-m.d[0]*e/2,m.P[1]-m.d[1]*e/2,hV],[m.ni[0],m.ni[1],0],[0,0,1],[m.d[0],m.d[1],0],e);});
+  // dessus plein + cadre du verre (plaqués), cale CP 3, verre noir
+  const win=ro(bord),cale=ro(bord+1),wb=[bord+1,bord+1,W-bord-1,D-bord-1];
+  put('DS','dessus plein - '+nmT+' (plaqué)','tbd','CP',ro(0),[],[],[0,0,zM1],[1,0,0],[0,1,0],[0,0,1],e);
+  put('DV','cadre du verre - '+nmT+' (plaqué)','tbd','CP',ro(0),[win],[],[0,0,zM1+e],[1,0,0],[0,1,0],[0,0,1],e,{hc:1});
+  put('CV','cale du verre (CP 3) - '+nmT,'tbv','PEAU',cale,[],[],[0,0,zM1+e],[1,0,0],[0,1,0],[0,0,1],p);
+  const verre={L:Math.round(wb[3]-wb[1]-2),l:Math.round(wb[2]-wb[0]-2),R:Math.max(0,Math.round(R-bord-1)),win:ccw(win.map(q=>[R1(q[0]),R1(q[1])]))};
+  // peau CP 3 cintrée, une seule pièce : départ et joint au milieu du grand côté u = 0 (sur le montant du milieu)
+  {const o0=ro(0),nn=o0.length;let i0=0,bd=1e9;o0.forEach((q,i)=>{const q2=o0[(i+1)%nn];if(Math.abs(q[0])<0.01&&Math.abs(q2[0])<0.01&&Math.min(q[1],q2[1])<=D/2&&Math.max(q[1],q2[1])>=D/2){i0=i;bd=0;}});
+    const path=[[0,D/2]];for(let k=1;k<=nn;k++)path.push(o0[(i0+k)%nn]);path.push([0,D/2]);
+    const f3=[];let sL=0;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<0.05)continue;const d=[(b[0]-a[0])/l,(b[1]-a[1])/l];
+      const U=X.d([d[0],d[1],0]),V=[0,0,1];f3.push({O:X.p([a[0],a[1],hV]),U,V,N:cross(U,V),o:outline(R1(l),Hm),t:p});sL+=l;}
+    parts.push({id:nom+'-PE',name:'peau CP 3 cintrée - '+nmT+' (développé '+String(Math.round(sL)/10).replace('.',',')+' cm, plaquée)',kind:'peau',mat:'PEAU',mod:nom,o:outline(R1(sL),Hm),h:[],c:[],O:f3[0].O,U:f3[0].U,V:f3[0].V,N:f3[0].N,t:p,f3,tbl:1});
+    // volume fini (vue garnie)
+    for(let i=0;i<nn;i++){const a=o0[i],b=o0[(i+1)%nn];quads.push({kind:'tbl',p:[[a[0],a[1],hV],[b[0],b[1],hV],[b[0],b[1],Ht],[a[0],a[1],Ht]].map(X.p)});}
+    var sLt=sL;}
+  hw.verinsTB=(hw.verinsTB||0)+4;hw.inserts+=4;
+  return {nom,type:'m3',W,D,H:Ht,R,hV,zR,zM1,nTop:2,wM,dM,ring,bord,verre,nM:MT.length,sL:sLt,Hm,ins:4};}
+
+// ---------- disposition (vue de dessus : x à droite, y du mur vers l'avant) : fond, retours ; table = option par mur (centrée, entre deux banquettes) ----------
+function layout(p){const F=p.forme,hG=F==='LG'||F==='U',hD=F==='LD'||F==='U',L2=p.L2,out=[],W=[],tW=p.t3W||300,c1=v=>String(Math.round(v)/10).replace('.',',');
+  const split=len=>{const n=Math.max(1,Math.ceil(len/LMAX-1e-9));return Array(n).fill(len/n);};
+  const run=(len,tab,what)=>{if(tab){const s=(len-tW)/2;if(s<LMIN){W.push('Table '+what+' : il faut au moins '+c1(2*LMIN+tW)+' cm sur ce mur (deux banquettes de '+LMIN/10+' cm + la table).');return split(len).map(l=>({L:l}));}
+      return [...split(s).map(l=>({L:l})),{L:tW,tab:1},...split(s).map(l=>({L:l}))];}return split(len).map(l=>({L:l}));};
+  {const it=run(L2,p.t3F,hG||hD?'du fond':'');let x=0;const im=it.filter(q=>!q.tab);im.forEach((q,i)=>{q.ag=hG&&i===0;q.ad=hD&&i===im.length-1;});
+    for(const q of it){out.push({...q,k:'F',o:[x,0,0],ax:[1,0,0],ay:[0,1,0]});x+=q.L;}}
+  if(hG){let y=P;for(const q of run(p.L1-P,p.t3G,'du retour gauche')){out.push({...q,k:'G',o:[0,y+q.L,0],ax:[0,-1,0],ay:[1,0,0]});y+=q.L;}}
+  if(hD){let y=P;for(const q of run(p.L3-P,p.t3D,'du retour droit')){out.push({...q,k:'D',o:[L2,y,0],ax:[0,1,0],ay:[-1,0,0]});y+=q.L;}}
+  const SN={F:hG||hD?'Fond':'Longueur',G:'Retour gauche',D:'Retour droit'};
+  for(const q of out){if(q.tab)continue;const mn=q.ag&&q.ad?LAGD:q.ag||q.ad?LAG:LMIN;
+    if(q.L<mn-0.5)W.push(SN[q.k]+' : banquette de '+c1(q.L)+' cm trop courte (minimum '+mn/10+' cm'+(q.ag||q.ad?' pour un caisson d’angle':'')+').');}
   return {blocs:out,warn:W};}
-function build(p){const {blocs,warn}=layout(p),parts=[],quads=[],mods=[],hw={sangN:0,sangML:0,agrafes:0,vis:0,inserts:0,boulons:0,tiges:0,plaques:0,patins:0,verins:0,visFond:0};
-  blocs.forEach((b,i)=>{const nom='M'+(i+1),X={p:v=>add(add(add(b.o,mul(b.ax,v[0])),mul(b.ay,v[1])),[0,0,v[2]]),d:v=>add(add(mul(b.ax,v[0]),mul(b.ay,v[1])),[0,0,v[2]])};
-    const r=bloc(b.L,nom,X,parts,quads,hw),c=X.p([b.L/2,P/2,0]);mods.push({nom,m3:1,Lc:b.L,L:b.L,cxy:[c[0],c[1]],o:b.o,ax:b.ax,ay:b.ay,xs:r.xs,fp:[[0,0,0],[b.L,0,0],[b.L,P,0],[0,P,0]].map(X.p)});hw.patins+=4;});
-  hw.sangML=Math.round(hw.sangML*100)/100;
-  const socle=mods.map(m=>({mod:m.nom,ml:4*(m.L+P)/2*2/2+0,mlNoy:2*(m.L+P-4*WC0),mlHet:2*(m.L+P-4*WC)+(Math.ceil((m.L-2*WC)/450)-1)*(P-2*WC)}));
-  return {parts,quads,mods,warn,hw,socle,K:{P,H,F,T,SOC,SB,R,RP,RE,HS,WC0,WI,WC,ZW,ZB,ZCAD,LIS,NA,D0}};}
-return {build,layout,K:{P,H,F,T,SOC,SB,R,HH,RP,RE,HS,WC0,WI,WC,ZW,ZB,ZCAD,LMAX,LMIN},NA};
+function build(p){const {blocs,warn}=layout(p),parts=[],quads=[],mods=[],tabs=[],ti=[],rods=[],hw={vis:0,visCoin:0,inserts:0,boulons:0,patins:0,verinsTB:0},info=[];
+  let nm=0,nt=0;
+  for(const b of blocs){const X={p:v=>add(add(add(b.o,mul(b.ax,v[0])),mul(b.ay,v[1])),[0,0,v[2]]),d:v=>add(add(mul(b.ax,v[0]),mul(b.ay,v[1])),[0,0,v[2]])},c=X.p([b.L/2,P/2,0]);
+    if(b.tab){const nom='T'+(++nt),t=table(nom,X,parts,quads,hw,{W:b.L,D:P,H:SOC+H,R:p.t3R||80,bord:p.t3B||25});t.o=b.o;t.ax=b.ax;t.ay=b.ay;t.k=b.k;t.cx=c[0];t.cy=c[1];t.n=nt;t.fp=[[0,0,0],[b.L,0,0],[b.L,P,0],[0,P,0]].map(X.p);tabs.push(t);ti.push({n:nt,cx:c[0],cy:c[1]});continue;}
+    const nom='M'+(++nm);let r;try{r=bloc(b.L,nom,X,parts,quads,hw,!!b.ag,!!b.ad,rods);}catch(e){warn.push('Banquette '+nm+' ('+String(Math.round(b.L)/10).replace('.',',')+' cm) : '+(e.message||e));continue;}
+    mods.push({nom,m3:1,Lc:b.L,L:b.L,k:b.k,ag:!!b.ag,ad:!!b.ad,cxy:[c[0],c[1]],o:b.o,ax:b.ax,ay:b.ay,xs:r.xs,inf:r,fp:[[0,0,0],[b.L,0,0],[b.L,P,0],[0,P,0]].map(X.p)});}
+  const socle=mods.map(m=>({mod:m.nom,mlNoy:m.inf.mlFace,mlHet:m.inf.mlCad}));
+  return {parts,quads,mods,warn,hw,socle,tabs,ti,rods,K:{P,H,F,T,SOC,SB,S,RHO,RPK,RE,HS,WC,FW,ZW,ZB,ZPL,ZG,HRES,HR,HD,DD,YA,ML,GC,DW2,GAP,TSL,GSL,LMAX,LMIN,HH}};}
+return {build,layout,bloc,table,K:{P,H,F,T,SOC,SB,S,RHO,RPK,RE,HS,WC,FW,ZW,ZB,ZPL,ZG,HRES,HR,HD,DD,YA,ML,GC,DW2,LMAX,LMIN,LAG,LAGD,HH}};
 })();
-// ---------- Modèle 3 : branchement dans le générateur (résultat au même format que build) ----------
+// ---------- Modèle 3 (v29) : branchement dans le générateur (résultat au même format que build) ----------
 const pM3=p0=>({...DEF,...p0,m3:1,P:M3.K.P,soc:1,hs:M3.K.HS,SL:2440,SW:1220,SL2:3000,SW2:1220,accG:0,accD:0,npa:0,bd:0,tab:0,tiN:0,cof:0,inc:0});
-function buildM3(p0){const K=M3.K,P=pM3(p0);
+// table entre banquettes : option par mur (fond / retour gauche / retour droit), ramenée aux murs qui existent pour la forme
+const t3On=(m,s)=>{const F=m.forme;if(s==='G'&&!(F==='LG'||F==='U'))return 0;if(s==='D'&&!(F==='LD'||F==='U'))return 0;return m['t3'+s]?1:0;};
+const t3W=m=>{const v=n0(m.t3W);return v>0?v:30;},nT3Of=m=>t3On(m,'F')+t3On(m,'G')+t3On(m,'D');
+const p3of=m=>{const k=v=>Math.round(n0(v)*10);return pM3({forme:m.forme,L1:k(m.L1),L2:k(m.L2),L3:k(m.L3),t3F:t3On(m,'F'),t3G:t3On(m,'G'),t3D:t3On(m,'D'),t3W:k(t3W(m))});};
+function buildM3(p0){const P=pM3(p0);
   const r=M3.build(P),F=P.forme,ml=(F==='DR'?P.L2:F==='LG'?P.L1+P.L2:F==='LD'?P.L2+P.L3:P.L1+P.L2+P.L3)/1000;
-  return {P,parts:r.parts,mods:r.mods,warn:r.warn,socle:r.socle,hw:r.hw,ml,nD:0,nA:0,pa:[],paPos:[],T:0,off:0,futs:[],boud:[],tabs:[],ti:[],m3:r.K,quads:r.quads};}
-function checkM3(m){const E=[],F=m.forme,hG=F==='LG'||F==='U',hD=F==='LD'||F==='U',L1=n0(m.L1),L2=n0(m.L2),L3=n0(m.L3),pr=M3.K.P/10,mn=M3.K.LMIN/10;
-  if(L2<mn)E.push((hG||hD?'Fond':'Longueur')+' : au moins '+mn+' cm.');if(F==='U'&&L2<2*pr)E.push('Fond du U : au moins '+2*pr+' cm (deux retours de '+pr+' cm de profondeur).');
+  return {P,parts:r.parts,mods:r.mods,warn:r.warn,socle:r.socle,hw:r.hw,ml,nD:0,nA:0,pa:[],paPos:[],T:0,off:0,futs:[],boud:[],tabs:r.tabs,ti:r.ti,rods:r.rods,m3:r.K,quads:r.quads};}
+function checkM3(m){const E=[],F=m.forme,hG=F==='LG'||F==='U',hD=F==='LD'||F==='U',L1=n0(m.L1),L2=n0(m.L2),L3=n0(m.L3),K=M3.K,pr=K.P/10,mn=K.LMIN/10;
+  const mf=hG&&hD?K.LAGD/10:hG||hD?K.LAG/10:mn;
+  if(L2<mf)E.push((hG||hD?'Fond':'Longueur')+' : au moins '+mf+' cm.');
   if(hG&&L1<pr+mn)E.push('Retour gauche : au moins '+(pr+mn)+' cm.');if(hD&&L3<pr+mn)E.push('Retour droit : au moins '+(pr+mn)+' cm.');
   for(const [v,nm] of [[L1,'Retour gauche'],[L2,'Fond'],[L3,'Retour droit']])if(v>1200)E.push(nm+' : 1200 cm au plus.');
+  if(nT3Of(m)&&(t3W(m)<26||t3W(m)>45))E.push('Largeur de la table : entre 26 et 45 cm.');
   if(!E.length){try{const r=build(params(m));E.push(...r.warn);}catch(e){E.push('Calcul impossible : '+(e.message||e));}}
   return E;}
-const PRE3=[['U 308 · 342 / 222',{forme:'U',L1:342,L2:308,L3:222}],['U 300',{forme:'U',L1:250,L2:300,L3:250}],['L 280 × 240',{forme:'LD',L2:280,L3:240}],['Droit 240',{forme:'DR',L2:240}]];
+const PRE3=[['U 330 · 290 / 290',{forme:'U',L1:290,L2:330,L3:290}],['U 300 · 250',{forme:'U',L1:250,L2:300,L3:250}],['L 280 × 240',{forme:'LD',L2:280,L3:240}],['Droit 240',{forme:'DR',L2:240}]];
 function renderM3(root,m,o,MD){const ed=o.ed,dis=ed?'':' disabled',errs=check(m),F=m.forme,hG=F==='LG'||F==='U',hD=F==='LD'||F==='U',K=M3.K;
   const seg=(k,val,opts,cls)=>`<div class="df-seg${cls?' '+cls:''}">${opts.map(([v,l,ic])=>`<button type="button" data-cs="${k}" data-v="${v}" class="${String(val)===String(v)?'on':''}"${dis}>${ic||''}<span>${l}</span></button>`).join('')}</div>`;
   const num=(k,lab,st,ph)=>`<label class="df-n cn-n"><span>${lab}</span><span class="cn-st">${ed&&st?`<button type="button" data-sd="${k}" data-d="${-st}" aria-label="moins">−</button>`:''}<input type="text" inputmode="decimal" enterkeyhint="done" data-cn="${k}" value="${ex(m[k]==null?'':m[k])}"${ph?` placeholder="${ex(ph)}"`:''}${dis}>${ed&&st?`<button type="button" data-sd="${k}" data-d="${st}" aria-label="plus">+</button>`:''}</span></label>`;
   let r=null,N=null;if(!errs.length){r=build(params(m));N=nest(r.parts,r.P,r.pa);}
   const FN={DR:'Droit',LG:'L gauche',LD:'L droit',U:'U'}[F],act=o.action?`<button type="button" class="cn-act" data-cnact="1"${o.action.disabled||errs.length?' disabled':''}>${ex(o.action.label)}</button>`:'';
-  const lens=r?r.mods.map(x=>cm(x.L)).join(' · '):'';
+  const lens=r?r.mods.map(x=>cm(x.L)).join(' · '):'',nT=nT3Of(m),nB=r?r.mods.length:0;
+  const tSeg=[['F',hG||hD?'Fond':'Longueur'],...(hG?[['G','Retour gauche']]:[]),...(hD?[['D','Retour droit']]:[])];
   root.innerHTML=`<div class="df cn">
-   <div class="cn-sum"><span><b>${prix(m).toLocaleString('fr-FR')} DH</b><small>${ex(MD.n)} · ${FN} · ${String(mlOf(m)).replace('.',',')} ml${r?' · '+r.mods.length+' blocs':''}</small></span>${act}</div>
+   <div class="cn-sum"><span><b>${prix(m).toLocaleString('fr-FR')} DH</b><small>${ex(MD.n)} · ${FN} · ${String(mlOf(m)).replace('.',',')} ml${r?' · '+nB+' banquette'+(nB>1?'s':'')+(r.tabs.length?' · '+r.tabs.length+' table'+(r.tabs.length>1?'s':''):''):''}</small></span>${act}</div>
    ${errs.length?`<p class="df-msg ko cn-err">${errs.map(ex).join('<br>')}</p>`:''}
    <section class="cn-mod" style="grid-column:1/-1"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img src="${MD.img}" alt="" onerror="this.style.display='none'" style="width:150px;aspect-ratio:3/2;object-fit:cover;border-radius:8px"><span style="flex:1;min-width:160px"><b style="font-size:16px">${ex(MD.n)}</b><br><small class="muted">${ex(MD.d)}</small></span>${ed?'<button type="button" class="btn sm" data-cchg="1">Changer de modèle</button>':''}</div></section>
    <section><h4>1 · Forme</h4>${seg('forme',F,[['DR','Droit',ICO.DR],['LG','L gauche',ICO.LG],['LD','L droit',ICO.LD],['U','U',ICO.U]],'cn-forme')}
      ${ed?`<div class="cn-lab">Préréglages</div><div class="cn-pre">${PRE3.map(([l],i)=>`<button type="button" data-pre3="${i}">${l}</button>`).join('')}</div>`:''}</section>
    <section><h4>2 · Cotes hors-tout <small>cm</small></h4><div class="df-inline cn-g">${hG?num('L1','Retour gauche',5):''}${num('L2',hG||hD?'Fond':'Longueur',5)}${hD?num('L3','Retour droit',5):''}</div>
-     <p class="muted" style="margin:6px 0 0">Profondeur ${K.P/10} cm · assise ${cm(K.SOC+K.H)} cm (socle ${cm(K.HS)} cm compris) · arrondi R ${cm(K.R)} cm · blocs de ${K.LMAX/10} cm au plus, coupés automatiquement${lens?' : '+lens+' cm':''}.</p></section>
-   <section class="df-wide"><h4>3 · ${VMODE==='3d'?'Vue 3D <small>carcasse CP, tourner au doigt / à la souris</small>':'Plan <small>vue de dessus, blocs numérotés</small>'}</h4>
+     <p class="muted" style="margin:6px 0 0">Profondeur ${K.P/10} cm · assise ${cm(K.SOC+K.H)} cm (socle bois massif ${cm(K.HS)} cm compris) · dossier ${K.DD/10} × ${K.HD/10} cm · banquettes de ${K.LMAX/10} cm au plus, coupées automatiquement${lens?' : '+lens+' cm':''}${hG||hD?' · caisson d’angle à 2 dossiers':''}.</p></section>
+   <section><h4>3 · Table entre banquettes <small>sur quel mur ?</small></h4>
+     <div class="df-seg cn-t3">${tSeg.map(([s,l])=>`<button type="button" data-t3="${s}" class="${t3On(m,s)?'on':''}"${dis}><span>${l}</span></button>`).join('')}</div>
+     ${nT?`<div class="df-inline cn-g" style="margin-top:8px">${num('t3W','Largeur de la table',1,'30')}</div>`:''}
+     <p class="muted" style="margin:6px 0 0">${nT?`Table ${String(t3W(m)).replace('.',',')} × ${K.P/10} cm, hauteur de l’assise (${cm(K.SOC+K.H)} cm), 4 coins arrondis, verre noir encastré · au milieu du mur, entre deux banquettes.`:'Aucune table. Touche un mur pour y mettre une table (30 × 90 cm, hauteur de l’assise), au milieu, entre deux banquettes.'}</p></section>
+   <section class="df-wide"><h4>4 · ${VMODE==='3d'?'Vue 3D <small>carcasse CP, tourner au doigt / à la souris</small>':'Plan <small>vue de dessus, banquettes numérotées</small>'}</h4>
       ${r?`<div class="df-seg cn-vm"><button type="button" data-vm="plan" class="${VMODE==='plan'?'on':''}"><span>Plan</span></button><button type="button" data-vm="3d" class="${VMODE==='3d'?'on':''}"><span>Vue 3D</span></button></div>`:''}
       ${r?(VMODE==='3d'?`<div class="cn-3d" data-v3d="1"><div class="cn-3dbar"><button type="button" data-v3o="peau" class="${V3.peau?'on':''}">Peaux CP 3</button><button type="button" data-v3o="hab" class="${V3.hab?'on':''}">Mousse / tissu</button><button type="button" data-v3o="reset">Recentrer</button></div><div class="cn-3dc"></div><p class="cn-3dw muted">Chargement de la 3D…</p></div>`:`<div class="cn-plan">${plan(r,{dims:1})}</div>`):''}</section>
-   <section><h4>4 · Prix</h4><div class="df-inline cn-g">${num('pml','Prix au ml (DH)')}</div>
-     <p style="margin:6px 0 0"><b>${String(mlOf(m)).replace('.',',')} ml × ${pmlOf(m).toLocaleString('fr-FR')} DH = ${prix(m).toLocaleString('fr-FR')} DH</b></p>
-     ${r?`<p class="muted" style="margin:6px 0 0">${r.mods.length} blocs · ${r.parts.length} pièces · CP ${DEF.e} : ${N.CP.sheets.length} pl. 244 × 122 · CP ${DEF.p} : ${N.PEAU.sheets.length} pl. 300 × 122 · ${r.hw.sangN} sangles (${String(r.hw.sangML).replace('.',',')} ml) · ${r.parts.filter(x=>x.ch3d).length} nervures d’angle à chanfrein 3D</p>`:''}</section></div>`;
+   <section><h4>5 · Prix</h4><div class="df-inline cn-g">${num('pml','Prix au ml (DH)')}${nT?num('pti','Prix d’une table (DH)'):''}</div>
+     <p style="margin:6px 0 0"><b>${String(mlOf(m)).replace('.',',')} ml × ${pmlOf(m).toLocaleString('fr-FR')} DH${nT&&n0(m.pti)?' + '+nT+' × '+n0(m.pti).toLocaleString('fr-FR')+' DH':''} = ${prix(m).toLocaleString('fr-FR')} DH</b></p>
+     ${r?`<p class="muted" style="margin:6px 0 0">${nB} banquette${nB>1?'s':''}${r.tabs.length?' · '+r.tabs.length+' table'+(r.tabs.length>1?'s':''):''} · ${r.parts.length} pièces · CP ${DEF.e} : ${N.CP.sheets.length} pl. 244 × 122 · CP ${DEF.p} : ${N.PEAU.sheets.length} pl. 300 × 122 · ${r.hw.boulons} boulons M8 (dossiers) · socle bois massif par le menuisier</p>`:''}</section></div>`;
   if(o.action&&ed){const b=root.querySelector('[data-cnact]');if(b)b.onclick=()=>{b.disabled=true;o.action.fn();};}
   root.querySelectorAll('[data-vm]').forEach(b=>b.onclick=()=>{VMODE=b.dataset.vm;try{localStorage.setItem('cn_vm',VMODE)}catch(e){}render(root,m,o);});
   root.querySelectorAll('[data-v3o]').forEach(b=>b.onclick=()=>{const k=b.dataset.v3o;if(k==='reset'){if(G3)G3.fit();return;}V3[k]=!V3[k];b.classList.toggle('on',V3[k]);if(G3)G3.vis();});
   {const el=root.querySelector('[data-v3d]');if(el&&r)view3d(el,r,sig(m));}
   if(!ed)return;
   root.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{if(b.dataset.cs==='forme')m.forme=b.dataset.v;o.onChange(b.dataset.cs);});
+  root.querySelectorAll('[data-t3]').forEach(b=>b.onclick=()=>{const k='t3'+b.dataset.t3;m[k]=m[k]?0:1;if(m.t3W==null||m.t3W==='')m.t3W=30;o.onChange(k);});
   root.querySelectorAll('[data-cchg]').forEach(b=>b.onclick=()=>{m._pick=1;o.onChange('model');});
   root.querySelectorAll('[data-pre3]').forEach(b=>b.onclick=()=>{Object.assign(m,PRE3[+b.dataset.pre3][1]);o.onChange('pre');});
   root.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{const k=b.dataset.sd,v=Math.round((n0(m[k])+Number(b.dataset.d))*10)/10;if(v>=0){m[k]=v;o.onChange(k);}});
   root.querySelectorAll('[data-cn]').forEach(e=>e.onchange=()=>{const v=Number(String(e.value).replace(',','.'));if(Number.isFinite(v)&&v>=0)m[e.dataset.cn]=Math.round(v*10)/10;const k=e.dataset.cn;setTimeout(()=>o.onChange(k),0);});}
+// plan (modèle 3) : banquettes à coins arrondis numérotées, dossiers, tables (verre noir), cotes
+function planM3(res,o={}){const K=res.m3,P=res.P,all=[...res.mods.map(m=>m.fp),...res.tabs.map(t=>t.fp)],xs=all.flatMap(f=>f.map(p=>p[0])),ys=all.flatMap(f=>f.map(p=>p[1]));
+  const X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys),ext=Math.max(X1-X0,Y1-Y0),pad=ext*0.1,fs=ext/36,sw=Math.max(2,ext/700);
+  const rrp=(w,d,r,n=6)=>{const q=[];for(const [cx,cy,a0] of [[w-r,r,-90],[w-r,d-r,0],[r,d-r,90],[r,r,180]])for(let i=0;i<=n;i++){const t=(a0+90*i/n)*Math.PI/180;q.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);}return q;};
+  const W2=(m,u,v)=>add(add(m.o,mul(m.ax,u)),mul(m.ay,v)),pg=(m,pts,fill)=>`<polygon points="${pts.map(([u,v])=>{const p=W2(m,u,v);return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ')}" fill="${fill}" stroke="#5a4630" stroke-width="${sw}"/>`;
+  const tt=(x,y,s,sz,col,rot)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${sz}" text-anchor="middle" fill="${col}" font-family="sans-serif" font-weight="700"${rot?` transform="rotate(-90 ${x.toFixed(1)} ${y.toFixed(1)})"`:''}>${s}</text>`;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X0-pad} ${Y0-pad} ${X1-X0+2*pad} ${Y1-Y0+2*pad}" role="img" aria-label="Plan du canapé"><rect x="${X0-pad}" y="${Y0-pad}" width="${X1-X0+2*pad}" height="${Y1-Y0+2*pad}" fill="#fff"/>`;
+  for(const m of res.mods){s+=pg(m,rrp(m.L,K.P,K.SB),'#efe6d4');const rd=K.DD/2-5;
+    s+=pg(m,rrp(m.inf.DW,K.DD,rd).map(([u,v])=>[m.inf.xa+u,K.YA+v]),'#c9a06d');
+    for(const sd of m.inf.sides)s+=pg(m,rrp(K.DW2,K.DD,rd).map(([u,v])=>sd.k==='G'?[K.YA+v,K.YA+u]:[m.L-K.YA-v,K.YA+u]),'#c9a06d');
+    const c=W2(m,m.L/2,K.P/2+40),d=W2(m,m.L/2,K.P/2+40);s+=`<circle cx="${c[0]}" cy="${c[1]}" r="${fs*1.1}" fill="#1f5f8b"/>`+tt(c[0],c[1]+fs*0.38,m.nom.slice(1),fs,'#fff');
+    const e=W2(m,m.L/2,K.P-110),hor=Math.abs(m.ax[0])>0.5;s+=tt(e[0]+(hor?0:(m.k==='G'?0:0)),e[1]+fs*0.3,cm(m.L),fs*0.8,'#5a4630',!hor);}
+  for(const t of res.tabs){s+=pg(t,rrp(t.W,t.D,t.R),'#7a5539')+pg(t,rrp(t.W-2*t.bord,t.D-2*t.bord,Math.max(1,t.R-t.bord)).map(([u,v])=>[u+t.bord,v+t.bord]),'#1a1a1c');
+    s+=`<circle cx="${t.cx}" cy="${t.cy}" r="${fs*0.95}" fill="#c0602a"/>`+tt(t.cx,t.cy+fs*0.34,'T'+t.n,fs*0.75,'#fff');}
+  if(o.dims){const F=P.forme,hG=F==='LG'||F==='U',hD=F==='LD'||F==='U',col='#1f5f8b';
+    s+=tt((X0+X1)/2,Y0-pad*0.4,cm(X1-X0)+' cm',fs*0.95,col);
+    if(hG)s+=tt(X0-pad*0.4,Y0+P.L1/2,cm(P.L1)+' cm',fs*0.95,col,1);if(hD)s+=tt(X1+pad*0.62,Y0+P.L3/2,cm(P.L3)+' cm',fs*0.95,col,1);if(!hG&&!hD)s+=tt(X0-pad*0.4,(Y0+Y1)/2,cm(Y1-Y0)+' cm',fs*0.95,col,1);}
+  return s+'</svg>';}
 // achats (modèle 3)
-function achatsM3(res,N,P){const r2=v=>Math.round(v*100)/100,h=res.hw,S=res.socle,K=res.m3,nb=res.mods.length;
-  return [['Panneaux',[{l:'Contreplaque '+P.e+' mm '+P.SL+' x '+P.SW,q:N.CP.sheets.length,u:'pl.',p:330},{l:'Contreplaque '+P.p+' mm (peaux, fil dans la longueur 3000) '+P.SL2+' x '+P.SW2,q:N.PEAU.sheets.length,u:'pl.',p:100}]],
-    ['Assise',[{l:'Sangle elastique 50 mm ('+h.sangN+' bandes)',q:h.sangML,u:'ml',p:5},{l:'Agrafes 14 mm (sangles)',q:h.agrafes,u:'pce',p:0},{l:'Vis 4 x 30 (cadre sous mousse)',q:h.vis,u:'pce',p:0}]],
-    ['Assemblage',[{l:'Insert M8 a visser (traverse basse du dossier, percage 12)',q:h.inserts,u:'pce',p:0},{l:'Tige filetee M8 + tube entretoise (dossier sur l assise) + rondelle + ecrou',q:h.tiges,u:'pce',p:0},{l:'Colle vinylique',q:1,u:'',p:0},{l:'Agrafes 10 mm (peaux CP 3)',q:2,u:'boite',p:0},{l:'Vis 4 x 40 (nervures d angle sur murs de poche)',q:nb*16,u:'pce',p:0}]],
-    ['Socle (menuisier)',[{l:'Noyer massif 45 x '+K.HS+' (bande du socle, face en arc R '+cm(K.HS/2)+')',q:r2(S.reduce((t,s)=>t+s.mlNoy,0)/1000*1.1),u:'ml',p:0},{l:'Hetre 35 x '+K.HS+' (cadre porteur + traverses + cales)',q:r2(S.reduce((t,s)=>t+s.mlHet,0)/1000*1.25),u:'ml',p:0},{l:'Patins feutre',q:h.patins,u:'pce',p:0}]]];}
-// boîtes du socle pour la notice (repère monde)
-function socM3(res){const K=res.m3,P=K.P,out=[];for(const m of res.mods){const L=m.L,X=v=>add(add(add(m.o,mul(m.ax,v[0])),mul(m.ay,v[1])),[0,0,v[2]]),bx=(a,b,c,d)=>{const p=X([a,b,0]),q=X([c,d,K.HS]);out.push({type:'box',b:[Math.min(p[0],q[0]),Math.min(p[1],q[1]),0,Math.max(p[0],q[0]),Math.max(p[1],q[1]),K.HS],c:'massif'});};
-    const w0=K.WC0-K.HS/2,w1=K.WI;bx(w0,w0,L-w0,w1);bx(w0,P-w1,L-w0,P-w0);bx(w0,w1,w1,P-w1);bx(L-w1,w1,L-w0,P-w1);
-    const W=K.WC;bx(W,W,L-W,W+35);bx(W,P-W-35,L-W,P-W);bx(W,W+35,W+35,P-W-35);bx(L-W-35,W+35,L-W,P-W-35);}
+function achatsM3(res,N,P){const r2=v=>Math.round(v*100)/100,h=res.hw,K=res.m3,c1=v=>String(Math.round(v)/10).replace('.',','),grp=L=>{const G={};for(const k of L)G[k]=(G[k]||0)+1;return Object.entries(G);};
+  const RS=grp(res.mods.map(m=>c1(m.inf.res[0])+' x '+c1(m.inf.res[1]))),DS=grp(res.mods.flatMap(m=>m.inf.DOS.map(d=>c1(d.L)))),aHR=res.mods.reduce((t,m)=>t+m.inf.aHR,0)/1e6;
+  const out=[['Panneaux',[{l:'Contreplaque '+P.e+' mm '+P.SL+' x '+P.SW,q:N.CP.sheets.length,u:'pl.',p:330},{l:'Contreplaque '+P.p+' mm (peaux cintrees) '+P.SL2+' x '+P.SW2,q:N.PEAU.sheets.length,u:'pl.',p:100}]],
+    ['Assise',[...RS.map(([k,q])=>({l:'Bloc ressorts ensaches 10 cm : '+k+' cm',q,u:'pce',p:0})),{l:'Mousse HR 4 cm (dessus et tour des banquettes)',q:r2(aHR*1.1),u:'m2',p:0}]],
+    ['Dossiers '+c1(K.DD)+' x '+c1(K.HD)+' cm (garnis avant montage)',DS.map(([k,q])=>({l:'Dossier longueur '+k+' cm',q,u:'pce',p:0}))],
+    ['Assemblage',[{l:'Boulon M8 x 180 + rondelle large (dossier, passe par dessous la plaque)',q:h.boulons,u:'pce',p:0},{l:'Insert M8 x 20 a visser (traverse basse du dossier, percage 12)',q:h.boulons,u:'pce',p:0},{l:'Vis 4 x 40 (plaque, tasseaux, contre-murs)',q:h.vis,u:'pce',p:0},{l:'Colle vinylique',q:1,u:'',p:0},{l:'Agrafes 10 mm (peaux CP 3)',q:2,u:'boite',p:0}]],
+    ['Socle bois massif (menuisier)',[{l:'Bois massif '+c1(K.FW)+' x '+c1(K.HS)+' cm (face du socle, demi-ronde)',q:r2(res.socle.reduce((t,s)=>t+s.mlNoy,0)/1000*1.1),u:'ml',p:0},{l:'Bois massif 3,5 x '+c1(K.HS)+' cm (cadre porteur + traverses)',q:r2(res.socle.reduce((t,s)=>t+s.mlHet,0)/1000*1.15),u:'ml',p:0},{l:'Patins feutre',q:h.patins,u:'pce',p:0}]]];
+  if(res.tabs.length){const VG=grp(res.tabs.map(t=>c1(t.verre.L)+' x '+c1(t.verre.l)+' cm, coins R '+c1(t.verre.R))),apl=res.tabs.reduce((s,t)=>s+t.sL*t.Hm+t.W*t.D,0)/1e6;
+    out.push(['Table entre banquettes',[...VG.map(([k,q])=>({l:'Verre noir 10 mm '+k,q,u:'pce',p:0})),{l:'Verin de reglage M8 (pied)',q:h.verinsTB,u:'pce',p:0},{l:'Insert M8 a visser (cadre bas, verins)',q:h.verinsTB,u:'pce',p:0},{l:'Placage noyer (peau + dessus)',q:r2(apl*1.15),u:'m2',p:0}]]);}
   return out;}
-// notice de montage 3D (modèle 3) : grille à mi-bois, nervures d'angle, lisses, cadre, peaux, dossier, socle, blocs, dossiers
+// socle bois massif pour la notice (repère monde) : face (couronne à coins arrondis) + cadre porteur + traverses
+function socM3(res){const K=res.m3,P=K.P,out=[];for(const m of res.mods){const L=m.L,X=v=>add(add(add(m.o,mul(m.ax,v[0])),mul(m.ay,v[1])),[0,0,v[2]]),s0=m.inf.s0;
+    const ring=ins=>{const r=Math.max(K.SB-ins,0),q=[];for(const [cx,cy,a0] of [[L-ins-r,ins+r,-90],[L-ins-r,P-ins-r,0],[ins+r,P-ins-r,90],[ins+r,ins+r,180]])for(let i=0;i<=6;i++){const t=(a0+15*i)*Math.PI/180,w=X([cx+r*Math.cos(t),cy+r*Math.sin(t),0]);q.push([w[0],w[1]]);}return q;};
+    out.push({poly:ring(s0),hole:ring(s0+K.FW),z0:0,z1:K.HS,c:'massif'});
+    const bx=(a,b,c,d)=>{const p=X([a,b,0]),q=X([c,d,K.HS]);out.push({type:'box',b:[Math.min(p[0],q[0]),Math.min(p[1],q[1]),0,Math.max(p[0],q[0]),Math.max(p[1],q[1]),K.HS],c:'massif'});};
+    const W=K.WC;bx(W,W,L-W,W+35);bx(W,P-W-35,L-W,P-W);bx(W,W+35,W+35,P-W-35);bx(L-W-35,W+35,L-W,P-W-35);for(const x of m.inf.xtv)bx(x-17.5,W+35,x+17.5,P-W-35);}
+  return out;}
+// notice de montage 3D (modèle 3) : grille à mi-bois, tranches de coin, plaque, contre-mur + guide, peaux, dossier, socle, banquettes, dossiers boulonnés, table
 function noticeM3(res){const pts=xpand(res.parts),steps=[],U=(a,k)=>a.map(v=>v*k),A3=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
-  const COL={nerv:'mont',lisse:'croix',rail:'cerce',pf:'plat',peau:'peau'};
+  const COL={nerv:'mont',lisse:'croix',rail:'cerce',pf:'plat',peau:'peau',tbc:'cerce',tbm:'mont',tbd:'plat',tbv:'croix'};
   const cen=L=>{let a=[1e18,1e18,1e18],b=[-1e18,-1e18,-1e18];for(const x of L){const N=x.N||cross(x.U,x.V);for(const q of x.o)for(const w of [0,x.t]){const g=T3v(add(add(add(x.O,mul(x.U,q[0])),mul(x.V,q[1])),mul(N,w)));for(let i=0;i<3;i++){a[i]=Math.min(a[i],g[i]);b[i]=Math.max(b[i],g[i]);}}}return [(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,b[1]];};
   const st=(show,moves,extra)=>{const mv=new Map(),arrows=[];for(const [L,d] of moves){for(const x of L)mv.set(x,d);if(L.length){const c=cen(L),len=Math.hypot(...d),u=U(d,1/len),a=A3(A3([c[0],c[1],c[2]],d),U(u,Math.min(180,len*0.4))),b=A3([c[0],c[1],c[2]],U(u,Math.min(60,len*0.15)));arrows.push([a,b]);}}steps.push({show,mv,arrows,...(extra||{})});};
-  const up=h=>[0,h,0],M=res.mods[0],of=(m,re)=>pts.filter(x=>x.mod===m.nom&&re.test(x.id.slice(m.nom.length+1)));
-  const NT=of(M,/^NT/),NL=of(M,/^NL/),NA=of(M,/^NA/),LI=of(M,/^L\d/),CA=of(M,/^CA/),PE=of(M,/^P[BC]/),DT=of(M,/^DT/),DN=of(M,/^DN/),DP=of(M,/^DP/);
-  const c0=cen([...NT,...NL]),out=(L,k)=>L.map(x=>{const c=cen([x]),d=[c[0]-c0[0],0,c[2]-c0[2]],l=Math.hypot(...d)||1;return [[x],U(d,k/l)];});
-  st([...NT,...NL],[[NL,up(320)]]);
-  st([...NT,...NL,...NA],out(NA,230));
-  st([...NT,...NL,...NA,...LI],out(LI,200));
-  st([...NT,...NL,...NA,...LI,...CA],[[CA,up(260)]]);
-  st([...NT,...NL,...NA,...LI,...CA,...PE],out(PE,200));
-  st([DT[0],...DN],[[DN,up(220)]]);
-  st([...DT,...DN],[[DT.slice(1),up(220)]]);
-  st([...DT,...DN,...DP],DP.map(x=>{const N=T3v(x.N||cross(x.U,x.V)),c=cen([x]),cc=cen(DT),d=[c[0]-cc[0],0,c[2]-cc[2]];return [[x],U(N,(d[0]*N[0]+d[2]*N[2])>=0?180:-180)];}));
-  const soc=socM3(res),BLK=pts.filter(x=>!/-(DT|DN|DP)/.test(x.id)),DOS=pts.filter(x=>/-(DT|DN|DP)/.test(x.id));
+  const byP=L=>{const G=new Map();for(const x of L){const k=x.id.replace(/\.\d+$/,'');G.set(k,(G.get(k)||[]).concat([x]));}return [...G.values()];};
+  const up=h=>[0,h,0],M=res.mods.find(m=>m.ag||m.ad)||res.mods[0],of=(m,re)=>pts.filter(x=>x.mod===m.nom&&re.test(x.id.slice(m.nom.length+1)));
+  if(M){const NT=of(M,/^NT/),NL=of(M,/^NL/),TR=of(M,/^TR\d/),TA=of(M,/^TAS/),PL=of(M,/^PL/),CM=of(M,/^CM/),GB=of(M,/^GB/),PE=of(M,/^PE\d/);
+    const c0=cen([...NT,...NL]),out=(L,k)=>L.map(x=>{const c=cen([x]),d=[c[0]-c0[0],0,c[2]-c0[2]],l=Math.hypot(...d)||1;return [[x],U(d,k/l)];});
+    const outG=(L,k)=>byP(L).map(G=>{const c=cen(G),d=[c[0]-c0[0],0,c[2]-c0[2]],l=Math.hypot(...d)||1;return [G,U(d,k/l)];});
+    st([...NT,...NL],[[NL,up(320)]]);
+    st([...NT,...NL,...TR],out(TR,230));
+    let S=[...NT,...NL,...TR];st([...S,...TA,...PL],[[[...TA,...PL],up(260)]]);S=[...S,...TA,...PL];
+    st([...S,...CM,...GB],[[CM,up(240)],[GB,up(330)]]);S=[...S,...CM,...GB];
+    st([...S,...PE],outG(PE,200));
+    // un dossier (le dossier arrière de cette banquette)
+    const DA=pts.filter(x=>x.mod===M.nom&&x.dos==='DA'),g=re=>DA.filter(x=>re.test(x.id)),TB=g(/-TB$/),RF=g(/-RF\d/),DN=g(/-N\d/),TRv=g(/-TR\d$/),DP=g(/-P\d/);
+    st([...TB,...RF,...DN],[[[...RF,...DN],up(220)]]);
+    st([...TB,...RF,...DN,...TRv],[[TRv,up(220)]]);
+    {const cc=cen(TB);st([...TB,...RF,...DN,...TRv,...DP],byP(DP).map(G=>{const c=cen(G),d=[c[0]-cc[0],0,c[2]-cc[2]],l=Math.hypot(...d)||1;return [G,U(d,260/l)];}));}}
+  // une table
+  const T0=res.tabs[0];if(T0){const tp=pts.filter(x=>x.mod===T0.nom),g=re=>tp.filter(x=>re.test(x.id.slice(T0.nom.length+1))),C=g(/^C\d/),MT=g(/^M\d/),DS=g(/^(DS|DV|CV)/),PE=g(/^PE/);
+    const c0=cen(C),out=(L,k)=>L.map(x=>{const c=cen([x]),d=[c[0]-c0[0],0,c[2]-c0[2]],l=Math.hypot(...d)||1;return [[x],U(d,k/l)];});
+    st([...C,...MT],out(MT,200));st([...C,...MT,...DS],[[DS,up(220)]]);st([...C,...MT,...DS,...PE],[[PE,up(300)]]);}
+  const soc=socM3(res),isM=x=>res.mods.some(m=>m.nom===x.mod),BLK=pts.filter(x=>isM(x)&&!x.dos),DOS=pts.filter(x=>isM(x)&&x.dos),TBL=pts.filter(x=>!isM(x));
   steps.push({show:[],mv:new Map(),arrows:[],soc,socUp:220});
   const bm=res.mods.map(m=>BLK.filter(x=>x.mod===m.nom));
   steps.push({show:BLK,mv:new Map(BLK.map(x=>[x,up(320)])),arrows:bm.map(L=>{const c=cen(L);return [[c[0],c[3]+320+200,c[2]],[c[0],c[3]+60,c[2]]];}),soc});
-  const rods=[];for(const s0 of pts.filter(x=>/-CA1$/.test(x.id)))for(const c of s0.c){const p0=T3v(add(add(s0.O,mul(s0.U,c.u)),mul(s0.V,c.v)));rods.push({a:[p0[0],p0[1]-40,p0[2]],b:[p0[0],p0[1]+res.m3.H-res.m3.ZCAD+340,p0[2]]});}
-  const dm=new Map();for(const x of DOS)dm.set(x.mod,(dm.get(x.mod)||[]).concat([x]));
+  const rods=(res.rods||[]).map(r=>{const a=T3v(r.a),b=T3v(r.b);return {a:[a[0],a[1]-60,a[2]],b:[b[0],b[1]+340,b[2]]};});
+  const dm=new Map();for(const x of DOS){const k=x.mod+x.dos;dm.set(k,(dm.get(k)||[]).concat([x]));}
   steps.push({show:BLK.concat(DOS),mv:new Map(DOS.map(x=>[x,up(340)])),arrows:[...dm.values()].map(L=>{const c=cen(L);return [[c[0],c[3]+340+180,c[2]],[c[0],c[3]+60,c[2]]];}),soc,rods});
+  if(TBL.length)steps.push({show:BLK.concat(DOS,TBL),mv:new Map(TBL.map(x=>[x,up(300)])),arrows:res.tabs.map(t=>{const L=TBL.filter(x=>x.mod===t.nom),c=cen(L);return [[c[0],c[3]+300+180,c[2]],[c[0],c[3]+60,c[2]]];}),soc});
   return {steps,COL};}
-// schéma de montage (modèle 3) : plan coté des blocs, profil, grilles de nervures par bloc, détail de l'angle, socle — cotes en cm, sans texte
+// schéma de montage (modèle 3) : plan coté, profil, grilles de nervures + dossiers + boulons, socle bois massif (menuisier), table — cotes en cm, sans texte
 function montageM3(res,head){const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),PW=297,PH=210,mar=14,K=res.m3,P=res.P;
   const ln=(a,b,c,d,w,col)=>{doc.setDrawColor(...(col||[40,40,40]));doc.setLineWidth(w||0.3);doc.line(a,b,c,d);};
   const pl=(pts,w,col,close)=>{for(let i=0;i<pts.length-(close?0:1);i++){const p=pts[i],q=pts[(i+1)%pts.length];ln(p[0],p[1],q[0],q[1],w,col);}};
+  const fill=(pts,f,col)=>{doc.setFillColor(...f);doc.setDrawColor(...(col||[90,70,48]));doc.setLineWidth(0.25);doc.lines(pts.slice(1).map((p,i)=>[p[0]-pts[i][0],p[1]-pts[i][1]]),pts[0][0],pts[0][1],[1,1],'FD',true);};
   const tx=(s,x,y,sz,o)=>{doc.setFontSize(sz||9);doc.setTextColor(...((o&&o.col)||[31,95,139]));doc.text(String(s),x,y,{align:(o&&o.al)||'center',angle:(o&&o.ang)||0});};
   const dimH=(x0,x1,y,v,sz)=>{ln(x0,y,x1,y,0.2,[31,95,139]);ln(x0,y-1.5,x0,y+1.5,0.2,[31,95,139]);ln(x1,y-1.5,x1,y+1.5,0.2,[31,95,139]);tx(cm(v),(x0+x1)/2,y-1.2,sz||8);};
   const dimV=(x,y0,y1,v,sz)=>{ln(x,y0,x,y1,0.2,[31,95,139]);ln(x-1.5,y0,x+1.5,y0,0.2,[31,95,139]);ln(x-1.5,y1,x+1.5,y1,0.2,[31,95,139]);tx(cm(v),x-1.2,(y0+y1)/2,sz||8,{ang:90});};
-  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0,0,0);doc.text(TV0(head),mar,mar);
-  // page 1 : plan des blocs
-  const fp=res.mods.map(m=>{const c=[[0,0],[m.L,0],[m.L,K.P],[0,K.P]].map(([x,y])=>add(add(m.o,mul(m.ax,x)),mul(m.ay,y)));return {m,c};}),xs=fp.flatMap(f=>f.c.map(p=>p[0])),ys=fp.flatMap(f=>f.c.map(p=>p[1]));
-  const X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys),sc=Math.min((PW-2*mar-40)/(X1-X0),(PH-2*mar-40)/(Y1-Y0)),ox=mar+25,oy=mar+22,PX=x=>ox+(x-X0)*sc,PY=y=>oy+(y-Y0)*sc;
-  for(const {m,c} of fp){doc.setFillColor(233,220,196);doc.rect(PX(Math.min(...c.map(p=>p[0]))),PY(Math.min(...c.map(p=>p[1]))),(Math.max(...c.map(p=>p[0]))-Math.min(...c.map(p=>p[0])))*sc,(Math.max(...c.map(p=>p[1]))-Math.min(...c.map(p=>p[1])))*sc,'FD');
-    doc.setFillColor(31,95,139);doc.circle(PX(m.cxy[0]),PY(m.cxy[1]),4,'F');tx(m.nom.slice(1),PX(m.cxy[0]),PY(m.cxy[1])+1.6,10,{col:[255,255,255]});
-    const a=c[0],b=c[1];const hor=Math.abs(a[1]-b[1])<1;if(hor)dimH(PX(Math.min(a[0],b[0])),PX(Math.max(a[0],b[0])),PY(Math.min(...c.map(p=>p[1])))-3+(m.ay[1]<0?0:0),m.L,7);else dimV(PX(Math.max(...c.map(p=>p[0])))+4,PY(Math.min(a[1],b[1])),PY(Math.max(a[1],b[1])),m.L,7);}
-  dimH(PX(X0),PX(X1),PY(Y0)-10,X1-X0,9);dimV(PX(X0)-10,PY(Y0),PY(Y1),Y1-Y0,9);
-  // page 2 : profil coté + grille de nervures de chaque longueur de bloc
-  doc.addPage();doc.setFontSize(11);doc.setTextColor(0,0,0);doc.text(TV0(head),mar,mar);
-  {const s=0.16,ox2=mar+20,oy2=mar+18+K.H*s+K.SOC*s,PXp=w=>ox2+w*s,PZ=z=>oy2-z*s,R=K.R,HH=K.H/2,arcp=(r,t0,t1,n)=>Array.from({length:n},(_,i)=>{const t=t0+(t1-t0)*i/(n-1);return [R+r*Math.cos(t),HH+r*Math.sin(t)];});
-    const env=[...arcp(R,Math.PI/2,1.5*Math.PI,40),...arcp(R,Math.PI/2,1.5*Math.PI,40).map(([w,z])=>[K.P-w,z]).reverse()].map(([w,z])=>[PXp(w),PZ(z+K.SOC)]);pl(env,0.35,[150,110,70],true);
-    const rib=[...arcp(K.RE,Math.PI/2,1.5*Math.PI,40),...arcp(K.RE,Math.PI/2,1.5*Math.PI,40).map(([w,z])=>[K.P-w,z]).reverse()].map(([w,z])=>[PXp(w),PZ(z+K.SOC)]);pl(rib,0.25,[60,60,60],true);
-    const zc=K.SOC+K.ZCAD+K.T,zt=K.SOC+K.H;pl([[PXp(K.SB),PZ(zt)],[PXp(K.SB),PZ(zc)],[PXp(K.P-K.SB),PZ(zc)],[PXp(K.P-K.SB),PZ(zt)]],0.25,[31,95,139]);
-    const sw=K.WC0;pl([[PXp(sw),PZ(0)],[PXp(sw),PZ(K.HS)],[PXp(K.P-sw),PZ(K.HS)],[PXp(K.P-sw),PZ(0)]],0.3,[90,60,40],true);
-    dimH(PXp(0),PXp(K.P),PZ(0)+6,K.P,9);dimV(PXp(0)-6,PZ(0),PZ(zt),zt,9);dimV(PXp(K.P)+6,PZ(0),PZ(K.HS),K.HS,8);dimH(PXp(K.SB),PXp(K.P-K.SB),PZ(zt)-4,K.P-2*K.SB,8);dimV(PXp(K.P/2),PZ(zc),PZ(zt),zt-zc,8);
-    ln(PXp(R),PZ(HH+K.SOC),PXp(R+R*Math.cos(2.6)),PZ(HH+K.SOC+R*Math.sin(2.6)),0.25,[192,57,43]);tx('R '+cm(R),PXp(R)-12,PZ(HH+K.SOC)-8,9,{col:[192,57,43]});
-    // grilles
-    const Ls=[...new Set(res.mods.map(m=>Math.round(m.L)))];let gx=mar+175,gy=mar+18;const gs=Math.min(0.06,95/Math.max(...Ls));
-    for(const L of Ls){const m=res.mods.find(x=>Math.round(x.L)===L),q=v=>gx+v*gs,r=v=>gy+v*gs;pl([[q(0),r(0)],[q(L),r(0)],[q(L),r(K.P)],[q(0),r(K.P)]],0.25,[150,110,70],true);
-      for(const x of m.xs)ln(q(x),r(K.SB),q(x),r(K.P-K.SB),0.5,[106,170,100]);for(const y of [K.SB,K.P/2,K.P-K.SB])ln(q(K.SB),r(y),q(L-K.SB),r(y),0.5,[106,170,100]);
-      for(const [cx,cy,ux,uy] of [[K.SB,K.SB,-1,-1],[L-K.SB,K.SB,1,-1],[K.SB,K.P-K.SB,-1,1],[L-K.SB,K.P-K.SB,1,1]])ln(q(cx),r(cy),q(cx+ux*85),r(cy+uy*85),0.8,[91,143,199]);
-      const xs=m.xs;for(let i=0;i<xs.length-1;i++)dimH(q(xs[i]),q(xs[i+1]),r(0)-2,xs[i+1]-xs[i],6);dimH(q(0),q(L),r(K.P)+5,L,7);dimV(q(L)+4,r(0),r(K.SB),K.SB,6);tx('×'+res.mods.filter(x=>Math.round(x.L)===L).length,q(0)-2,r(K.P/2),9,{al:'right',col:[0,0,0]});
-      gy+=K.P*gs+16;}}
-  // page 3 : détail de l'angle (plan) et pièce de nervure d'angle
-  doc.addPage();doc.setFontSize(11);doc.setTextColor(0,0,0);doc.text(TV0(head),mar,mar);
-  {const s=0.55,ox3=mar+30,oy3=mar+30,Q=(x,y)=>[ox3+x*s,oy3+y*s],T=K.T,SB=K.SB,s2=Math.SQRT1_2;
-    const rc=(a,b,c,d,f)=>{const p=Q(a,b),q=Q(c,d);doc.setFillColor(...f);doc.rect(Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.abs(q[0]-p[0]),Math.abs(q[1]-p[1]),'FD');};
-    rc(SB-T/2,30,SB+T/2,260,[217,160,102]);rc(30,SB-T/2,260,SB+T/2,[217,160,102]);rc(SB-T/2,SB-T/2,SB+T/2,SB+T/2,[181,121,62]);
-    const e=(d,w,sg)=>Q(SB-d*s2+sg*w*s2,SB-d*s2-sg*w*s2),dm=123;for(const sg of [1,-1]){const pg=[e(K.D0,0,sg),e(K.D0+T,T,sg),e(dm-12,T,sg),e(dm,0,sg)];doc.setFillColor(143,179,217);doc.lines(pg.slice(1).map((p,i)=>[p[0]-pg[i][0],p[1]-pg[i][1]]),pg[0][0],pg[0][1],[1,1],'FD',true);}
-    tx('45°',Q(95,104)[0],Q(95,104)[1],9,{col:[192,57,43]});tx('45°',Q(106,93)[0],Q(106,93)[1],9,{col:[192,57,43]});
-    // pièce NA (lentille) cotée + largeur du chanfrein
-    const pg=M3.NA.pg[0],bb=[Math.min(...pg.map(p=>p[0])),Math.min(...pg.map(p=>p[1])),Math.max(...pg.map(p=>p[0])),Math.max(...pg.map(p=>p[1]))],s4=0.42,ox4=mar+170,oy4=mar+25+(bb[3]-bb[1])*s4,Z=(d,z)=>[ox4+(d-bb[0])*s4,oy4-(z-bb[1])*s4];
-    pl(pg.map(([d,z])=>Z(d,z)),0.4,[31,95,139],true);dimH(Z(bb[0],0)[0],Z(bb[2],0)[0],oy4+6,bb[2]-bb[0],9);dimV(Z(bb[2],0)[0]+8,Z(0,bb[3])[1],Z(0,bb[1])[1],bb[3]-bb[1],9);
-    tx('×'+res.parts.filter(x=>x.ch3d==='G').length+' + ×'+res.parts.filter(x=>x.ch3d==='D').length,ox4+((bb[2]-bb[0])*s4)/2,oy4+16,10,{col:[0,0,0]});
-    const ch=M3.NA.ch.filter((_,i,a)=>i%Math.ceil(a.length/7)===0);ch.forEach((c,i)=>tx(cm(c.wb),Z(bb[2],c.z)[0]+22,Z(0,c.z)[1]+1,7,{col:[192,57,43],al:'left'}));}
+  const hd=()=>{doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0,0,0);doc.text(TV0(head),mar,mar);};
+  const rrp=(w,d,r,n=6)=>{const q=[];for(const [cx,cy,a0] of [[w-r,r,-90],[w-r,d-r,0],[r,d-r,90],[r,r,180]])for(let i=0;i<=n;i++){const t=(a0+90*i/n)*Math.PI/180;q.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);}return q;};
+  hd();
+  // page 1 : plan des banquettes (numérotées), dossiers, tables
+  {const all=[...res.mods.map(m=>({fp:m.fp})),...res.tabs.map(t=>({fp:t.fp}))],xs=all.flatMap(f=>f.fp.map(p=>p[0])),ys=all.flatMap(f=>f.fp.map(p=>p[1]));
+    const X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys),sc=Math.min((PW-2*mar-44)/(X1-X0),(PH-2*mar-44)/(Y1-Y0)),ox=mar+26,oy=mar+24,PX=x=>ox+(x-X0)*sc,PY=y=>oy+(y-Y0)*sc;
+    const W2=(m,u,v)=>{const p=add(add(m.o,mul(m.ax,u)),mul(m.ay,v));return [PX(p[0]),PY(p[1])];};
+    for(const m of res.mods){fill(rrp(m.L,K.P,K.SB).map(([u,v])=>W2(m,u,v)),[233,220,196]);
+      const dd=(sa,L,sd)=>{const q=rrp(L,K.DD,K.DD/2-5).map(([s,t])=>sd==='A'?W2(m,sa+s,K.YA+t):sd==='G'?W2(m,K.YA+t,sa+s):W2(m,m.L-K.YA-t,sa+s));fill(q,[201,160,109]);};
+      dd(m.inf.xa,m.inf.DW,'A');for(const s of m.inf.sides)dd(K.YA,K.DW2,s.k);
+      doc.setFillColor(31,95,139);const c=W2(m,m.L/2,K.P/2+60);doc.circle(c[0],c[1],4,'F');tx(m.nom.slice(1),c[0],c[1]+1.6,10,{col:[255,255,255]});
+      const a=W2(m,0,0),b=W2(m,m.L,0),e2=W2(m,0,K.P),hor=Math.abs(a[1]-b[1])<0.01;
+      if(hor)dimH(Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.max(a[1],e2[1])+5,m.L,7);else dimV(m.k==='G'?Math.max(a[0],e2[0])+6:Math.min(a[0],e2[0])-3,Math.min(a[1],b[1]),Math.max(a[1],b[1]),m.L,7);}
+    for(const t of res.tabs){fill(rrp(t.W,t.D,t.R).map(([u,v])=>W2(t,u,v)),[122,85,57]);fill(rrp(t.W-2*t.bord,t.D-2*t.bord,Math.max(1,t.R-t.bord)).map(([u,v])=>W2(t,u+t.bord,v+t.bord)),[25,25,28]);
+      const a=W2(t,0,0),b=W2(t,t.W,0),e2=W2(t,0,t.D),hor=Math.abs(a[1]-b[1])<0.01;if(hor)dimH(Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.max(a[1],e2[1])+5,t.W,7);else dimV(t.k==='G'?Math.max(a[0],e2[0])+6:Math.min(a[0],e2[0])-3,Math.min(a[1],b[1]),Math.max(a[1],b[1]),t.W,7);}
+    dimH(PX(X0),PX(X1),PY(Y0)-9,X1-X0,9);dimV(PX(X0)-12,PY(Y0),PY(Y1),Y1-Y0,9);if(P.forme==='U'&&Math.abs(P.L1-P.L3)>1)dimV(PX(X1)+12,PY(Y0),PY(Y0+P.L3),P.L3,9);}
+  // page 2 : profil coté (coupe en travers d'une banquette)
+  doc.addPage();hd();
+  {const s=0.2,ox2=(PW-K.P*s)/2,z0=K.SOC,oy2=mar+22+(z0+K.H+K.HD)*s,PXp=w=>ox2+w*s,PZ=z=>oy2-z*s,HH=K.HH,aa=Math.asin(HH/K.RHO),N=40,a=K.SB+K.T/2,zp=z0+K.ZPL,zr=zp+K.T,zd=z0+K.H;
+    const arc=(r,t0,t1)=>Array.from({length:N},(_,i)=>{const tt=t0+(t1-t0)*i/(N-1);return [K.RHO-r*Math.cos(tt),HH+r*Math.sin(tt)];});
+    const rc=(y0,za,y1,zb,f)=>{doc.setFillColor(...f);doc.setDrawColor(90,70,48);doc.setLineWidth(0.2);doc.rect(PXp(y0),PZ(zb),(y1-y0)*s,(zb-za)*s,'FD');};
+    fill([...arc(K.RHO,aa,-aa),...arc(K.RHO,-aa,aa).map(([w,z])=>[K.P-w,z])].map(([w,z])=>[PXp(w),PZ(z+z0)]),[239,230,212],[150,110,70]);
+    const tr=Math.acos((K.RHO-(K.SB-K.T/2-0.5))/K.RE);fill([...arc(K.RE,tr,-Math.PI/2),...arc(K.RE,-Math.PI/2,tr).map(([w,z])=>[K.P-w,z])].map(([w,z])=>[PXp(w),PZ(z+z0)]),[226,205,170],[60,60,60]);
+    rc(a,zr,K.P-a,zd-K.HR,[255,255,255]);rc(a,zp,K.P-a,zr,[138,106,69]);rc(a+K.GAP+K.T+1,zr,K.P-a,zr+K.HRES,[170,185,200]);
+    rc(K.SB-K.T/2,z0+K.ZW-40,K.SB+K.T/2,zd-5,[201,160,109]);rc(a+K.GAP,zr,a+K.GAP+K.T,zd-5,[201,160,109]);rc(K.SB-K.T/2,z0+K.ZG,a+K.GAP+K.T,z0+K.ZG+K.T,[239,155,69]);
+    doc.setFillColor(201,160,109);doc.setDrawColor(90,70,48);doc.roundedRect(PXp(K.YA),PZ(zd+K.HD),K.DD*s,K.HD*s,5,5,'FD');
+    ln(PXp(a+K.GAP/2),PZ(zp-8),PXp(a+K.GAP/2),PZ(zd+30),0.7,[192,57,43]);ln(PXp(a+K.GAP/2-13),PZ(zp-8),PXp(a+K.GAP/2+13),PZ(zp-8),0.9,[192,57,43]);
+    const s0=res.mods[0]?res.mods[0].inf.s0:95,hs=K.HS,face=x0=>[...Array.from({length:13},(_,i)=>{const tt=-Math.PI/2+Math.PI*i/12;return [x0+hs/2*(1-Math.cos(tt)),hs/2+hs/2*Math.sin(tt)];}),[x0+K.FW,hs],[x0+K.FW,0]];
+    fill(face(s0).map(([w,z])=>[PXp(w),PZ(z)]),[160,104,58]);fill(face(s0).map(([w,z])=>[PXp(K.P-w),PZ(z)]),[160,104,58]);rc(K.WC,0,K.WC+35,hs,[201,160,109]);rc(K.P-K.WC-35,0,K.P-K.WC,hs,[201,160,109]);
+    dimH(PXp(0),PXp(K.P),PZ(0)+9,K.P,10);dimV(PXp(0)-9,PZ(0),PZ(zd),zd,10);dimV(PXp(K.P)+10,PZ(0),PZ(hs),hs,9);dimV(PXp(0)-9,PZ(zd),PZ(zd+K.HD),K.HD,9);
+    dimH(PXp(K.YA),PXp(K.YA+K.DD),PZ(zd+K.HD)-4,K.DD,9);dimH(PXp(0),PXp(K.YA),PZ(zd+K.HD)-4,K.YA,8);dimH(PXp(0),PXp(s0),PZ(0)+3.5,s0,7);dimH(PXp(s0),PXp(s0+K.FW),PZ(hs)-2.5,K.FW,7);
+    dimV(PXp(K.P/2+90),PZ(zr),PZ(zr+K.HRES),K.HRES,9);dimV(PXp(K.P/2+90),PZ(zr+K.HRES),PZ(zd),K.HR,9);dimH(PXp(a),PXp(K.P-a),PZ(zp)+6,K.P-2*a,9);dimH(PXp(0),PXp(K.SB),PZ(z0+HH),K.SB,8);}
+  // pages suivantes : plan de chaque type de banquette (nervures, murs, contre-mur, dossiers, boulons) — 2 par page
+  {const key=m=>Math.round(m.L)+(m.ag?'G':'')+(m.ad?'D':''),Ks=[...new Set(res.mods.map(key))],a=K.SB+K.T/2,ty=a+K.GAP/2,gs=Math.min(0.1,(PW-2*mar-70)/Math.max(...res.mods.map(m=>m.L)),((PH-mar-18)/2-36)/K.P);
+    Ks.forEach((k,ik)=>{if(ik%2===0){doc.addPage();hd();}const m=res.mods.find(x=>key(x)===k),L=m.L,gx=(PW-L*gs)/2,gy=mar+26+(ik%2)*((PH-mar-18)/2),q=v=>gx+v*gs,r=v=>gy+v*gs,G=[106,170,100],O=[239,155,69];
+      fill(rrp(L,K.P,K.SB).map(([u,v])=>[q(u),r(v)]),[246,240,228],[150,110,70]);
+      for(const x of m.xs)ln(q(x),r(K.SB),q(x),r(K.P-K.SB),0.7,G);for(const y of [K.SB,K.P/2,K.P-K.SB])ln(q(K.SB),r(y),q(L-K.SB),r(y),0.7,G);ln(q(a),r(a+K.GAP+K.T/2),q(L-a),r(a+K.GAP+K.T/2),0.6,O);
+      const dd=(sa,Ld,sd)=>pl(rrp(Ld,K.DD,K.DD/2-5).map(([s_,tt])=>sd==='A'?[q(sa+s_),r(K.YA+tt)]:sd==='G'?[q(K.YA+tt),r(sa+s_)]:[q(L-K.YA-tt),r(sa+s_)]),0.45,[31,95,139],true);
+      dd(m.inf.xa,m.inf.DW,'A');doc.setFillColor(192,57,43);for(const x of m.inf.tx)doc.circle(q(x),r(ty),0.9,'F');
+      for(const sd of m.inf.sides){dd(K.YA,K.DW2,sd.k);const xc=sd.k==='G'?q(a+K.GAP+K.T/2):q(L-a-K.GAP-K.T/2);ln(xc,r(a+K.GAP+K.T),xc,r(K.P-a),0.6,O);for(const y of sd.yb)doc.circle(sd.k==='G'?q(ty):q(L-ty),r(y),0.9,'F');}
+      const bx=[0,...m.inf.tx,L];for(let i=0;i<bx.length-1;i++)dimH(q(bx[i]),q(bx[i+1]),r(0)-4,bx[i+1]-bx[i],7);dimH(q(m.inf.xa),q(m.inf.xa+m.inf.DW),r(0)-10.5,m.inf.DW,8);
+      const xs=m.xs;for(let i=0;i<xs.length-1;i++)dimH(q(xs[i]),q(xs[i+1]),r(K.P)+5,xs[i+1]-xs[i],7);dimH(q(0),q(xs[0]),r(K.P)+5,xs[0],7);dimH(q(0),q(L),r(K.P)+11.5,L,9);
+      const sG=m.inf.sides.find(x=>x.k==='G'),sD=m.inf.sides.find(x=>x.k==='D'),ch=(xx,arr)=>{for(let i=0;i<arr.length-1;i++)dimV(xx,r(arr[i]),r(arr[i+1]),arr[i+1]-arr[i],7);};
+      ch(q(0)-5,sG?[0,...sG.yb,K.YA+K.DW2]:[0,K.SB,K.P/2,K.P-K.SB,K.P]);ch(q(L)+7,sD?[0,...sD.yb,K.YA+K.DW2]:[0,K.SB,K.P/2,K.P-K.SB,K.P]);
+      tx('×'+res.mods.filter(x=>key(x)===k).length,q(0)-16,r(K.P/2)+2,12,{al:'right',col:[0,0,0]});});}
+  // socle bois massif (menuisier) — plan de chaque longueur + coupe de la face
+  doc.addPage();hd();
+  {const Ls=[...new Set(res.mods.map(m=>Math.round(m.L)))];let gy=mar+18;const gx=mar+22,gs=Math.min(0.085,(PW-2*mar-130)/Math.max(...Ls),((PH-mar-20)/Ls.length-24)/K.P),W=K.WC;
+    for(const L of Ls){const m=res.mods.find(x=>Math.round(x.L)===L),s0=m.inf.s0,q=v=>gx+v*gs,r=v=>gy+v*gs,ring=i=>{const rr_=Math.max(K.SB-i,0),w=L-2*i,d=K.P-2*i;return rrp(w,d,rr_).map(([u,v])=>[q(u+i),r(v+i)]);};
+      pl(rrp(L,K.P,K.SB).map(([u,v])=>[q(u),r(v)]),0.15,[180,180,180],true);fill(ring(s0),[160,104,58]);fill(ring(s0+K.FW),[255,255,255]);
+      doc.setFillColor(201,160,109);for(const [x0,y0,x1,y1] of [[W,W,L-W,W+35],[W,K.P-W-35,L-W,K.P-W],[W,W+35,W+35,K.P-W-35],[L-W-35,W+35,L-W,K.P-W-35],...m.inf.xtv.map(x=>[x-17.5,W+35,x+17.5,K.P-W-35])])doc.rect(q(x0),r(y0),(x1-x0)*gs,(y1-y0)*gs,'FD');
+      dimH(q(s0),q(L-s0),r(K.P)+5,L-2*s0,9);dimV(q(L-s0)+7,r(s0),r(K.P-s0),K.P-2*s0,9);dimH(q(W),q(L-W),r(0)-3,L-2*W,8);dimV(q(L)+16,r(W),r(K.P-W),K.P-2*W,8);dimH(q(0),q(s0),r(K.P)+5,s0,7);
+      const xt=[W,...m.inf.xtv,L-W];if(xt.length>2)for(let i=0;i<xt.length-1;i++)dimH(q(xt[i]),q(xt[i+1]),r(K.P/2)+3,xt[i+1]-xt[i],7);
+      tx('R '+cm(K.SB-s0),q(s0)+9,r(s0)+7,8,{col:[192,57,43]});tx('×'+res.mods.filter(x=>Math.round(x.L)===L).length,q(0)-5,r(K.P/2)+2,12,{al:'right',col:[0,0,0]});gy+=K.P*gs+24;}
+    // coupe de la face : 4,5 × 5, face demi-ronde ; cadre porteur 3,5 × 5
+    const s=0.9,cx=PW-mar-78,cy=mar+40,h=K.HS*s,w=K.FW*s,pf=[...Array.from({length:17},(_,i)=>{const tt=-Math.PI/2+Math.PI*i/16;return [cx+h/2*(1-Math.cos(tt)),cy+h/2-h/2*Math.sin(tt)];}),[cx+w,cy],[cx+w,cy+h]];
+    fill(pf.slice().reverse(),[160,104,58],[90,60,40]);doc.setFillColor(201,160,109);doc.rect(cx+w+20,cy,35*s,h,'FD');dimH(cx,cx+w,cy+h+6,K.FW,9);dimV(cx-5,cy,cy+h,K.HS,9);dimH(cx+w+20,cx+w+20+35*s,cy+h+6,35,9);tx('R '+cm(K.HS/2),cx+h/4,cy-3,8,{col:[192,57,43]});}
+  // table entre banquettes
+  if(res.tabs.length){doc.addPage();hd();const t=res.tabs[0],s=Math.min(0.2,(PH-2*mar-40)/t.D),ox=mar+30,oy=mar+22,q=v=>ox+v*s,r=v=>oy+v*s;
+    fill(rrp(t.W,t.D,t.R).map(([u,v])=>[q(u),r(v)]),[160,104,58]);fill(rrp(t.W-2*t.bord,t.D-2*t.bord,Math.max(1,t.R-t.bord)).map(([u,v])=>[q(u+t.bord),r(v+t.bord)]),[25,25,28]);
+    dimH(q(0),q(t.W),r(0)-4,t.W,9);dimV(q(0)-6,r(0),r(t.D),t.D,9);dimH(q(t.bord),q(t.W-t.bord),r(t.D)+6,t.W-2*t.bord,8);dimV(q(t.W)+7,r(t.bord),r(t.D-t.bord),t.D-2*t.bord,8);tx('R '+cm(t.R),q(0)+9,r(0)+8,8,{col:[255,255,255]});
+    tx('×'+res.tabs.length,q(0)-16,r(t.D/2),11,{al:'right',col:[0,0,0]});
+    // élévation (grand côté) : cadres, montants, dessus, vérins
+    const ex2=ox+t.W*s+60,ez=oy+t.H*s+10,X=v=>ex2+v*s,Z=z=>ez-z*s;doc.setDrawColor(90,70,48);doc.setLineWidth(0.3);doc.rect(X(0),Z(t.H),t.D*s,(t.H-t.hV)*s);
+    doc.setFillColor(239,155,69);for(const z of t.zR)doc.rect(X(3),Z(z+K.T),(t.D-6)*s,K.T*s,'F');doc.setFillColor(160,104,58);doc.rect(X(0),Z(t.H),t.D*s,2*K.T*s,'F');
+    const tp=res.parts.filter(x=>x.mod===t.nom&&x.kind==='tbm');doc.setFillColor(106,170,100);const vs=[...new Set(tp.map(x=>Math.round((x.O[0]-t.o[0])*t.ay[0]+(x.O[1]-t.o[1])*t.ay[1])))].filter(v=>v>20&&v<t.D-20);for(const v of vs)doc.rect(X(v),Z(t.zM1),K.T*s,(t.zM1-t.hV)*s,'F');
+    doc.setFillColor(60,60,60);for(const v of [46,t.D-46])doc.rect(X(v-4),Z(t.hV),8*s+1,t.hV*s,'F');
+    dimH(X(0),X(t.D),Z(0)+7,t.D,9);dimV(X(0)-6,Z(0),Z(t.H),t.H,9);t.zR.forEach((z,i)=>dimV(X(t.D)+6+i*7,Z(0),Z(z),z,7));dimV(X(t.D)+28,Z(t.zM1),Z(t.H),t.H-t.zM1,7);
+    tx(cm(t.verre.L)+' × '+cm(t.verre.l)+'  R '+cm(t.verre.R),X(t.D/2),Z(t.H)-5,9,{col:[0,0,0]});}
   return doc.output('blob');}
 const TV0=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’]/g,"'").replace(/[^\x20-\x7e]/g,' ');
 
