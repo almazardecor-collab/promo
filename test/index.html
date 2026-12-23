@@ -15421,7 +15421,7 @@ function posePdf(S,head){const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'
 return {def,params,sig,check,svg,render,CSS,cnc,posePdf,pm2,m2,prix,COL,NOM};
 })();
 
-/* AlmazarDecor · Générateur Canapé ALMAZAR (CP 15) — recréé le 02/12/2026 d'après le dossier RKH (U 3240) · v21 (15/12/2026) : tables intégrées entre deux assises + vue 3D · v22 : dossier sur l'assise (boudins) · v23 : modèles numérotés avec rendu (C1, C2…) · v24 : angles au choix (fond / retour / assise d'angle à pan coupé) · v25 : notice de montage 3D (étapes numérotées, sans texte) · v26 : Modèle 3 · assises bombées · v29 : Modèle 3 refondu (ressorts ensachés, modules longs, caissons d’angle à 2 dossiers, dossiers boulonnés, socle bois massif, table entre banquettes au choix par mur)
+/* AlmazarDecor · Générateur Canapé ALMAZAR (CP 15) — recréé le 02/12/2026 d'après le dossier RKH (U 3240) · v21 (15/12/2026) : tables intégrées entre deux assises + vue 3D · v22 : dossier sur l'assise (boudins) · v23 : modèles numérotés avec rendu (C1, C2…) · v24 : angles au choix (fond / retour / assise d'angle à pan coupé) · v25 : notice de montage 3D (étapes numérotées, sans texte) · v26 : Modèle 3 · assises bombées · v29 : Modèle 3 refondu (ressorts ensachés, modules longs, caissons d’angle à 2 dossiers, dossiers boulonnés, socle bois massif, table entre banquettes au choix par mur) · v30 : rail d’appui CP 15 sous chaque dossier
    Caisse d'assise à doigts d'angle + traverses à tenons + nervure longitudinale mi-bois, rails de sangles ;
    dossier et accoudoirs en fût (nervures + lisses mi-bois + planche de fixation à inserts M8 + peaux CP 3) ; socle bois massif (menuisier). */
 const CN=(()=>{
@@ -16154,7 +16154,7 @@ function build3(res){const T3=window.THREE,root=G3.root;while(root.children.leng
 // ---------- modèles de canapé (image = rendu réel) : le vendeur choisit le modèle, puis saisit les cotes ; nouveaux modèles à ajouter ici ----------
 const MODS=[{k:'C1',n:'Modèle 1 · dossier au sol',d:'Dossier continu monté du sol, accoudoirs, tables ou tiroirs de bout, coffre, dossier droit ou incliné, patcha.',img:'gen/img/can-m1.jpg',set:{bd:0}},
   {k:'C2',n:'Modèle 2 · dossier sur l’assise',d:'Assises séparées sur socle noyer, dossiers minces carrés posés sur l’assise (pièces ≤ 100 cm), table intégrée entre deux assises.',img:'gen/img/can-m2.jpg',set:{bd:1,accG:0,accD:0,tiN:1}},
-  {k:'C3',n:'Modèle 3 · assises bombées',d:'Banquettes bombées sur ressorts ensachés : modules longs (jusqu’à 240 cm), caissons d’angle à 2 dossiers, dossiers 16 × 25 boulonnés par dessous, socle bois massif 5 cm, table 30 × 90 entre banquettes en option (au choix par mur). Profondeur 90, assise 45.',img:'gen/img/can-m3.jpg',set:{forme:'U',L1:290,L2:330,L3:290,P:90,bd:0,accG:0,accD:0,npa:0,tiN:0,cof:0,inc:0,tab:0,soc:1,pml:2400,t3F:0,t3G:0,t3D:0,t3W:30}}];
+  {k:'C3',n:'Modèle 3 · assises bombées',d:'Banquettes bombées sur ressorts ensachés : modules longs (jusqu’à 240 cm), caissons d’angle à 2 dossiers, dossiers 16 × 25 posés sur rail d’appui et boulonnés par dessous, socle bois massif 5 cm, table 30 × 90 entre banquettes en option (au choix par mur). Profondeur 90, assise 45.',img:'gen/img/can-m3.jpg',set:{forme:'U',L1:290,L2:330,L3:290,P:90,bd:0,accG:0,accD:0,npa:0,tiN:0,cof:0,inc:0,tab:0,soc:1,pml:2400,t3F:0,t3G:0,t3D:0,t3W:30}}];
 const mdl=m=>m.model===undefined?(m.bd?'C2':'C1'):m.model;   // anciens articles : déduit du type de dossier
 const MDof=m=>MODS.find(x=>x.k===mdl(m));
 // ---------- formulaire de l'app (cotes en cm) ----------
@@ -16238,7 +16238,7 @@ function render(root,m,o){if(!MDof(m)||m._pick)return gallery(root,m,o);const MD
   root.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{Object.assign(m,PRE[+b.dataset.pre][1]);o.onChange('pre');});
   root.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{const k=b.dataset.sd,b0=/^tP2?$/.test(k)&&!n0(m[k])?n0(m.P):/^ti[12]X$/.test(k)&&!n0(m[k])&&TIDEF[k]!=null?TIDEF[k]:n0(m[k]),v=Math.round((b0+Number(b.dataset.d))*10)/10;if(v>=0){m[k]=v;o.onChange(k);}});
   root.querySelectorAll('[data-cn]').forEach(e=>e.onchange=()=>{const v=Number(String(e.value).replace(',','.'));if(Number.isFinite(v)&&v>=0)m[e.dataset.cn]=Math.round(v*10)/10;const k=e.dataset.cn;setTimeout(()=>o.onChange(k),0);});}
-// ================= Modèle 3 (v29) =================
+// ================= Modèle 3 (v30) =================
 const PCL=(function(){const module={exports:{}},exports=module.exports,define=undefined;
 !function(t,e){"object"==typeof exports&&"undefined"!=typeof module?module.exports=e():"function"==typeof define&&define.amd?define(e):(t="undefined"!=typeof globalThis?globalThis:t||self).polygonClipping=e()}(this,(function(){"use strict";
 /**
@@ -16268,13 +16268,13 @@ const PCL=(function(){const module={exports:{}},exports=module.exports,define=un
 return module.exports;})();
 // ---------- Modèle 3 · assises bombées — v29 (23/12/2026) : conception validée dans SketchUp (m3v24.py + m3table.py) ----------
 // bloc = plaque CP 15 + bloc ressorts ensachés 10 cm + HR 4 cm tout autour ; nervures CP 15 à mi-bois, peaux CP 3 cintrées entre nervures,
-// coins en tranches paramétriques à tenons (6 par coin, entrée en diagonale), dossier 16 × 25 boulonné par dessous (oreilles du mur + contre-mur + guide),
+// coins en tranches paramétriques à tenons (6 par coin, entrée en diagonale), dossier 16 × 25 boulonné par dessous, posé sur un rail d'appui CP 15 (oreilles du mur + contre-mur + guide),
 // caisson d'angle = 2e dossier de 50 cm sur le bout, modules longs (un tronçon ≤ 240 cm = un module), socle bois massif 5 cm (menuisier),
 // table entre banquettes (option par mur) : 30 × profondeur de l'assise, à hauteur d'assise, 4 coins arrondis, verre noir encastré.
 const M3=(()=>{
 const P=900,SOC=21,H=450-SOC,T=15,HH=H/2,S=150,RHO=(S*S+HH*HH)/(2*S),F=40,TB=3,RE=RHO-F-TB,SB=150,HR=40,HRES=100,ZPL=H-HR-HRES-T,J=T/2+0.7,
   THM=Math.acos((RHO-(SB-T/2-0.5))/RE),TSL=15,GSL=30,HD=250,LMAX=2400,LMIN=800,DD=160,YA=100,ML=300,GC=100,DW2=P-YA-ML,RPK=RHO-F,
-  GAP=30,CLG=0.7,ZG=ZPL+T+HRES-40,CL=0.7,RIN=T/2+CL,B0=T/2+8+CL,FW=45,WC=RHO+2,LAG=1000,LAGD=1220;
+  GAP=30,CLG=0.7,ZG=ZPL+T+HRES-40,ZR0=H-5-T,ZR1=H-5,CL=0.7,RIN=T/2+CL,B0=T/2+8+CL,FW=45,WC=RHO+2,LAG=1000,LAGD=1220;
 const lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
 const EDGE=[...lin(THM,-THM,61),...lin(-THM,-Math.PI/2,12).slice(1)].map(t=>[RHO-RE*Math.cos(t),HH+RE*Math.sin(t)]);
 const ZW=EDGE[0][1],ZB=HH+RE*Math.sin(-THM),ZBOT=HH-RE,HS=SOC+ZBOT;
@@ -16306,6 +16306,15 @@ const tenons=(bl,g0,g1,av,mn)=>{const A=[g0,...bl.map(x=>x+12)],B=[...bl.map(x=>
     let best=null;for(const c of cands)if(c-hw>=s0+3&&c+hw<=s1-3&&av.every(r=>Math.abs(c-r)>=hw+T/2+5)&&(best==null||Math.abs(c-mid)<Math.abs(best-mid)-1e-9))best=c;
     if(best!=null)out.push([best-hw,best+hw]);}
   return out;};
+// rail d'appui du dossier (CP 15 à plat, posé sur les oreilles du mur et du contre-mur, dessus à 5 mm sous le dessus de l'assise) :
+// tenons des oreilles dans le rail, un par tronçon libre (15 mm des bouts de l'oreille, 25 mm des boulons, hors encoches des nervures), 60 mm maxi
+const rten=(e0,e1,bl,av)=>{const ob=[...bl.map(b=>[b-25,b+25]),...(av||[]).map(r=>[r-J-5,r+J+5])].sort((p,q)=>p[0]-q[0]),segs=[],e=e1-15;let s=e0+15;
+  for(const [o0,o1] of ob){if(o0>s)segs.push([s,Math.min(o0,e)]);s=Math.max(s,o1);}
+  if(e>s)segs.push([s,e]);
+  const out=[];for(const [s0,s1] of segs){if(s1-s0<30)continue;const w=Math.min(60,s1-s0),c=(s0+s1)/2;out.push([c-w/2,c+w/2]);}
+  return out;};
+const ysbF=ys=>{const nb2=nbl(DW2),y0s=Array.from({length:nb2},(_,q)=>YA+150+q*(DW2-300)/(nb2-1)),ysb=y0s.slice();
+  y0s.forEach((y,i)=>{for(const yr of ys)if(Math.abs(y-yr)<30)ysb[i]=yr+30*(i===0?1:i===nb2-1?-1:(y>=yr?1:-1));});return ysb.map(R1);};
 // règle du dossier : 30 cm libres à chaque bout ; côté caisson d'angle il part à 36 cm (10 cm de vide après le dossier de bout) ; boulons M8 tous les ~43 cm
 function dos(L,xr,ag,ad){const XC=YA+DD+GC;let x0=ag?XC:ML,x1=L-(ad?XC:ML);
   if(x1-x0<500){if(ag&&!ad)x1=Math.min(L-100,x0+500);else if(ad&&!ag)x0=Math.max(100,x1-500);else if(!ag){x0=(L-500)/2;x1=x0+500;}}
@@ -16325,8 +16334,8 @@ function bloc(L,nom,X,parts,quads,hw,ag,ad,rods){const z0=SOC,tag=s=>nom+'-'+s;
   // --- nervures transversales (NT, murs de bout NT-M / NT-MD avec oreille) et longitudinales (NL, murs NL-M)
   const n=Math.max(1,Math.ceil((L-2*SB)/300)),xs=Array.from({length:n+1},(_,k)=>SB+k*(L-2*SB)/n),ys=[SB,P/2,P-SB];
   const so2=YA+23,tw2=DW2-46,SE0=Math.max(so2+20,SB+T/2+1),SE1=Math.min(so2+tw2-20,P-SB-T/2-1);
-  const secT=section(P),secL=section(L);
-  const TP=xs.map((x,i)=>{if(i===0||i===n){if((i===0&&ag)||(i===n&&ad))return [x,uni(secT,box(SE0,ZW-2,SE1,H-5)),'NT-MD'];return [x,secT,'NT-M'];}return [x,diff(secT,box(SB+T/2,ZPL,P-SB-T/2,999)),'NT'];});
+  const secT=section(P),secL=section(L),YSB=ysbF(ys),RTS=rten(SE0,SE1,YSB,[P/2]),tnb=R=>R.map(([t0,t1])=>box(t0,ZR0-1,t1,ZR1));
+  const TP=xs.map((x,i)=>{if(i===0||i===n){if((i===0&&ag)||(i===n&&ad))return [x,uni(secT,box(SE0,ZW-2,SE1,ZR0),...tnb(RTS)),'NT-MD'];return [x,secT,'NT-M'];}return [x,diff(secT,box(SB+T/2,ZPL,P-SB-T/2,999)),'NT'];});
   const LP=ys.map((y,j)=>j===1?[y,diff(secL,box(SB+T/2,ZPL,L-SB-T/2,999)),'NL']:[y,secL,'NL-M']);
   for(const tp of TP)for(const lp of LP){const x=tp[0],gt=tp[1],y=lp[0],gl=lp[1],st=inter(gt,box(y-T/2,-1,y+T/2,999)),sl=inter(gl,box(x-T/2,-1,x+T/2,999));if(!st.length||!sl.length)continue;
     const a=bnd(st),b=bnd(sl),lo=Math.max(a[1],b[1]),hi=Math.min(a[3],b[3]);if(hi-lo<5)continue;const zm=R1((lo+hi)/2);
@@ -16344,15 +16353,15 @@ function bloc(L,nom,X,parts,quads,hw,ag,ad,rods){const z0=SOC,tag=s=>nom+'-'+s;
       tp[1]=diff(tp[1],box(ya[0],zz-CL,ya[1],zz+TSL+CL));lp[1]=diff(lp[1],box(xa[0],zz-CL,xa[1],zz+TSL+CL));}}
   // --- appui du dossier arrière : oreille du mur arrière (jusqu'à 5 mm sous le dessus de l'assise) ; guide de boulons à tenons traversants
   const D0=dos(L,xs.slice(1,-1),ag,ad),DW=D0.DW,xa_=D0.xa,tx=D0.tx,xo_=xa_+23,tw_=DW-46,XE0=Math.max(xo_+20,SB+T/2+1),XE1=Math.min(xo_+tw_-20,L-SB-T/2-1);
-  LP[0][1]=uni(LP[0][1],box(XE0,ZW-2,XE1,H-5));
+  const RT=rten(XE0,XE1,tx);if(RT.length<2)throw new Error('rail du dossier : moins de 2 tenons');
+  LP[0][1]=uni(LP[0][1],box(XE0,ZW-2,XE1,ZR0),...tnb(RT));
   const a=SB+T/2,pxg0=a+0.5,pxg1=L-a-0.5,TEN=tenons(tx,pxg0,pxg1,xs.slice(1,-1),50);
   if(TEN.length<2)throw new Error('guide de boulons : moins de 2 tenons');
   for(const [t0,t1] of TEN)LP[0][1]=diff(LP[0][1],box(t0-CLG,ZG-CLG,t1+CLG,ZG+T+CLG));
   // --- caisson d'angle : dossier de bout (oreille du mur de bout + contre-mur + guide)
   const SIDES=[['G',ag],['D',ad]].filter(q=>q[1]).map(q=>q[0]),SD={};
-  for(const k of SIDES){const wi=k==='G'?0:n,nb2=nbl(DW2),y0s=Array.from({length:nb2},(_,q)=>YA+150+q*(DW2-300)/(nb2-1)),ysb=y0s.slice();
-    y0s.forEach((y,i)=>{for(const yr of ys)if(Math.abs(y-yr)<30)ysb[i]=yr+30*(i===0?1:i===nb2-1?-1:(y>=yr?1:-1));});
-    const yb=ysb.map(R1),gs0=a+GAP+T+1.5,gs1=P-a-0.5,TEN2=tenons(yb,gs0,gs1,[P/2,P-SB],30);if(TEN2.length<2)throw new Error('guide de boulons de bout : moins de 2 tenons');
+  for(const k of SIDES){const wi=k==='G'?0:n;
+    const yb=YSB.slice(),gs0=a+GAP+T+1.5,gs1=P-a-0.5,TEN2=tenons(yb,gs0,gs1,[P/2,P-SB],30);if(TEN2.length<2)throw new Error('guide de boulons de bout : moins de 2 tenons');
     for(const [t0,t1] of TEN2)TP[wi][1]=diff(TP[wi][1],box(t0-CLG,ZG-CLG,t1+CLG,ZG+T+CLG));SD[k]={yb,TEN2,gs0,gs1};}
   const NMT={'NT':'nervure transversale','NT-M':'mur de poche (bout)','NT-MD':'mur de poche (bout, oreille du dossier)','NL':'nervure longitudinale','NL-M':'mur de poche (côté)'};
   TP.forEach(([x,g,c],i)=>ext(c+(i+1),NMT[c],'nerv',g,[x-T/2,0,z0],[0,1,0],[0,0,1],[1,0,0],T));
@@ -16365,12 +16374,13 @@ function bloc(L,nom,X,parts,quads,hw,ag,ad,rods){const z0=SOC,tag=s=>nom+'-'+s;
     if(SD[k_]){for(const yb of SD[k_].yb)segs=segs.flatMap(([y0,y1])=>y0<yb&&yb<y1?[[y0,yb-20],[yb+20,y1]]:[[y0,y1]]);segs=segs.filter(([y0,y1])=>y1-y0>=40);}
     for(const [y0,y1] of segs)pushP('TAS'+(++kq),'tasseau de plaque (mur de bout)','lisse','CP',outline(y1-y0,60),[],[],[x0,y0,z0+ZPL-60],[0,1,0],[0,0,1],[1,0,0],T);}
   // --- contre-mur + guide de boulons (dossier arrière)
-  {let cm=uni(box(px0,zb,px1,zb+HRES),box(XE0,zb,XE1,H-5));for(const [t0,t1] of TEN)cm=diff(cm,box(t0-CLG,ZG-CLG,t1+CLG,ZG+T+CLG));
+  {let cm=uni(box(px0,zb,px1,zb+HRES),box(XE0,zb,XE1,ZR0),...tnb(RT));for(const [t0,t1] of TEN)cm=diff(cm,box(t0-CLG,ZG-CLG,t1+CLG,ZG+T+CLG));
     ext('CM','contre-mur du dossier (oreille)','rail',cm,[0,cy0,z0],[1,0,0],[0,0,1],[0,1,0],T);
     let gd=box(pxg0,a,pxg1,cy0);for(const [t0,t1] of TEN)gd=uni(gd,box(t0,a-T,t1,cy0+T));
     ext('GB','guide de boulons (tenons traversants)','rail',gd,[0,0,z0+ZG],[1,0,0],[0,1,0],[0,0,1],T,tx.map(x=>({u:R1(x),v:ty,r:5})));}
   for(const k of SIDES){const {yb,TEN2,gs0,gs1}=SD[k],Xm=t=>k==='G'?t:L-t,sg=k==='G'?1:-1,cs0=cy1+1;
-    let cm2=uni(box(cs0,zb,py1,zb+HRES),box(Math.max(SE0,cs0),zb,SE1,H-5));for(const [t0,t1] of TEN2)cm2=diff(cm2,box(t0-CLG,ZG-CLG,t1+CLG,ZG+T+CLG));
+    const RTC=rten(Math.max(SE0,cs0),SE1,yb);if(RTS.length<2||RTC.length<2)throw new Error('rail du dossier de bout : moins de 2 tenons');SD[k].RTC=RTC;
+    let cm2=uni(box(cs0,zb,py1,zb+HRES),box(Math.max(SE0,cs0),zb,SE1,ZR0),...tnb(RTC));for(const [t0,t1] of TEN2)cm2=diff(cm2,box(t0-CLG,ZG-CLG,t1+CLG,ZG+T+CLG));
     ext('CM'+k,'contre-mur du dossier de bout (oreille)','rail',cm2,[Xm(cy0),0,z0],[0,1,0],[0,0,1],[sg,0,0],T);
     let gd2=box(a,gs0,cy0,gs1);for(const [t0,t1] of TEN2)gd2=uni(gd2,box(a-T,t0,cy0+T,t1));
     pushP('GB'+k,'guide de boulons du dossier de bout (tenons traversants)','rail','CP',ringOf(gd2[0]).map(([t,y])=>[Xm(t),y]),[],yb.map(y=>({u:R1(Xm(ty)),v:y,r:5})),[0,0,z0+ZG],[1,0,0],[0,1,0],[0,0,1],T);}
@@ -16397,11 +16407,13 @@ function bloc(L,nom,X,parts,quads,hw,ag,ad,rods){const z0=SOC,tag=s=>nom+'-'+s;
   const ntv=Math.max(0,Math.ceil((L-2*WC)/800)-1),xtv=[];for(let k=1;k<=ntv;k++){const xc=WC+k*(L-2*WC)/(ntv+1);xtv.push(xc);bx(xc-17.5,WC+35,0,xc+17.5,P-WC-35,HS,'soc');}
   // --- dossiers (côtés arrondis) : dossier arrière + dossier de bout des caissons d'angle ; repère (s le long du dossier, t depuis le bord extérieur)
   const zd=z0+H,cdp=DD-40,ch=HD-25,rcp=Math.min(60,cdp/2-5),td=cdp-6,rct=rcp-3,rfo=Math.min(80,DD/2-5),DOS=[];
-  const dossier=(key,fr,sa,DWd,bs)=>{const [Pm,Ds,Dt]=fr,cw_=DWd-40,tw=cw_-6,so=sa+23,to=YA+23,tr=cl(rrect(tw,td,rct));
+  const dossier=(key,fr,sa,DWd,bs,rt,rid)=>{const [Pm,Ds,Dt]=fr,cw_=DWd-40,tw=cw_-6,so=sa+23,to=YA+23,tr=cl(rrect(tw,td,rct));
     const sn=[so+90,...bs.slice(0,-1).map((p_,i)=>(p_+bs[i+1])/2),so+tw-90];
     if(bs.some(x=>sn.some(r=>Math.abs(x-r)<33.5)))throw new Error('renfort d’insert sur une nervure de dossier');
     let trm=tr;for(const x of sn)trm=diff(trm,box(x-so-J,-1,x-so+J,td/2));
     const hi=bs.map(x=>({u:R1(x-so),v:R1(ty-to),r:6,ins:1}));
+    {let rl=tr;for(const [row,vc] of [[rt[0],SB-to],[rt[1],cy0+T/2-to]])for(const [t0,t1] of row)rl=diff(rl,box(t0-so-CLG,vc-J,t1-so+CLG,vc+J));   // rail d'appui : même contour que la traverse basse
+      ext(rid,'rail d’appui du dossier (sur les oreilles, boulons Ø 10 traversants)','rail',rl,Pm(so,to,z0+ZR0),Ds,Dt,[0,0,1],T,bs.map(x=>({u:R1(x-so),v:R1(ty-to),r:5})));}
     [[zd,tr,hi,'TB','traverse basse du dossier (inserts M8, perçage Ø 12)'],[zd+(ch-T)/2,trm,[],'TR1','traverse du dossier (milieu)'],[zd+ch-T,tr,[],'TR2','traverse du dossier (haut)']].forEach(([zz,g,c,cd,nm])=>ext(key+'-'+cd,nm,'pf',g,Pm(so,to,zz),Ds,Dt,[0,0,1],T,c,{dos:key}));
     bs.forEach((x,i)=>pushP(key+'-RF'+(i+1),'renfort d’insert (collé sur la traverse basse, Ø 12)','pf','CP',outline(50,60),[],[{u:25,v:30,r:6}],Pm(x-25,ty-30,zd+T),Ds,Dt,[0,0,1],T,{dos:key}));
     const dn=diff(box(0,0,td,ch-2*T),box(td/2,(ch-T)/2-T-0.25,td+1,(ch-T)/2+0.25));
@@ -16420,10 +16432,10 @@ function bloc(L,nom,X,parts,quads,hw,ag,ad,rods){const z0=SOC,tag=s=>nom+'-'+s;
   const FR={A:[(s,t,z)=>[s,t,z],[1,0,0],[0,1,0]],G:[(s,t,z)=>[t,s,z],[0,1,0],[1,0,0]],D:[(s,t,z)=>[L-t,s,z],[0,1,0],[-1,0,0]]};
   if(tx.some(x=>xs.some(r=>Math.abs(x-r)<22.5)))throw new Error('boulon sur une nervure NT');
   if(tx.some(x=>TEN.some(([t0,t1])=>!(t1<=x-10||t0>=x+10))))throw new Error('tenon du guide sur un boulon');
-  dossier('DA',FR.A,xa_,DW,tx);
+  dossier('DA',FR.A,xa_,DW,tx,[RT,RT],'RD');
   for(const k of SIDES){if(SD[k].yb.some(y=>ys.some(r=>Math.abs(y-r)<22.5)))throw new Error('boulon de bout sur une nervure NL');
     if(SD[k].yb.some(y=>SD[k].TEN2.some(([t0,t1])=>!(t1<=y-10||t0>=y+10))))throw new Error('tenon du guide de bout sur un boulon');
-    dossier('D'+k,FR[k],YA,DW2,SD[k].yb);}
+    dossier('D'+k,FR[k],YA,DW2,SD[k].yb,[RTS,SD[k].RTC],'RD'+k);}
   hw.vis+=16*n+40;hw.visCoin+=SL.length*4*4;hw.patins+=4;
   return {xs,ys,n,DW,xa:xa_,tx,sides:SIDES.map(k=>({k,yb:SD[k].yb})),res:[Math.floor(rb[2]-rb[0]+1e-6),Math.floor(rb[3]-rb[1]+1e-6)],ntv,xtv,s0,Lm:R1(Lm),nTr:SL.length*4,DOS,aHR,
     mlFace:2*(L-2*SB)+2*(P-2*SB)+2*Math.PI*(SB-s0-FW/2),mlCad:2*(L-2*WC)+2*(P-2*WC-70)+ntv*(P-2*WC-70)};}
@@ -16577,20 +16589,20 @@ function socM3(res){const K=res.m3,P=K.P,out=[];for(const m of res.mods){const L
     const bx=(a,b,c,d)=>{const p=X([a,b,0]),q=X([c,d,K.HS]);out.push({type:'box',b:[Math.min(p[0],q[0]),Math.min(p[1],q[1]),0,Math.max(p[0],q[0]),Math.max(p[1],q[1]),K.HS],c:'massif'});};
     const W=K.WC;bx(W,W,L-W,W+35);bx(W,P-W-35,L-W,P-W);bx(W,W+35,W+35,P-W-35);bx(L-W-35,W+35,L-W,P-W-35);for(const x of m.inf.xtv)bx(x-17.5,W+35,x+17.5,P-W-35);}
   return out;}
-// notice de montage 3D (modèle 3) : grille à mi-bois, tranches de coin, plaque, contre-mur + guide, peaux, dossier, socle, banquettes, dossiers boulonnés, table
+// notice de montage 3D (modèle 3) : grille à mi-bois, tranches de coin, plaque, contre-mur + guide + rail d'appui du dossier, peaux, dossier, socle, banquettes, dossiers boulonnés, table
 function noticeM3(res){const pts=xpand(res.parts),steps=[],U=(a,k)=>a.map(v=>v*k),A3=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
   const COL={nerv:'mont',lisse:'croix',rail:'cerce',pf:'plat',peau:'peau',tbc:'cerce',tbm:'mont',tbd:'plat',tbv:'croix'};
   const cen=L=>{let a=[1e18,1e18,1e18],b=[-1e18,-1e18,-1e18];for(const x of L){const N=x.N||cross(x.U,x.V);for(const q of x.o)for(const w of [0,x.t]){const g=T3v(add(add(add(x.O,mul(x.U,q[0])),mul(x.V,q[1])),mul(N,w)));for(let i=0;i<3;i++){a[i]=Math.min(a[i],g[i]);b[i]=Math.max(b[i],g[i]);}}}return [(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,b[1]];};
   const st=(show,moves,extra)=>{const mv=new Map(),arrows=[];for(const [L,d] of moves){for(const x of L)mv.set(x,d);if(L.length){const c=cen(L),len=Math.hypot(...d),u=U(d,1/len),a=A3(A3([c[0],c[1],c[2]],d),U(u,Math.min(180,len*0.4))),b=A3([c[0],c[1],c[2]],U(u,Math.min(60,len*0.15)));arrows.push([a,b]);}}steps.push({show,mv,arrows,...(extra||{})});};
   const byP=L=>{const G=new Map();for(const x of L){const k=x.id.replace(/\.\d+$/,'');G.set(k,(G.get(k)||[]).concat([x]));}return [...G.values()];};
   const up=h=>[0,h,0],M=res.mods.find(m=>m.ag||m.ad)||res.mods[0],of=(m,re)=>pts.filter(x=>x.mod===m.nom&&re.test(x.id.slice(m.nom.length+1)));
-  if(M){const NT=of(M,/^NT/),NL=of(M,/^NL/),TR=of(M,/^TR\d/),TA=of(M,/^TAS/),PL=of(M,/^PL/),CM=of(M,/^CM/),GB=of(M,/^GB/),PE=of(M,/^PE\d/);
+  if(M){const NT=of(M,/^NT/),NL=of(M,/^NL/),TR=of(M,/^TR\d/),TA=of(M,/^TAS/),PL=of(M,/^PL/),CM=of(M,/^CM/),GB=of(M,/^GB/),RD=of(M,/^RD/),PE=of(M,/^PE\d/);
     const c0=cen([...NT,...NL]),out=(L,k)=>L.map(x=>{const c=cen([x]),d=[c[0]-c0[0],0,c[2]-c0[2]],l=Math.hypot(...d)||1;return [[x],U(d,k/l)];});
     const outG=(L,k)=>byP(L).map(G=>{const c=cen(G),d=[c[0]-c0[0],0,c[2]-c0[2]],l=Math.hypot(...d)||1;return [G,U(d,k/l)];});
     st([...NT,...NL],[[NL,up(320)]]);
     st([...NT,...NL,...TR],out(TR,230));
     let S=[...NT,...NL,...TR];st([...S,...TA,...PL],[[[...TA,...PL],up(260)]]);S=[...S,...TA,...PL];
-    st([...S,...CM,...GB],[[CM,up(240)],[GB,up(330)]]);S=[...S,...CM,...GB];
+    st([...S,...CM,...GB,...RD],[[CM,up(240)],[GB,up(330)],[RD,up(430)]]);S=[...S,...CM,...GB,...RD];
     st([...S,...PE],outG(PE,200));
     // un dossier (le dossier arrière de cette banquette)
     const DA=pts.filter(x=>x.mod===M.nom&&x.dos==='DA'),g=re=>DA.filter(x=>re.test(x.id)),TB=g(/-TB$/),RF=g(/-RF\d/),DN=g(/-N\d/),TRv=g(/-TR\d$/),DP=g(/-P\d/);
@@ -16642,7 +16654,7 @@ function montageM3(res,head){const {jsPDF}=window.jspdf,doc=new jsPDF({orientati
     fill([...arc(K.RHO,aa,-aa),...arc(K.RHO,-aa,aa).map(([w,z])=>[K.P-w,z])].map(([w,z])=>[PXp(w),PZ(z+z0)]),[239,230,212],[150,110,70]);
     const tr=Math.acos((K.RHO-(K.SB-K.T/2-0.5))/K.RE);fill([...arc(K.RE,tr,-Math.PI/2),...arc(K.RE,-Math.PI/2,tr).map(([w,z])=>[K.P-w,z])].map(([w,z])=>[PXp(w),PZ(z+z0)]),[226,205,170],[60,60,60]);
     rc(a,zr,K.P-a,zd-K.HR,[255,255,255]);rc(a,zp,K.P-a,zr,[138,106,69]);rc(a+K.GAP+K.T+1,zr,K.P-a,zr+K.HRES,[170,185,200]);
-    rc(K.SB-K.T/2,z0+K.ZW-40,K.SB+K.T/2,zd-5,[201,160,109]);rc(a+K.GAP,zr,a+K.GAP+K.T,zd-5,[201,160,109]);rc(K.SB-K.T/2,z0+K.ZG,a+K.GAP+K.T,z0+K.ZG+K.T,[239,155,69]);
+    rc(K.SB-K.T/2,z0+K.ZW-40,K.SB+K.T/2,zd-5-K.T,[201,160,109]);rc(a+K.GAP,zr,a+K.GAP+K.T,zd-5-K.T,[201,160,109]);rc(K.YA+23,zd-5-K.T,K.YA+K.DD-23,zd-5,[239,155,69]);rc(K.SB-K.T/2,z0+K.ZG,a+K.GAP+K.T,z0+K.ZG+K.T,[239,155,69]);
     doc.setFillColor(201,160,109);doc.setDrawColor(90,70,48);doc.roundedRect(PXp(K.YA),PZ(zd+K.HD),K.DD*s,K.HD*s,5,5,'FD');
     ln(PXp(a+K.GAP/2),PZ(zp-8),PXp(a+K.GAP/2),PZ(zd+30),0.7,[192,57,43]);ln(PXp(a+K.GAP/2-13),PZ(zp-8),PXp(a+K.GAP/2+13),PZ(zp-8),0.9,[192,57,43]);
     const s0=res.mods[0]?res.mods[0].inf.s0:95,hs=K.HS,face=x0=>[...Array.from({length:13},(_,i)=>{const tt=-Math.PI/2+Math.PI*i/12;return [x0+hs/2*(1-Math.cos(tt)),hs/2+hs/2*Math.sin(tt)];}),[x0+K.FW,hs],[x0+K.FW,0]];
