@@ -15421,7 +15421,7 @@ function posePdf(S,head){const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'
 return {def,params,sig,check,svg,render,CSS,cnc,posePdf,pm2,m2,prix,COL,NOM};
 })();
 
-/* AlmazarDecor · Générateur Canapé ALMAZAR (CP 15) — recréé le 02/12/2026 d'après le dossier RKH (U 3240) · v21 (15/12/2026) : tables intégrées entre deux assises + vue 3D · v22 : dossier sur l'assise (boudins) · v23 : modèles numérotés avec rendu (C1, C2…) · v24 : angles au choix (fond / retour / assise d'angle à pan coupé) · v25 : notice de montage 3D (étapes numérotées, sans texte) · v26 : Modèle 3 · assises bombées · v29 : Modèle 3 refondu (ressorts ensachés, modules longs, caissons d’angle à 2 dossiers, dossiers boulonnés, socle bois massif, table entre banquettes au choix par mur) · v30 : Modèle 3, rail d’appui CP 15 sous chaque dossier · v31 : Modèle 2, rehausse d’appui sous chaque dossier (2 montants + rail d’appui, tiges traversantes)
+/* AlmazarDecor · Générateur Canapé ALMAZAR (CP 15) — recréé le 02/12/2026 d'après le dossier RKH (U 3240) · v21 (15/12/2026) : tables intégrées entre deux assises + vue 3D · v22 : dossier sur l'assise (boudins) · v23 : modèles numérotés avec rendu (C1, C2…) · v24 : angles au choix (fond / retour / assise d'angle à pan coupé) · v25 : notice de montage 3D (étapes numérotées, sans texte) · v26 : Modèle 3 · assises bombées · v29 : Modèle 3 refondu (ressorts ensachés, modules longs, caissons d’angle à 2 dossiers, dossiers boulonnés, socle bois massif, table entre banquettes au choix par mur) · v30 : Modèle 3, rail d’appui CP 15 sous chaque dossier · v31 : Modèle 2, rehausse d’appui sous chaque dossier (2 montants + rail d’appui, tiges traversantes) · v32 : Modèle 2, croix de la caisse en arc, en appui sous le plateau de sangles
    Caisse d'assise à doigts d'angle + traverses à tenons + nervure longitudinale mi-bois, rails de sangles ;
    dossier et accoudoirs en fût (nervures + lisses mi-bois + planche de fixation à inserts M8 + peaux CP 3) ; socle bois massif (menuisier). */
 const CN=(()=>{
@@ -15471,7 +15471,16 @@ function build(p0){if(p0&&p0.m3)return buildM3(p0);const P={...DEF,...p0};for(co
   const toL=(pt,pa)=>{const d=sub(pt,pa.O);return [dot(d,pa.U),dot(d,pa.V),dot(d,pa.N)];},toW=(pa,u,v,w)=>add(add(add(pa.O,mul(pa.U,u)),mul(pa.V,v)),mul(pa.N,w||0));
   // ---------- caisse ----------
   function caisse(r,L0,Lc,mid,nom){// coffre : fond vissé dessous + abattant (cadre CP 15 doublé) ; même hauteur finie
-    const cof=!!P.cof,zf=P.soc?P.hs:0,z0=zf+(cof?e:0),Hb=P.Hb-(cof?2*e:0),Ht=Math.max(80,Hb-70),k=5,fw=Hb/k,D0=T,md={nom,r,L0,Lc,parts:[],xs:[]};
+    const cof=!!P.cof,zf=P.soc?P.hs:0,z0=zf+(cof?e:0),Hb=P.Hb-(cof?2*e:0),Ht=Math.max(80,Hb-70),k=5,fw=Hb/k,D0=T,md={nom,r,L0,Lc,parts:[],xs:[]},rw=90;
+    // v32 (Modèle 2) : la croix (traverses + nervure) monte jusque sous le plateau de sangles aux deux bouts (le plateau porte dessus) et se creuse en arc
+    // au milieu (quart d'ellipse de 22 cm maxi de chaque côté, fond à la hauteur d'avant) : le débattement des sangles est gardé
+    const arcTop=(o,w)=>{const a0=rw-e-5,c=w-2*a0,s=Hb-Ht;if(!BD||cof||s<30||c<120)return o;const ra=Math.min(c/2,220);
+      const f=x=>{const d=Math.min(x,w-x);if(d<=a0+1e-9)return Hb;if(d>=a0+ra)return Ht;const t=1-(d-a0)/ra;return Ht+s*(1-Math.sqrt(Math.max(0,1-t*t)));};
+      let bk=[a0,w-a0];for(let q=1;q<=16;q++){const x=a0+ra*(1-Math.cos(q*Math.PI/32));bk.push(x,w-x);}bk=bk.sort((p1,p2)=>p1-p2).filter((x,i,a)=>!i||x-a[i-1]>0.3);
+      const out=[],n=o.length,top=q=>Math.abs(q[1]-Ht)<1e-6;
+      for(let i=0;i<n;i++){const A=o[i],B=o[(i+1)%n];out.push(top(A)?[A[0],f(A[0])]:A);
+        if(top(A)&&top(B)){const lo=Math.min(A[0],B[0]),hi=Math.max(A[0],B[0]),xb=bk.filter(x=>x>lo+0.5&&x<hi-0.5);if(B[0]<A[0])xb.reverse();for(const x of xb)out.push([x,f(x)]);}}
+      md.arc=1;return out;};
     const fingers=(keep)=>{const out=[];for(let i=0;i<k;i++)if((i%2===0)!==keep)out.push({pos:i*fw-(i?j/2:0),len:fw+(i&&i<k-1?j:j/2),dep:e+dg,type:'n'});return out;};
     // traverses
     const span=Lc-2*e,nT=Math.max(1,Math.ceil(span/P.pasT)-1),xs=[...Array(nT)].map((_,i)=>e+(i+1)*span/(nT+1)-e/2);
@@ -15485,13 +15494,12 @@ function build(p0){if(p0&&p0.m3)return buildM3(p0);const P={...DEF,...p0};for(co
     for(const [nm,L] of [['Joue de caisse',L0],['Joue de caisse',L0+Lc-e]]){const o=outline(C,Hb,{l:fingers(true),r:fingers(true)});
       const h=cof?[]:[rectH(Dc-j/2,Ht*0.3-dg-j/2,Dc+e+j/2,Ht*0.7+dg+j/2)];md.parts.push(put(o,{id:nom+(L===L0?'-JG':'-JD'),name:nm,mod:nom,mat:'CP',t:e,O:W3(r,L,D0,z0),U:r.d,V:Z,n:r.a,h,kind:'joue'}));}
     // traverses intermédiaires (tenons dans dos et façade, encoche haute 60 % pour la nervure)
-    xs.forEach((x,i)=>{const o=outline(C-2*e,Ht,{l:tv.map(v=>({pos:v,len:tl,dep:e,type:'t'})),r:tv.map(v=>({pos:v,len:tl,dep:e,type:'t'})),t:cof?[]:[{pos:Dc-e-j/2,len:e+j,dep:0.6*Ht+dg,type:'n'}]});
+    xs.forEach((x,i)=>{const o=arcTop(outline(C-2*e,Ht,{l:tv.map(v=>({pos:v,len:tl,dep:e,type:'t'})),r:tv.map(v=>({pos:v,len:tl,dep:e,type:'t'})),t:cof?[]:[{pos:Dc-e-j/2,len:e+j,dep:0.6*Ht+dg,type:'n'}]}),C-2*e);
       md.parts.push(put(o,{id:nom+'-T'+(i+1),name:'Traverse intermédiaire',mod:nom,mat:'CP',t:e,O:W3(r,L0+x,D0+e,z0),U:r.d,V:Z,n:r.a,kind:'trav'}));});
     // nervure longitudinale (tenons dans les joues, encoches basses 40 %)
-    if(!cof){const o=outline(Lc-2*e,Ht,{l:[{pos:Ht*0.3,len:Ht*0.4,dep:e,type:'t'}],r:[{pos:Ht*0.3,len:Ht*0.4,dep:e,type:'t'}],b:xs.map(x=>({pos:x-e-j/2,len:e+j,dep:0.4*Ht+dg,type:'n'}))});
+    if(!cof){const o=arcTop(outline(Lc-2*e,Ht,{l:[{pos:Ht*0.3,len:Ht*0.4,dep:e,type:'t'}],r:[{pos:Ht*0.3,len:Ht*0.4,dep:e,type:'t'}],b:xs.map(x=>({pos:x-e-j/2,len:e+j,dep:0.4*Ht+dg,type:'n'}))}),Lc-2*e);
       md.parts.push(put(o,{id:nom+'-NL',name:'Nervure longitudinale (tient les traverses)',mod:nom,mat:'CP',t:e,O:W3(r,L0+e,D0+Dc,z0),U:r.a,V:Z,n:r.d,kind:'nl'}));}
     // rails de sangles (plateau ajouré en 4 pièces, collées et vissées sur les parois)
-    const rw=90;
     md.parts.push(put(outline(Lc,rw),{id:nom+'-RA',name:'Rail de sangles arrière',mod:nom,mat:'CP',t:e,O:W3(r,L0,D0,z0+Hb),U:r.a,V:r.d,n:Z,kind:'rail'}));
     md.parts.push(put(outline(Lc,rw),{id:nom+'-RV',name:'Rail de sangles avant',mod:nom,mat:'CP',t:e,O:W3(r,L0,P.P-rw,z0+Hb),U:r.a,V:r.d,n:Z,kind:'rail'}));
     for(const [s,L] of [['G',L0],['D',L0+Lc-rw]])md.parts.push(put(outline(C-2*rw,rw),{id:nom+'-R'+s,name:'Rail de sangles de côté',mod:nom,mat:'CP',t:e,O:W3(r,L,D0+rw,z0+Hb),U:r.d,V:r.a,n:Z,kind:'rail'}));
@@ -16170,7 +16178,7 @@ function build3(res){const T3=window.THREE,root=G3.root;while(root.children.leng
 
 // ---------- modèles de canapé (image = rendu réel) : le vendeur choisit le modèle, puis saisit les cotes ; nouveaux modèles à ajouter ici ----------
 const MODS=[{k:'C1',n:'Modèle 1 · dossier au sol',d:'Dossier continu monté du sol, accoudoirs, tables ou tiroirs de bout, coffre, dossier droit ou incliné, patcha.',img:'gen/img/can-m1.jpg',set:{bd:0}},
-  {k:'C2',n:'Modèle 2 · dossier sur l’assise',d:'Assises séparées sur socle noyer, dossiers minces carrés posés sur l’assise (pièces ≤ 100 cm) sur rehausse d’appui en bois, table intégrée entre deux assises.',img:'gen/img/can-m2.jpg',set:{bd:1,accG:0,accD:0,tiN:1}},
+  {k:'C2',n:'Modèle 2 · dossier sur l’assise',d:'Assises séparées sur socle noyer, dossiers minces carrés posés sur l’assise (pièces ≤ 100 cm) sur rehausse d’appui en bois, croix de caisse en arc sous le plateau de sangles, table intégrée entre deux assises.',img:'gen/img/can-m2.jpg',set:{bd:1,accG:0,accD:0,tiN:1}},
   {k:'C3',n:'Modèle 3 · assises bombées',d:'Banquettes bombées sur ressorts ensachés : modules longs (jusqu’à 240 cm), caissons d’angle à 2 dossiers, dossiers 16 × 25 posés sur rail d’appui et boulonnés par dessous, socle bois massif 5 cm, table 30 × 90 entre banquettes en option (au choix par mur). Profondeur 90, assise 45.',img:'gen/img/can-m3.jpg',set:{forme:'U',L1:290,L2:330,L3:290,P:90,bd:0,accG:0,accD:0,npa:0,tiN:0,cof:0,inc:0,tab:0,soc:1,pml:2400,t3F:0,t3G:0,t3D:0,t3W:30}}];
 const mdl=m=>m.model===undefined?(m.bd?'C2':'C1'):m.model;   // anciens articles : déduit du type de dossier
 const MDof=m=>MODS.find(x=>x.k===mdl(m));
@@ -16255,7 +16263,7 @@ function render(root,m,o){if(!MDof(m)||m._pick)return gallery(root,m,o);const MD
   root.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{Object.assign(m,PRE[+b.dataset.pre][1]);o.onChange('pre');});
   root.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{const k=b.dataset.sd,b0=/^tP2?$/.test(k)&&!n0(m[k])?n0(m.P):/^ti[12]X$/.test(k)&&!n0(m[k])&&TIDEF[k]!=null?TIDEF[k]:n0(m[k]),v=Math.round((b0+Number(b.dataset.d))*10)/10;if(v>=0){m[k]=v;o.onChange(k);}});
   root.querySelectorAll('[data-cn]').forEach(e=>e.onchange=()=>{const v=Number(String(e.value).replace(',','.'));if(Number.isFinite(v)&&v>=0)m[e.dataset.cn]=Math.round(v*10)/10;const k=e.dataset.cn;setTimeout(()=>o.onChange(k),0);});}
-// ================= Modèle 3 (v31) =================
+// ================= Modèle 3 (v32) =================
 const PCL=(function(){const module={exports:{}},exports=module.exports,define=undefined;
 !function(t,e){"object"==typeof exports&&"undefined"!=typeof module?module.exports=e():"function"==typeof define&&define.amd?define(e):(t="undefined"!=typeof globalThis?globalThis:t||self).polygonClipping=e()}(this,(function(){"use strict";
 /**
