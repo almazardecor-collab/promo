@@ -15470,11 +15470,11 @@ function build(p0){if(p0&&p0.m3)return buildM3(p0);const P={...DEF,...p0};for(co
   const Z=[0,0,1];
   const toL=(pt,pa)=>{const d=sub(pt,pa.O);return [dot(d,pa.U),dot(d,pa.V),dot(d,pa.N)];},toW=(pa,u,v,w)=>add(add(add(pa.O,mul(pa.U,u)),mul(pa.V,v)),mul(pa.N,w||0));
   // ---------- caisse ----------
-  function caisse(r,L0,Lc,mid,nom){// coffre : fond vissé dessous + abattant (cadre CP 15 doublé) ; même hauteur finie
-    const cof=!!P.cof,zf=P.soc?P.hs:0,z0=zf+(cof?e:0),Hb=P.Hb-(cof?2*e:0),Ht=Math.max(80,Hb-70),k=5,fw=Hb/k,D0=T,md={nom,r,L0,Lc,parts:[],xs:[]},rw=90;
-    // v32 (Modèle 2), v33 / v34 (Modèle 1 sans coffre ; avec coffre les traverses restent droites, choix d'Abdou) : la croix (traverses + nervure) monte jusque sous le plateau de sangles aux deux bouts (le plateau porte dessus) et se creuse en arc
+  function caisse(r,L0,Lc,mid,nom){// coffre : fond vissé dessous + abattant (cadre CP 15 doublé) logé à l'intérieur des parois, à fleur du haut ; même hauteur finie
+    const cof=!!P.cof,zf=P.soc?P.hs:0,z0=zf+(cof?e:0),Hb=P.Hb-(cof?2*e:0),Hw=cof?P.Hb:Hb,ia=cof?e+3:0,Ht=Math.max(80,Hb-70),k=5,fw=Hw/k,D0=T,md={nom,r,L0,Lc,parts:[],xs:[]},rw=90;
+    // v32 (Modèle 2), v33 / v34 (Modèle 1 sans coffre), v38 (Modèle 1 avec coffre aussi, choix d'Abdou du 24/12/2026 : l'abattant fermé porte sur la croix) : la croix (traverses + nervure) monte jusque sous le plateau de sangles aux deux bouts (le plateau porte dessus) et se creuse en arc
     // au milieu (quart d'ellipse de 22 cm maxi de chaque côté, fond à la hauteur d'avant) : le débattement des sangles est gardé
-    const arcTop=(o,w)=>{const a0=rw-e-5,c=w-2*a0,s=Hb-Ht;if(cof||s<30||c<120)return o;const ra=Math.min(c/2,220);
+    const arcTop=(o,w)=>{const a0=rw-e-5,c=w-2*a0,s=Hb-Ht;if(s<30||c<120)return o;const ra=Math.min(c/2,220);
       const f=x=>{const d=Math.min(x,w-x);if(d<=a0+1e-9)return Hb;if(d>=a0+ra)return Ht;const t=1-(d-a0)/ra;return Ht+s*(1-Math.sqrt(Math.max(0,1-t*t)));};
       let bk=[a0,w-a0];for(let q=1;q<=16;q++){const x=a0+ra*(1-Math.cos(q*Math.PI/32));bk.push(x,w-x);}bk=bk.sort((p1,p2)=>p1-p2).filter((x,i,a)=>!i||x-a[i-1]>0.3);
       const out=[],n=o.length,top=q=>Math.abs(q[1]-Ht)<1e-6;
@@ -15487,27 +15487,27 @@ function build(p0){if(p0&&p0.m3)return buildM3(p0);const P={...DEF,...p0};for(co
     const tv=[Ht*0.15,Ht*0.55],tl=Ht*0.3,jv=[Hb*0.2,Hb*0.6],jl=Hb*0.2;
     md.xs=xs.slice();const mortT=x=>tv.map(v=>rectH(x-j/2,v-dg-j/2,x+e+j/2,v+tl+dg+j/2));
     // dos et façade : doigts gardés aux bouts (pleins aux angles du haut et du bas)
-    for(const [nm,D] of [['Dos de caisse',D0],['Façade de caisse',P.P-e]]){const o=outline(Lc,Hb,{l:fingers(false),r:fingers(false)});
+    for(const [nm,D] of [['Dos de caisse',D0],['Façade de caisse',P.P-e]]){const o=outline(Lc,Hw,{l:fingers(false),r:fingers(false)});
       const h=xs.flatMap(mortT);md.parts.push(put(o,{id:nom+(D===D0?'-DS':'-FC'),name:nm,mod:nom,mat:'CP',t:e,O:W3(r,L0,D,z0),U:r.a,V:Z,n:r.d,h,kind:D===D0?'dos':'fac'}));}
     // joues : doigts complémentaires, mortaise de la nervure longitudinale
     const Dc=C/2-e/2;
-    for(const [nm,L] of [['Joue de caisse',L0],['Joue de caisse',L0+Lc-e]]){const o=outline(C,Hb,{l:fingers(true),r:fingers(true)});
-      const h=cof?[]:[rectH(Dc-j/2,Ht*0.3-dg-j/2,Dc+e+j/2,Ht*0.7+dg+j/2)];md.parts.push(put(o,{id:nom+(L===L0?'-JG':'-JD'),name:nm,mod:nom,mat:'CP',t:e,O:W3(r,L,D0,z0),U:r.d,V:Z,n:r.a,h,kind:'joue'}));}
+    for(const [nm,L] of [['Joue de caisse',L0],['Joue de caisse',L0+Lc-e]]){const o=outline(C,Hw,{l:fingers(true),r:fingers(true)});
+      const h=[rectH(Dc-j/2,Ht*0.3-dg-j/2,Dc+e+j/2,Ht*0.7+dg+j/2)];md.parts.push(put(o,{id:nom+(L===L0?'-JG':'-JD'),name:nm,mod:nom,mat:'CP',t:e,O:W3(r,L,D0,z0),U:r.d,V:Z,n:r.a,h,kind:'joue'}));}
     // traverses intermédiaires (tenons dans dos et façade, encoche haute 60 % pour la nervure)
-    xs.forEach((x,i)=>{const o=arcTop(outline(C-2*e,Ht,{l:tv.map(v=>({pos:v,len:tl,dep:e,type:'t'})),r:tv.map(v=>({pos:v,len:tl,dep:e,type:'t'})),t:cof?[]:[{pos:Dc-e-j/2,len:e+j,dep:0.6*Ht+dg,type:'n'}]}),C-2*e);
+    xs.forEach((x,i)=>{const o=arcTop(outline(C-2*e,Ht,{l:tv.map(v=>({pos:v,len:tl,dep:e,type:'t'})),r:tv.map(v=>({pos:v,len:tl,dep:e,type:'t'})),t:[{pos:Dc-e-j/2,len:e+j,dep:0.6*Ht+dg,type:'n'}]}),C-2*e);
       md.parts.push(put(o,{id:nom+'-T'+(i+1),name:'Traverse intermédiaire',mod:nom,mat:'CP',t:e,O:W3(r,L0+x,D0+e,z0),U:r.d,V:Z,n:r.a,kind:'trav'}));});
     // nervure longitudinale (tenons dans les joues, encoches basses 40 %)
-    if(!cof){const o=arcTop(outline(Lc-2*e,Ht,{l:[{pos:Ht*0.3,len:Ht*0.4,dep:e,type:'t'}],r:[{pos:Ht*0.3,len:Ht*0.4,dep:e,type:'t'}],b:xs.map(x=>({pos:x-e-j/2,len:e+j,dep:0.4*Ht+dg,type:'n'}))}),Lc-2*e);
+    {const o=arcTop(outline(Lc-2*e,Ht,{l:[{pos:Ht*0.3,len:Ht*0.4,dep:e,type:'t'}],r:[{pos:Ht*0.3,len:Ht*0.4,dep:e,type:'t'}],b:xs.map(x=>({pos:x-e-j/2,len:e+j,dep:0.4*Ht+dg,type:'n'}))}),Lc-2*e);
       md.parts.push(put(o,{id:nom+'-NL',name:'Nervure longitudinale (tient les traverses)',mod:nom,mat:'CP',t:e,O:W3(r,L0+e,D0+Dc,z0),U:r.a,V:Z,n:r.d,kind:'nl'}));}
     // rails de sangles (plateau ajouré en 4 pièces, collées et vissées sur les parois)
-    md.parts.push(put(outline(Lc,rw),{id:nom+'-RA',name:'Rail de sangles arrière',mod:nom,mat:'CP',t:e,O:W3(r,L0,D0,z0+Hb),U:r.a,V:r.d,n:Z,kind:'rail'}));
-    md.parts.push(put(outline(Lc,rw),{id:nom+'-RV',name:'Rail de sangles avant',mod:nom,mat:'CP',t:e,O:W3(r,L0,P.P-rw,z0+Hb),U:r.a,V:r.d,n:Z,kind:'rail'}));
-    for(const [s,L] of [['G',L0],['D',L0+Lc-rw]])md.parts.push(put(outline(C-2*rw,rw),{id:nom+'-R'+s,name:'Rail de sangles de côté',mod:nom,mat:'CP',t:e,O:W3(r,L,D0+rw,z0+Hb),U:r.d,V:r.a,n:Z,kind:'rail'}));
+    md.parts.push(put(outline(Lc-2*ia,rw),{id:nom+'-RA',name:'Rail de sangles arrière',mod:nom,mat:'CP',t:e,O:W3(r,L0+ia,D0+ia,z0+Hb),U:r.a,V:r.d,n:Z,kind:'rail'}));
+    md.parts.push(put(outline(Lc-2*ia,rw),{id:nom+'-RV',name:'Rail de sangles avant',mod:nom,mat:'CP',t:e,O:W3(r,L0+ia,P.P-rw-ia,z0+Hb),U:r.a,V:r.d,n:Z,kind:'rail'}));
+    for(const [s,L] of [['G',L0+ia],['D',L0+Lc-rw-ia]])md.parts.push(put(outline(C-2*rw-2*ia,rw),{id:nom+'-R'+s,name:'Rail de sangles de côté',mod:nom,mat:'CP',t:e,O:W3(r,L,D0+rw+ia,z0+Hb),U:r.d,V:r.a,n:Z,kind:'rail'}));
     if(cof){// abattant : 2e couche croisée (joints décalés) + entretoises aux traverses, collées et vissées ; fond du coffre
       md.parts.forEach(x=>{if(x.kind==='rail')x.name=x.name.replace('Rail de sangles','Abattant c.1 -');});
-      xs.forEach((x,i)=>{for(const [c,zz] of [[1,z0+Hb],[2,z0+Hb+e]])md.parts.push(put(outline(C-2*rw,rw),{id:nom+'-AE'+c+(i+1),name:'Abattant c.'+c+' - entretoise',mod:nom,mat:'CP',t:e,O:W3(r,L0+x+e/2-rw/2,D0+rw,zz),U:r.d,V:r.a,n:Z,kind:'rail'}));});
-      for(const [s2,L] of [['G',L0],['D',L0+Lc-rw]])md.parts.push(put(outline(C,rw),{id:nom+'-A2'+s2,name:'Abattant c.2 - cote',mod:nom,mat:'CP',t:e,O:W3(r,L,D0,z0+Hb+e),U:r.d,V:r.a,n:Z,kind:'rail'}));
-      for(const [s2,D] of [['A',D0],['V',P.P-rw]])md.parts.push(put(outline(Lc-2*rw,rw),{id:nom+'-A2'+s2,name:'Abattant c.2 - '+(s2==='A'?'arriere':'avant'),mod:nom,mat:'CP',t:e,O:W3(r,L0+rw,D,z0+Hb+e),U:r.a,V:r.d,n:Z,kind:'rail'}));
+      xs.forEach((x,i)=>{for(const [c,zz] of [[1,z0+Hb],[2,z0+Hb+e]])md.parts.push(put(outline(C-2*rw-2*ia,rw),{id:nom+'-AE'+c+(i+1),name:'Abattant c.'+c+' - entretoise',mod:nom,mat:'CP',t:e,O:W3(r,L0+x+e/2-rw/2,D0+rw+ia,zz),U:r.d,V:r.a,n:Z,kind:'rail'}));});
+      for(const [s2,L] of [['G',L0+ia],['D',L0+Lc-rw-ia]])md.parts.push(put(outline(C-2*ia,rw),{id:nom+'-A2'+s2,name:'Abattant c.2 - cote',mod:nom,mat:'CP',t:e,O:W3(r,L,D0+ia,z0+Hb+e),U:r.d,V:r.a,n:Z,kind:'rail'}));
+      for(const [s2,D] of [['A',D0+ia],['V',P.P-rw-ia]])md.parts.push(put(outline(Lc-2*rw-2*ia,rw),{id:nom+'-A2'+s2,name:'Abattant c.2 - '+(s2==='A'?'arriere':'avant'),mod:nom,mat:'CP',t:e,O:W3(r,L0+rw+ia,D,z0+Hb+e),U:r.a,V:r.d,n:Z,kind:'rail'}));
       md.parts.push(put(outline(Lc,C),{id:nom+'-FD',name:'Fond de coffre (visse dessous)',mod:nom,mat:'CP',t:e,O:W3(r,L0,D0,zf),U:r.a,V:r.d,n:Z,kind:'fond'}));}
     md.sang={a:Math.max(0,Math.floor((Lc-2*rw)/100)),la:C,b:Math.max(0,Math.floor((C-2*rw)/100)),lb:Lc};
     mods.push(md);return md;}
@@ -15547,12 +15547,15 @@ function build(p0){if(p0&&p0.m3)return buildM3(p0);const P={...DEF,...p0};for(co
     // cisaillement d'un contour (u = épaisseur, v = hauteur) : point ajouté au genou zk sur les arêtes qui le traversent
     const shear=(o,du)=>{if(!I)return o.map(([u,v])=>[u+du,v]);const q=[];for(let k=0;k<o.length;k++){const a=o[k],b=o[(k+1)%o.length];q.push(a);if((a[1]-I.zk)*(b[1]-I.zk)<0){const t=(I.zk-a[1])/(b[1]-a[1]);q.push([a[0]+t*(b[0]-a[0]),I.zk]);}}return q.map(([u,v])=>[u+du-sz(v),v]);};
     const ext=o2.ext&&I?(z=>Math.max(0,sz(z)-0.5)):(()=>0);// début qui bute contre un dossier incliné (retour) : lisses et peaux prolongées
-    const lz=[e,zPF1+40,null,H-2*e];if(H-2*e-(lz[1]+e)>160)lz[2]=R((lz[1]+e+H-2*e)/2-e/2);const lis=lz.filter(v=>v!=null);
+    const lz=[0,zPF1+40,null,H-e];if(H-2*e-(lz[1]+e)>160)lz[2]=R((lz[1]+e+H-e)/2-e/2);const lis=lz.filter(v=>v!=null);
     const nN=Math.max(2,Math.ceil(Ls/P.pasN)+1),nx=[...Array(nN)].map((_,i)=>x0+i*(Ls-e)/(nN-1));
     const M=(x,y,z)=>map(x,y,z),U=map.U,Vy=map.V,Zz=[0,0,1];
     // nervures (inclinées au-dessus du genou)
     const lisW=z=>Wz(z+e);// largeur d'une lisse (au-dessus de la lisse, face avant inclinée)
-    const profN=()=>taper(outline(Wn+off,H,{l:lis.map(z=>({pos:z-j/2,len:e+j,dep:0.4*lisW(z),type:'n'})),r:[{pos:zPF0-j/2,len:zPF1-zPF0+j,dep:e-p+j/2,type:'n'}]}));
+    const profN=()=>{const o=outline(Wn+off,H,{l:lis.filter(z=>z>0&&z<H-e).map(z=>({pos:z-j/2,len:e+j,dep:0.4*lisW(z),type:'n'})),r:[{pos:zPF0-j/2,len:zPF1-zPF0+j,dep:e-p+j/2,type:'n'}]}),d0=0.4*lisW(0),d1=0.4*lisW(H-e);
+      o[0]=[d0,0];o.push([0,e+j/2],[d0,e+j/2]);   // lisse basse au pied : coin arriere du pied de la nervure entaille
+      const k=o.findIndex(q=>Math.abs(q[0])<1e-6&&Math.abs(q[1]-H)<1e-6);if(k<0)throw new Error('nervure : coin haut introuvable');o.splice(k,1,[d1,H],[d1,H-e-j/2],[0,H-e-j/2]);   // lisse haute en tete : coin arriere du haut entaille
+      return taper(o);};
     nx.forEach((x,i)=>{const o=profN();
       put(o,{id:nom+'-N'+String(i+1).padStart(2,'0'),name:'Nervure '+name,mod:nom,mat:'CP',t:e,O:M(x,p,0),U:Vy,V:Zz,n:U,kind:'nerv',end:i===0?'s':i===nN-1?'e':''});});
     // lisses (encoches avant 60 %), suivent l'inclinaison
@@ -16212,7 +16215,7 @@ function build3(res){const T3=window.THREE,root=G3.root;while(root.children.leng
   G3.box=[b[0]*S,b[1]*S,b[2]*S,b[3]*S,b[4]*S,b[5]*S];const R=Math.max(b[3]-b[0],b[4]-b[1])*S;G3.floor.scale.set(R*2.2,R*2.2,1);G3.floor.position.set((b[0]+b[3])/2*S,-0.0005,(b[1]+b[4])/2*S);}
 
 // ---------- modèles de canapé (image = rendu réel) : le vendeur choisit le modèle, puis saisit les cotes ; nouveaux modèles à ajouter ici ----------
-const MODS=[{k:'C1',n:'Modèle 1 · dossier au sol',d:'Dossier continu monté du sol, accoudoirs, tables ou tiroirs de bout, coffre, dossier droit ou incliné, patcha. Sans coffre : croix de caisse en arc, en appui sous le plateau de sangles.',img:'gen/img/can-m1.jpg',set:{bd:0}},
+const MODS=[{k:'C1',n:'Modèle 1 · dossier au sol',d:'Dossier continu monté du sol, accoudoirs, tables ou tiroirs de bout, coffre, dossier droit ou incliné, patcha. Croix de caisse en arc, en appui sous le plateau de sangles, avec ou sans coffre.',img:'gen/img/can-m1.jpg',set:{bd:0}},
   {k:'C2',n:'Modèle 2 · dossier sur l’assise',d:'Assises séparées sur socle noyer, dossiers minces carrés posés sur l’assise (pièces ≤ 100 cm) sur rehausse d’appui en bois fermée aux deux bouts, à pieds tenonnés dans le rail de sangles, croix de caisse en arc sous le plateau de sangles, table intégrée entre deux assises.',img:'gen/img/can-m2.jpg',set:{bd:1,accG:0,accD:0,tiN:1}},
   {k:'C3',n:'Modèle 3 · assises bombées',d:'Banquettes bombées sur ressorts ensachés : coque en bois jusqu’à 31 cm fermée par un cadre vide au milieu (sangles ou ressorts), bord du dessus en mousse formé par le tapissier, modules longs (jusqu’à 240 cm), dossiers 16 × 25 placés comme ceux du Modèle 2 (à 8 cm des bouts de chaque banquette, 100 cm au plus, dossier de bout sur les caissons d’angle), posés sur rail d’appui et boulonnés par dessous, socle bois massif 5 cm, table 30 × 90 entre banquettes en option (au choix par mur). Profondeur 90, assise 45.',img:'gen/img/can-m3.jpg',set:{forme:'U',L1:290,L2:330,L3:290,P:90,bd:0,accG:0,accD:0,npa:0,tiN:0,cof:0,inc:0,tab:0,soc:1,pml:2400,t3F:0,t3G:0,t3D:0,t3W:30}}];
 const mdl=m=>m.model===undefined?(m.bd?'C2':'C1'):m.model;   // anciens articles : déduit du type de dossier
